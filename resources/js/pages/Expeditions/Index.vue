@@ -17,6 +17,12 @@
             <Icon name="settings" class="h-4 w-4 mr-2" />
             Cost Configuration
           </Button>
+          <Button as-child class="bg-blue-600 hover:bg-blue-700 text-white">
+            <Link :href="route('expeditions.create')">
+              <Icon name="plus" class="h-4 w-4 mr-2" />
+              New Expedition
+            </Link>
+          </Button>
         </div>
       </div>
 
@@ -84,7 +90,7 @@
       </div>
 
       <!-- Search and Filters -->
-      <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <div class="bg-white rounded-xl p-6">
         <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
           <!-- Search -->
           <div class="lg:col-span-2">
@@ -122,18 +128,6 @@
               class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
             />
           </div>
-        </div>
-
-        <div class="flex justify-between items-center mt-4">
-          <div class="text-sm text-gray-600">
-            Showing {{ paginatedExpeditions.length }} of {{ filteredExpeditions.length }} expeditions
-          </div>
-          <Button as-child class="bg-blue-600 hover:bg-blue-700 text-white">
-            <Link :href="route('expeditions.create')">
-              <Icon name="plus" class="h-4 w-4 mr-2" />
-              New Expedition
-            </Link>
-          </Button>
         </div>
       </div>
 
@@ -314,6 +308,21 @@
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                             <span>Shipping Instruction</span>
+                            <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-gray-400">
+                              Add goods first
+                            </DropdownMenuShortcut>
+                          </DropdownMenuItem>
+                          <DropdownMenuItem 
+                            @click="printConsignmentNote(expedition)"
+                            :disabled="!expedition.expedition_goods"
+                            class="flex items-center"
+                            :class="{ 'opacity-50 cursor-not-allowed text-gray-400': !expedition.expedition_goods }"
+                          >
+                            <!-- Consignment Note icon -->
+                            <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                            </svg>
+                            <span>Consignment Note</span>
                             <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-gray-400">
                               Add goods first
                             </DropdownMenuShortcut>
@@ -920,6 +929,17 @@ const printShippingInstruction = (expedition: Expedition) => {
   
   // Open shipping instruction print page in new window
   window.open(`/expeditions/${expedition.id}/print-shipping-instruction`, '_blank')
+}
+
+const printConsignmentNote = (expedition: Expedition) => {
+  // Check if goods exist before allowing print
+  if (!expedition.expedition_goods) {
+    alert('Please add goods data first before printing consignment note.')
+    return
+  }
+  
+  // Open consignment note print page in new window
+  window.open(route('expeditions.print-consignment-note', expedition.id), '_blank')
 }
 
 

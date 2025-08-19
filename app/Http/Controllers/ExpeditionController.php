@@ -351,6 +351,27 @@ class ExpeditionController extends Controller
     }
 
     /**
+     * Print consignment note for the specified expedition.
+     */
+    public function printConsignmentNote(Expedition $expedition): Response
+    {
+        $expedition->load([
+            'user:id,name,signature',
+            'industrySector:id,name,description',
+            'route:id,name,description',
+            'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
+            'fleet.fleetType:id,name',
+            'driver:id,name,phone,email',
+            'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
+            'consignee:id,company,address,phone,email',
+            'expeditionGoods.goodDetails'
+        ]);
+        return Inertia::render('Expeditions/PrintConsignmentNote', [
+            'expedition' => $expedition,
+        ]);
+    }
+
+    /**
      * Show goods for the specified expedition.
      */
     public function showGoods(Expedition $expedition): Response
@@ -421,6 +442,9 @@ class ExpeditionController extends Controller
             'goods.*.name' => 'required|string|max:255',
             'goods.*.quantity' => 'required|string|max:255',
             'goods.*.unit' => 'required|string|max:255',
+            'goods.*.length' => 'nullable|numeric|min:0|max:999999.99',
+            'goods.*.width' => 'nullable|numeric|min:0|max:999999.99',
+            'goods.*.height' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.remark' => 'nullable|string|max:255',
         ]);
 
@@ -449,6 +473,9 @@ class ExpeditionController extends Controller
                 'name' => $good['name'],
                 'quantity' => $good['quantity'],
                 'unit' => $good['unit'],
+                'length' => $good['length'] ?? null,
+                'width' => $good['width'] ?? null,
+                'height' => $good['height'] ?? null,
                 'remark' => $good['remark'] ?? null,
             ]);
         }
@@ -477,6 +504,9 @@ class ExpeditionController extends Controller
             'goods.*.name' => 'required|string|max:255',
             'goods.*.quantity' => 'required|string|max:255',
             'goods.*.unit' => 'required|string|max:255',
+            'goods.*.length' => 'nullable|numeric|min:0|max:999999.99',
+            'goods.*.width' => 'nullable|numeric|min:0|max:999999.99',
+            'goods.*.height' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.remark' => 'nullable|string|max:255',
         ]);
 
@@ -505,6 +535,9 @@ class ExpeditionController extends Controller
                 'name' => $good['name'],
                 'quantity' => $good['quantity'],
                 'unit' => $good['unit'],
+                'length' => $good['length'] ?? null,
+                'width' => $good['width'] ?? null,
+                'height' => $good['height'] ?? null,
                 'remark' => $good['remark'] ?? null,
             ]);
         }

@@ -225,6 +225,59 @@
                     placeholder="e.g., kg, pcs, boxes..."
                   />
                 </div>
+                                 <div>
+                   <label class="block text-sm font-medium text-gray-700 mb-2">Dimensions (cm)</label>
+                   <div class="flex gap-2">
+                     <div class="flex-1">
+                       <div class="relative">
+                         <input
+                           v-model="good.length"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           class="w-full px-3 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="L"
+                         />
+                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                           <span class="text-sm text-gray-500">cm</span>
+                         </div>
+                       </div>
+                       <label class="block text-xs text-gray-500 mt-1 text-center">Length</label>
+                     </div>
+                     <div class="flex-1">
+                       <div class="relative">
+                         <input
+                           v-model="good.width"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           class="w-full px-3 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="W"
+                         />
+                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                           <span class="text-sm text-gray-500">cm</span>
+                         </div>
+                       </div>
+                       <label class="block text-xs text-gray-500 mt-1 text-center">Width</label>
+                     </div>
+                     <div class="flex-1">
+                       <div class="relative">
+                         <input
+                           v-model="good.height"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           class="w-full px-3 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           placeholder="H"
+                         />
+                         <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                           <span class="text-sm text-gray-500">cm</span>
+                         </div>
+                       </div>
+                       <label class="block text-xs text-gray-500 mt-1 text-center">Height</label>
+                     </div>
+                   </div>
+                 </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
                   <input
@@ -295,6 +348,9 @@ const form = ref({
       name: '',
       quantity: '',
       unit: '',
+      length: '',
+      width: '',
+      height: '',
       remark: ''
     }
   ]
@@ -314,6 +370,9 @@ const addGood = () => {
     name: '',
     quantity: '',
     unit: '',
+    length: '',
+    width: '',
+    height: '',
     remark: ''
   })
 }

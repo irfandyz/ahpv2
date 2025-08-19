@@ -99,6 +99,9 @@ class ExpeditionGoodSeeder extends Seeder
                 'name' => $good['name'],
                 'quantity' => $good['quantity'],
                 'unit' => $good['unit'],
+                'length' => rand(10, 200),
+                'width' => rand(10, 150),
+                'height' => rand(5, 100),
                 'remark' => $this->getRandomRemark(),
             ]);
         }

@@ -12,6 +12,9 @@ class ExpeditionGoodDetail extends Model
         'name',
         'quantity',
         'unit',
+        'length',
+        'width',
+        'height',
         'remark',
     ];
 

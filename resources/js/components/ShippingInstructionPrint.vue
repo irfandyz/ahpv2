@@ -1,15 +1,22 @@
 <template>
-  <div class="shipping-instruction-print" ref="printArea">
+  <div class="shipping-instruction-print">
+    <!-- Logo Section -->
+    <div class="logo-section">
+      <img src="/assets/images/logo/logo.png" alt="ARKADAYA EXPRESS LOGISTICS" class="header-logo" />
+    </div>
+
     <!-- Print Header -->
     <div class="print-header">
       <h1 class="document-title">SHIPPING INSTRUCTION</h1>
       <div class="document-number">
-        No: <span class="number-field">{{ expedition?.order_number || '_________' }}</span> /AHP-SI/ <span class="year-field">{{ new Date().getFullYear() }}</span>
+        No: <span class="number-field">{{ expedition?.order_number || '_________' }}</span> /AHP-SI/<span class="year-field">{{ String(new Date().getMonth() + 1).padStart(2, '0') }}/{{ new Date().getFullYear() }}</span>
       </div>
     </div>
 
+
+
     <!-- General Information -->
-    <div class="section">
+    <div class="section general-info">
       <div class="info-row">
         <span class="label">Date:</span>
         <span class="value">{{ formatDate(expedition?.input_date) }}</span>
@@ -50,19 +57,19 @@
       <h2 class="section-title">CONSIGNEE (PENERIMA)</h2>
       <div class="info-row">
         <span class="label">Nama Perusahaan:</span>
-        <span class="value">{{ expedition?.customer?.name || '_________' }}</span>
+        <span class="value">{{ expedition?.consignee?.company || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Alamat:</span>
-        <span class="value">{{ expedition?.destination || '_________' }}</span>
+        <span class="value">{{ expedition?.consignee?.address || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Kontak & Ph No:</span>
-        <span class="value">{{ expedition?.customer?.phone || expedition?.customer?.pic_phone || '_________' }}</span>
+        <span class="value">{{ expedition?.consignee?.phone || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Email:</span>
-        <span class="value">{{ expedition?.customer?.email || '_________' }}</span>
+        <span class="value">{{ expedition?.consignee?.email || '_________' }}</span>
       </div>
     </div>
 
@@ -75,7 +82,11 @@
       </div>
       <div class="info-row">
         <span class="label">Voyage/Flight/Plate:</span>
-        <span class="value">{{ expedition?.fleet?.plate_number || expedition?.vendor?.fleet || '_________' }}</span>
+        <span class="value">{{ expedition?.route?.name || '_________' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Driver/Supir:</span>
+        <span class="value">{{ expedition?.driver?.name || expedition?.vendor?.pic || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">ETD:</span>
@@ -110,11 +121,11 @@
       <div class="marks-docs-section">
         <div class="marks-item">
           <h3 class="marks-title">MARKS & NUMBERS</h3>
-          <div class="marks-field">{{ expedition?.order_number || '_________' }}</div>
+          <div class="marks-field">_________</div>
         </div>
         <div class="docs-item">
           <h3 class="docs-title">DOCUMENTS</h3>
-          <div class="docs-field">Shipping Instruction, Invoice, Packing List</div>
+          <div class="docs-field">_________</div>
         </div>
       </div>
     </div>
@@ -124,23 +135,23 @@
       <h2 class="section-title">QUANTITY & DESCRIPTIONS OF GOODS</h2>
       <div class="info-row">
         <span class="label">Jumlah:</span>
-        <span class="value">{{ expedition?.description ? '1 Lot' : '_________' }}</span>
+        <span class="value">{{ expedition?.expedition_goods?.total_goods || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Deskripsi Barang:</span>
-        <span class="value">{{ expedition?.description || '_________' }}</span>
+        <span class="value">{{ expedition?.expedition_goods?.good_description || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Berat Kotor:</span>
-        <span class="value">{{ expedition?.distance ? `${expedition.distance} kg` : '_________' }}</span>
+        <span class="value">{{ expedition?.expedition_goods?.gross_weight || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Dimensi Total:</span>
-        <span class="value">_________</span>
+        <span class="value">{{ expedition?.expedition_goods?.dimension_total || '_________' }}</span>
       </div>
       <div class="info-row">
         <span class="label">Kemasan:</span>
-        <span class="value">_________</span>
+        <span class="value">{{ expedition?.expedition_goods?.packaging || '_________' }}</span>
       </div>
     </div>
 
@@ -148,7 +159,7 @@
     <div class="section">
       <h2 class="section-title">SPECIAL INSTRUCTIONS / REMARKS</h2>
       <div class="instructions-box">
-        <p>{{ expedition?.detail_route || 'Harap diperhatikan pengiriman barang dengan hati-hati dan sesuai dengan ketentuan yang berlaku.' }}</p>
+        <p>{{ expedition?.expedition_goods?.special_instruction || '_________' }}</p>
       </div>
     </div>
 
@@ -156,19 +167,44 @@
     <div class="footer-section">
       <div class="footer-row">
         <span class="label">Instructed by:</span>
-        <span class="value">{{ expedition?.user?.name || '_________' }}</span>
+        <span class="value">
+          {{ expedition?.user?.name || '_________' }}
+        </span>
       </div>
       <div class="footer-row">
         <span class="label">Signature:</span>
-        <span class="value">_________</span>
+        <span class="value">
+          <div v-if="expedition?.user?.signature" class="flex items-center">
+            <img 
+              :src="`/storage/${expedition.user.signature}?t=${Date.now()}`" 
+              alt="Signature" 
+              class="h-12 w-auto rounded"
+              @error="handleImageError"
+            />
+          </div>
+          <span v-else class="text-gray-600 font-mono">
+            __________________
+          </span>
+        </span>
       </div>
     </div>
 
-    <!-- Print Button (hidden when printing) -->
-    <div class="print-actions" v-if="!isPrinting">
+    <!-- Company Footer -->
+    <div class="company-footer">
+      <p>PT. ARKADAYA HAKATO PERSADA</p>
+      <p>Jl. Raya Mabes Hankam No. 41 RT07/002 Jakarta Timur, DKI Jakarta</p>
+      <p>Email: info@arkadaya.com</p>
+    </div>
+
+    <!-- Print Button -->
+    <div class="print-actions">
       <Button @click="printDocument" variant="default" size="lg">
         <Icon name="printer" class="h-4 w-4 mr-2" />
         Print Shipping Instruction
+      </Button>
+      <Button @click="goBack" variant="outline" size="lg" class="ml-3">
+        <Icon name="arrow-left" class="h-4 w-4 mr-2" />
+        Back to Expeditions
       </Button>
     </div>
   </div>
@@ -176,16 +212,81 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { router } from '@inertiajs/vue3'
 import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/Icon'
+import Icon from '@/components/Icon.vue'
+
 
 interface Props {
-  expedition?: any
+  expedition: {
+    id: number
+    order_number: string
+    input_date: string
+    etd: string
+    origin: string
+    destination: string
+    eta: string
+    user?: {
+      id: number
+      name: string
+      signature?: string
+    }
+    customer?: {
+      id: number
+      name: string
+      address?: string
+      phone?: string
+      pic_phone?: string
+      email?: string
+    }
+    consignee?: {
+      id: number
+      company: string
+      address?: string
+      phone?: string
+      email?: string
+    }
+    vendor?: {
+      id: number
+      company: string
+      pic?: string
+    }
+    fleet?: {
+      fleet_type?: {
+        name: string
+      }
+    }
+    driver?: {
+      id: number
+      name: string
+    }
+    route?: {
+      id: number
+      name: string
+    }
+    industry_sector?: {
+      id: number
+      name: string
+    }
+    expedition_goods?: {
+      total_goods?: number
+      good_description?: string
+      gross_weight?: number
+      dimension_total?: number
+      packaging?: string
+      special_instruction?: string
+      good_details?: Array<{
+        id: number
+        name: string
+        quantity: string
+        unit: string
+        remark?: string
+      }>
+    }
+  }
 }
 
 const props = defineProps<Props>()
-const printArea = ref<HTMLElement>()
-const isPrinting = ref(false)
 
 const formatDate = (date: string | Date | null) => {
   if (!date) return '_________'
@@ -197,122 +298,116 @@ const formatDate = (date: string | Date | null) => {
 }
 
 const printDocument = () => {
-  isPrinting.value = true
-  
-  // Wait for next tick to ensure DOM is updated
-  setTimeout(() => {
-    const printContent = printArea.value?.innerHTML
-    const originalContent = document.body.innerHTML
-    
-    // Replace body content with print content
-    document.body.innerHTML = printContent || ''
-    
-    // Print
-    window.print()
-    
-    // Restore original content
-    document.body.innerHTML = originalContent
-    
-    // Re-mount Vue app
-    window.location.reload()
-  }, 100)
+  window.print()
+}
+
+const goBack = () => {
+  router.visit(route('expeditions.index'))
+}
+
+const handleImageError = (event: Event) => {
+  const img = event.target as HTMLImageElement
+  console.error('Failed to load signature image:', img.src)
+  img.style.display = 'none'
 }
 
 onMounted(() => {
-  // Add print styles
-  const style = document.createElement('style')
-  style.textContent = `
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      .shipping-instruction-print, .shipping-instruction-print * {
-        visibility: visible;
-      }
-      .shipping-instruction-print {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        height: 100%;
-      }
-      .print-actions {
-        display: none !important;
-      }
-    }
-  `
-  document.head.appendChild(style)
+  setTimeout(() => {
+    window.print()
+  }, 500)
 })
 </script>
 
 <style scoped>
 .shipping-instruction-print {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
+  max-width: 600px;
+  padding: 12px;
   font-family: 'Times New Roman', serif;
-  line-height: 1.6;
+  line-height: 1.3;
   color: #000;
   background: white;
+  font-size: 11px;
+}
+
+.logo-section {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.header-logo {
+  width: 100px;
+  opacity: 0.7;
+  filter: brightness(0.8);
 }
 
 .print-header {
   text-align: center;
-  margin-bottom: 30px;
-  border-bottom: 2px solid #000;
-  padding-bottom: 20px;
+  margin: 0 auto 12px auto;
+  padding-bottom: 12px;
+  width: 100%;
 }
 
 .document-title {
-  font-size: 24px;
+  font-size: 16px;
   font-weight: bold;
   text-decoration: underline;
-  margin-bottom: 15px;
+  margin: 0 0 8px 0;
+  letter-spacing: 1.5px;
 }
 
 .document-number {
-  font-size: 16px;
+  font-size: 12px;
+  text-decoration: underline;
 }
 
 .number-field, .year-field {
   text-decoration: underline;
-  min-width: 100px;
   display: inline-block;
 }
 
 .section {
-  margin-bottom: 25px;
+  margin-bottom: 12px;
+}
+
+.general-info {
+  margin-bottom: 15px;
 }
 
 .section-title {
-  font-size: 16px;
+  font-size: 12px;
   font-weight: bold;
-  margin-bottom: 15px;
+  margin-bottom: 6px;
   text-transform: uppercase;
+  letter-spacing: 0.8px;
 }
 
 .info-row {
   display: flex;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   align-items: flex-start;
 }
 
 .label {
   font-weight: bold;
-  min-width: 150px;
-  margin-right: 10px;
+  min-width: 110px;
+  margin-right: 8px;
+  letter-spacing: 0.2px;
 }
 
 .value {
   flex: 1;
   text-decoration: underline;
-  min-height: 20px;
+  min-height: 14px;
+  letter-spacing: 0.1px;
 }
 
 .port-section {
   display: flex;
   justify-content: space-between;
-  gap: 20px;
+  gap: 15px;
+  margin-bottom: 8px;
 }
 
 .port-item {
@@ -321,25 +416,27 @@ onMounted(() => {
 }
 
 .port-title {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   text-decoration: underline;
+  letter-spacing: 0.4px;
 }
 
 .port-field {
-  min-height: 40px;
+  min-height: 28px;
   border-bottom: 1px solid #000;
-  padding: 5px;
+  padding: 3px;
 }
 
 .marks-docs-section {
   display: flex;
   gap: 20px;
+  margin-bottom: 8px;
 }
 
 .marks-item {
-  flex: 2;
+  flex: 1;
 }
 
 .docs-item {
@@ -347,27 +444,31 @@ onMounted(() => {
 }
 
 .marks-title, .docs-title {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
   text-decoration: underline;
+  letter-spacing: 0.4px;
+  text-align: center;
 }
 
 .marks-field, .docs-field {
-  min-height: 40px;
+  min-height: 28px;
   border-bottom: 1px solid #000;
-  padding: 5px;
+  padding: 3px;
+  text-align: center;
 }
 
 .instructions-box {
   border: 1px solid #000;
-  min-height: 80px;
-  padding: 15px;
+  min-height: 50px;
+  padding: 8px;
   background: #f9f9f9;
+  margin-bottom: 5px;
 }
 
 .footer-section {
-  margin-top: 40px;
+  margin-top: 15px;
   display: flex;
   justify-content: space-between;
 }
@@ -385,16 +486,28 @@ onMounted(() => {
 
 .print-actions {
   text-align: center;
-  margin-top: 30px;
-  padding: 20px;
+  margin-top: 15px;
+  padding: 15px;
   border-top: 1px solid #ddd;
 }
 
-/* Print-specific styles */
+.company-footer {
+  text-align: center;
+  margin-top: 10px;
+  font-size: 9px;
+  color: #5c8bcc;
+  line-height: 1.2;
+}
+
+.company-footer p {
+  margin: 0;
+  padding: 0;
+}
+
 @media print {
   .shipping-instruction-print {
     padding: 0;
-    margin: 0;
+    margin: 10px 80px;
     max-width: none;
   }
   

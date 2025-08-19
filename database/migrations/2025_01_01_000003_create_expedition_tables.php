@@ -92,6 +92,9 @@ return new class extends Migration
             $table->string('name');
             $table->string('quantity');
             $table->string('unit');
+            $table->integer('length')->nullable(); // Length in cm
+            $table->integer('width')->nullable();  // Width in cm
+            $table->integer('height')->nullable(); // Height in cm
             $table->string('remark')->nullable();
             $table->timestamps();
         });

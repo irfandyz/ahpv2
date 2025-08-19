@@ -145,6 +145,7 @@
                    <th class="text-left font-semibold text-gray-700 p-3">Name</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Quantity</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Unit</th>
+                   <th class="text-left font-semibold text-gray-700 p-3">Dimensions (L×W×H cm)</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Remarks</th>
                  </tr>
                </thead>
@@ -157,6 +158,7 @@
                    <td class="p-3">{{ good.name }}</td>
                    <td class="p-3">{{ good.quantity }}</td>
                    <td class="p-3">{{ good.unit }}</td>
+                   <td class="p-3">{{ good.length && good.width && good.height ? `${good.length} × ${good.width} × ${good.height}` : '-' }}</td>
                    <td class="p-3">{{ good.remark || '-' }}</td>
                  </tr>
                </tbody>
