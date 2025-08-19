@@ -43,6 +43,8 @@ Route::middleware(['auth'])->group(function () {
     
     Route::get('expeditions/{expedition}/print-consignment-note', [App\Http\Controllers\ExpeditionController::class, 'printConsignmentNote'])
         ->name('expeditions.print-consignment-note');
+    Route::get('expeditions/{expedition}/print-dispatch-receive', [App\Http\Controllers\ExpeditionController::class, 'printDispatchReceive'])
+        ->name('expeditions.print-dispatch-receive');
     
     // Expedition Goods
     Route::get('expeditions/{expedition}/goods', [App\Http\Controllers\ExpeditionController::class, 'showGoods'])

@@ -196,17 +196,6 @@
       <p>Email: info@arkadaya.com</p>
     </div>
 
-    <!-- Print Button -->
-    <div class="print-actions">
-      <Button @click="printDocument" variant="default" size="lg">
-        <Icon name="printer" class="h-4 w-4 mr-2" />
-        Print Shipping Instruction
-      </Button>
-      <Button @click="goBack" variant="outline" size="lg" class="ml-3">
-        <Icon name="arrow-left" class="h-4 w-4 mr-2" />
-        Back to Expeditions
-      </Button>
-    </div>
   </div>
 </template>
 
@@ -297,9 +286,6 @@ const formatDate = (date: string | Date | null) => {
   })
 }
 
-const printDocument = () => {
-  window.print()
-}
 
 const goBack = () => {
   router.visit(route('expeditions.index'))
@@ -310,12 +296,7 @@ const handleImageError = (event: Event) => {
   console.error('Failed to load signature image:', img.src)
   img.style.display = 'none'
 }
-
-onMounted(() => {
-  setTimeout(() => {
-    window.print()
-  }, 500)
-})
+3
 </script>
 
 <style scoped>
@@ -337,14 +318,13 @@ onMounted(() => {
 }
 
 .header-logo {
-  width: 100px;
-  opacity: 0.7;
+  width: 200px;
   filter: brightness(0.8);
 }
 
 .print-header {
   text-align: center;
-  margin: 0 auto 12px auto;
+  margin: 0 auto 16px auto;
   padding-bottom: 12px;
   width: 100%;
 }
@@ -352,14 +332,12 @@ onMounted(() => {
 .document-title {
   font-size: 16px;
   font-weight: bold;
-  text-decoration: underline;
   margin: 0 0 8px 0;
   letter-spacing: 1.5px;
 }
 
 .document-number {
   font-size: 12px;
-  text-decoration: underline;
 }
 
 .number-field, .year-field {
@@ -368,11 +346,11 @@ onMounted(() => {
 }
 
 .section {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .general-info {
-  margin-bottom: 15px;
+  margin-bottom: 18px;
 }
 
 .section-title {
@@ -385,9 +363,9 @@ onMounted(() => {
 
 .info-row {
   display: flex;
-  margin-bottom: 4px;
   align-items: flex-start;
 }
+.info-row + .info-row { margin-top: 6px; }
 
 .label {
   font-weight: bold;
@@ -398,7 +376,6 @@ onMounted(() => {
 
 .value {
   flex: 1;
-  text-decoration: underline;
   min-height: 14px;
   letter-spacing: 0.1px;
 }
@@ -419,7 +396,6 @@ onMounted(() => {
   font-size: 11px;
   font-weight: bold;
   margin-bottom: 4px;
-  text-decoration: underline;
   letter-spacing: 0.4px;
 }
 
@@ -447,7 +423,6 @@ onMounted(() => {
   font-size: 11px;
   font-weight: bold;
   margin-bottom: 4px;
-  text-decoration: underline;
   letter-spacing: 0.4px;
   text-align: center;
 }
@@ -462,9 +437,9 @@ onMounted(() => {
 .instructions-box {
   border: 1px solid #000;
   min-height: 50px;
-  padding: 8px;
+  padding: 10px;
   background: #f9f9f9;
-  margin-bottom: 5px;
+  margin-bottom: 12px;
 }
 
 .footer-section {
@@ -495,8 +470,9 @@ onMounted(() => {
   text-align: center;
   margin-top: 10px;
   font-size: 9px;
-  color: #5c8bcc;
+  color: #154588;
   line-height: 1.2;
+  font-weight: bold;
 }
 
 .company-footer p {
@@ -504,11 +480,30 @@ onMounted(() => {
   padding: 0;
 }
 
-@media print {
+span {
+  font-size: 14px;
+}
+
+/* Screen view: center and match A4 portrait proportions */
+@media screen {
   .shipping-instruction-print {
-    padding: 0;
-    margin: 10px 80px;
-    max-width: none;
+    margin: 1rem auto;
+    max-width: 210mm;
+    min-height: 297mm;
+    box-shadow: 0 0 10px rgba(0,0,0,0.08);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0.5in 0.7in; /* top/bottom, left/right */
+  }
+  .shipping-instruction-print {
+    padding: 0.2in 0.25in !important; /* extra inner L/R padding */
+    margin: 0 auto !important;
+    max-width: none !important;
+    width: 100% !important;
   }
   
   .print-actions {

@@ -972,9 +972,20 @@ const calculateDriverCost = () => {
   const costType = config.driver_cost_type || 'per_day'
   
   if (costType === 'per_day') {
-    const eta = parseFloat(form.eta) || 0
-    const costPerDay = config.driver_cost_per_day || 200000
-    calculatedDriverCost.value = eta * costPerDay
+    // Calculate days between ETD and ETA (inclusive), minimum 1 day when valid
+    const msPerDay = 24 * 60 * 60 * 1000
+    const start = form.etd ? new Date(form.etd) : null
+    const end = form.eta ? new Date(form.eta) : null
+    let days = 0
+    if (start && end) {
+      start.setHours(0, 0, 0, 0)
+      end.setHours(0, 0, 0, 0)
+      const diff = Math.round((end.getTime() - start.getTime()) / msPerDay)
+      // If ETA before ETD, treat as 0; else make it at least 1 day
+      days = diff < 0 ? 0 : Math.max(1, diff + 1)
+    }
+    const costPerDay = Number(config.driver_cost_per_day) || 200000
+    calculatedDriverCost.value = days * costPerDay
   } else {
     const distance = parseFloat(form.distance) || 0
     const costPerKm = config.driver_cost_per_km || 5000

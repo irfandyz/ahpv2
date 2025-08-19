@@ -144,7 +144,7 @@
     </div>
 
     <!-- Summary and Special Instructions -->
-    <div class="flex gap-4 mt-1">
+    <div class="flex gap-4">
       <!-- Left Side - Special Instructions -->
       <div class="flex-1">
         <div class="border-2 border-gray-300 rounded px-4 py-3 ">
@@ -162,7 +162,7 @@
       <div class="flex-1">
         <div class="flex justify-between">
           <div class="items-center">
-            <label class="text-sm font-medium ">Total Colly</label>
+            <label class="text-sm text-sm ">Total Colly</label>
             <div class="border border-gray-300 rounded px-5 py-5 min-w-[60px] text-center mr-2">
               <span class="text-gray-900">{{ expedition?.expedition_goods?.total_goods || 0 }}</span>
               <span class="text-sm text-gray-600"> C</span>
@@ -170,7 +170,7 @@
           </div>
           
           <div class="items-center">
-            <label class="text-sm font-medium text-gray-700 w-24 ">Total Weight</label>
+            <label class="text-sm text-sm text-gray-700 w-24 ">Total Weight</label>
             <div class="border border-gray-300 rounded px-5 py-5 min-w-[60px] text-center mr-2">
               <span class="text-gray-900">{{ expedition?.expedition_goods?.gross_weight || 0 }}</span>
               <span class="text-sm text-gray-600"> kg</span>
@@ -178,7 +178,7 @@
           </div>
           
           <div class="items-center">
-            <label class="text-sm font-medium text-gray-700 w-24">Total Volume</label>
+            <label class="text-sm text-sm text-gray-700 w-24">Total Volume</label>
             <br>
             <div class="border border-gray-300 rounded px-5 py-5 min-w-[60px] text-center mr-2">
               <span class="text-gray-900">{{ expedition?.expedition_goods?.dimension_total || 0 }}</span>
@@ -361,9 +361,12 @@ const formatDate = (dateString: string) => {
 @media print {
   .consignment-note-print {
     padding: 0;
-    margin: 0;
-    max-width: none;
+    margin: 0 auto;
+    max-width: 210mm;
     width: 100%;
+    /* avoid forcing an extra blank page */
+    min-height: auto !important;
+    page-break-after: avoid;
   }
   
   body {
@@ -373,8 +376,8 @@ const formatDate = (dateString: string) => {
   
   /* Force A4 landscape orientation with smaller margins */
   @page {
-    size: A4 landscape;
-    margin: 0.1in;
+    size: A4 portrait;
+    margin: 0.5in 0.7in;
   }
 }
 
@@ -404,21 +407,21 @@ th, td {
   /* A4 format margins with smaller padding */
   .consignment-note-print {
     margin: 0 auto !important;
-    padding: 0.1in !important;
+    padding: 0.2in !important;
     max-width: 210mm !important;
-    min-height: 297mm !important;
+    min-height: auto !important;
   }
 }
 
 /* Header styling that works in both screen and print */
 .header-blue-banner {
-  background-color: #2563eb !important; /* blue-600 */
+  background-color: #1f4fb7 !important; /* blue-600 */
   color: white;
   border: 2px solid #1d4ed8; /* blue-700 for print */
 }
 
 .header-yellow-section {
-  background-color: #fbbf24 !important; /* yellow-400 */
+  background-color: #dfa91f !important; /* yellow-400 */
   border: 2px solid #f59e0b; /* yellow-500 for print */
 }
 
@@ -428,21 +431,18 @@ th, td {
   .header-blue-banner {
     background-color: #2563eb !important;
     -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   
   .header-yellow-section {
     background-color: #fbbf24 !important;
     -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   
   .truck-icon {
     background-color: #2563eb !important;
     -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
   

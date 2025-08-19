@@ -372,6 +372,28 @@ class ExpeditionController extends Controller
     }
 
     /**
+     * Print dispatch/receive for the specified expedition.
+     */
+    public function printDispatchReceive(Expedition $expedition): Response
+    {
+        $expedition->load([
+            'user:id,name,signature',
+            'route:id,name,description',
+            'vendor:id,company,address,pic',
+            'fleet:id,plate_number,description,fleet_type_id',
+            'fleet.fleetType:id,name',
+            'driver:id,name',
+            'customer:id,name,address,phone,email,pic_name,pic_phone',
+            'consignee:id,company,address,phone,email',
+            'expeditionGoods.goodDetails'
+        ]);
+
+        return Inertia::render('Expeditions/PrintDispatchReceive', [
+            'expedition' => $expedition,
+        ]);
+    }
+
+    /**
      * Show goods for the specified expedition.
      */
     public function showGoods(Expedition $expedition): Response

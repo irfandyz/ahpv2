@@ -67,7 +67,7 @@
               <Icon name="car" class="h-6 w-6 text-purple-600" />
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Fleet Expeditions</p>
+              <p class="text-sm font-medium text-gray-600">Own Fleet Expeditions</p>
               <p class="text-2xl font-bold text-gray-900">{{ getFleetCount() }}</p>
             </div>
           </div>
@@ -139,7 +139,7 @@
               <tr>
                 <th class="text-left font-semibold text-gray-700 p-4">Order #</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Type</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Travel Date</th>
+                <th class="text-left font-semibold text-gray-700 p-4">ETA & ETD</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Route</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Customer</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Consignee</th>
@@ -181,8 +181,8 @@
                     </Badge>
                   </td>
                 <td class="p-4">
-                  <div class="text-gray-900">{{ formatDate(expedition.etd) }}</div>
                   <div class="text-sm text-gray-500">ETA: {{ formatDate(expedition.eta) }}</div>
+                  <div class="text-sm text-gray-500">ETD: {{ formatDate(expedition.etd) }}</div>
                 </td>
                 <td class="p-4">
                   <div class="text-gray-900">{{ expedition.route?.name || '-' }}</div>
@@ -327,21 +327,22 @@
                               Add goods first
                             </DropdownMenuShortcut>
                           </DropdownMenuItem>
+
                           <DropdownMenuItem 
-                            @click="openDispatchReceive(expedition)"
+                            @click="printDispatchReceive(expedition)"
                             :disabled="!expedition.expedition_goods"
                             class="flex items-center"
                             :class="{ 'opacity-50 cursor-not-allowed text-gray-400': !expedition.expedition_goods }"
                           >
-                            <!-- Dispatch/Receive icon -->
                             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"></path>
                             </svg>
-                            <span>Dispatch & Receive</span>
+                            <span>Dispatch/Receive</span>
                             <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-gray-400">
                               Add goods first
                             </DropdownMenuShortcut>
                           </DropdownMenuItem>
+
                           <DropdownMenuSeparator />
                           <DropdownMenuItem @click="deleteExpedition(expedition)" class="text-red-600 focus:text-red-700">
                             <Icon name="trash" class="mr-2 h-4 w-4" /> Delete
@@ -519,136 +520,8 @@
       </div>
     </div>
 
-    <!-- Dispatch & Receive Modal -->
-    <div v-if="showDispatchReceiveModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" @click.stop>
-        <div @click="showDispatchReceiveModal = false" class="absolute inset-0 -z-10"></div>
-        <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-gray-900">Dispatch & Receive Form</h3>
-            <button 
-              @click="showDispatchReceiveModal = false" 
-              class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
-            >
-              <!-- Close/X icon -->
-              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-              </svg>
-            </button>
-          </div>
-        </div>
-        
-        <div class="p-6">
-          <div class="dispatch-receive-content space-y-6">
-            <!-- Header Section -->
-            <div class="text-center border-b border-gray-200 pb-4">
-              <h1 class="text-2xl font-bold text-gray-900 mb-2">DISPATCH/RECEIVED</h1>
-              <p class="text-lg text-gray-700">No: {{ selectedExpedition?.order_number }}/AHP-DR/{{ new Date().getFullYear() }}</p>
-              <div class="mt-4">
-                <img src="/logo.png" alt="ARKADAYA" class="h-12 mx-auto" />
-                <p class="text-sm text-gray-600 mt-2">ARKADAYA</p>
-              </div>
-            </div>
 
-            <!-- Dispatch/Receive Information -->
-            <div class="bg-gray-50 p-4 rounded-lg">
-              <h2 class="text-lg font-semibold text-gray-900 mb-3">DISPATCH TO / RECEIVED FROM</h2>
-              <p class="text-sm italic text-gray-600 mb-4">Dikirim ke / Terima dari (coret yang tidak perlu)</p>
-              
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">COMPANY:</label>
-                  <p class="text-sm text-gray-900">{{ selectedExpedition?.customer?.name || 'N/A' }}</p>
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Address:</label>
-                  <p class="text-sm text-gray-900">{{ selectedExpedition?.customer?.address || 'N/A' }}</p>
-                </div>
-                <div>
-                  <label class="text-sm font-medium text-gray-700 mb-1">PIC:</label>
-                  <p class="text-sm text-gray-900">{{ selectedExpedition?.customer?.pic_name || 'N/A' }}</p>
-                </div>
-                <div>
-                  <label class="text-sm font-medium text-gray-700 mb-1">Phone No:</label>
-                  <p class="text-sm text-gray-900">{{ selectedExpedition?.customer?.pic_phone || 'N/A' }}</p>
-                </div>
-              </div>
-            </div>
 
-            <!-- Goods Details Table -->
-            <div>
-              <h3 class="text-lg font-semibold text-gray-900 mb-3">Goods Details</h3>
-              <div class="overflow-x-auto">
-                <table class="w-full border border-gray-200 rounded-lg">
-                  <thead class="bg-gray-50">
-                    <tr>
-                      <th class="text-left font-semibold text-gray-700 p-3 border-b">No</th>
-                      <th class="text-left font-semibold text-gray-700 p-3 border-b">Description of Goods</th>
-                      <th class="text-left font-semibold text-gray-700 p-3 border-b">Quantity</th>
-                      <th class="text-left font-semibold text-gray-700 p-3 border-b">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="(good, index) in selectedExpedition?.expedition_goods?.good_details" :key="good.id" class="border-b border-gray-100 hover:bg-gray-50">
-                      <td class="p-3">{{ index + 1 }}</td>
-                      <td class="p-3">{{ good.name }}</td>
-                      <td class="p-3">{{ good.quantity }} {{ good.unit }}</td>
-                      <td class="p-3">{{ good.remark || '-' }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Special Instructions/Remarks -->
-            <div>
-              <h3 class="text-lg font-semibold text-gray-900 mb-3">SPECIAL INSTRUCTIONS / REMARKS</h3>
-              <div class="border border-gray-300 rounded-lg p-4 min-h-[100px] bg-white">
-                <p class="text-gray-700">{{ selectedExpedition?.expedition_goods?.special_instruction || 'No special instructions' }}</p>
-              </div>
-            </div>
-
-            <!-- Footer Section -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-gray-200">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Issued by:</label>
-                <p class="text-sm text-gray-900">{{ selectedExpedition?.user?.name || 'N/A' }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Date:</label>
-                <p class="text-sm text-gray-900">{{ formatDate(new Date().toISOString()) }}</p>
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Signature:</label>
-                <div class="mt-2">
-                  <img v-if="selectedExpedition?.user?.signature" :src="`/storage/${selectedExpedition.user.signature}?t=${Date.now()}`" alt="Signature" class="h-12 w-auto border border-gray-300 rounded" />
-                  <div v-else class="h-12 w-24 border-2 border-dashed border-gray-300 rounded flex items-center justify-center">
-                    <span class="text-gray-400 text-xs">Signature</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Company Contact Information -->
-            <div class="text-center pt-4 border-t border-gray-200">
-              <p class="text-sm font-medium text-gray-900">PT. ARKADAYA HAKATO PERSADA</p>
-              <p class="text-xs text-gray-600">Jl. Raya Mabes Hankam No. 41 RT07/002 Jakarta Timur, DKI Jakarta</p>
-              <p class="text-xs text-gray-600">Email: info@arkadaya.com</p>
-            </div>
-          </div>
-
-          <div class="flex justify-end space-x-3 mt-6">
-            <Button @click="showDispatchReceiveModal = false" variant="outline" class="px-4 py-2">
-              Close
-            </Button>
-            <Button @click="printDispatchReceive" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white">
-              <Icon name="printer" class="mr-2 h-4 w-4" />
-              Print
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- Delete Confirmation Dialog -->
     <Dialog v-model:open="showDeleteDialog">
@@ -943,6 +816,14 @@ const printConsignmentNote = (expedition: Expedition) => {
 }
 
 
+const printDispatchReceive = (expedition: Expedition) => {
+  if (!expedition.expedition_goods) {
+    alert('Please add goods data first before printing dispatch/receive.')
+    return
+  }
+  window.open(route('expeditions.print-dispatch-receive', expedition.id), '_blank')
+}
+
 const openDispatchReceive = (expedition: Expedition) => {
   // Check if goods exist before allowing dispatch/receive
   if (!expedition.expedition_goods) {
@@ -954,37 +835,7 @@ const openDispatchReceive = (expedition: Expedition) => {
   showDispatchReceiveModal.value = true
 }
 
-const printDispatchReceive = () => {
-  if (!selectedExpedition.value) return
-  
-  // Open print window
-  const printWindow = window.open('', '_blank')
-  if (printWindow) {
-    const content = document.querySelector('.dispatch-receive-content')?.innerHTML || ''
-    printWindow.document.write(`
-      <html>
-        <head>
-          <title>Dispatch & Receive - ${selectedExpedition.value.order_number}</title>
-          <style>
-            body { font-family: Arial, sans-serif; margin: 20px; }
-            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; }
-            .header { text-align: center; margin-bottom: 30px; }
-            .company-info { background-color: #f9f9f9; padding: 15px; margin: 20px 0; }
-            .footer { margin-top: 30px; border-top: 1px solid #ddd; padding-top: 20px; }
-            @media print { body { margin: 0; } }
-          </style>
-        </head>
-        <body>
-          ${content}
-        </body>
-      </html>
-    `)
-    printWindow.document.close()
-    printWindow.print()
-  }
-}
+
 
 const confirmDelete = () => {
   if (!expeditionToDelete.value) return
