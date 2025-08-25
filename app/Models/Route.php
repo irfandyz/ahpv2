@@ -16,6 +16,7 @@ class Route extends Model
         'code',
         'name',
         'description',
+        'ratio_cost',
     ];
 
     /**

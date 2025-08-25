@@ -18,7 +18,7 @@ class FleetTypeController extends Controller
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         
-        $fleetTypes = FleetType::with(['fleets'])
+        $fleetTypes = FleetType::withCount(['fleets'])
             ->orderBy('name')
             ->paginate($perPage);
 

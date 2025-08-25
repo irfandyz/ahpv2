@@ -108,6 +108,10 @@
                     {{ expedition.route.description }}
                   </p>
                 </div>
+                <div v-if="expedition.route?.ratio_cost">
+                  <label class="block text-sm font-medium text-gray-700">Route Ratio Cost</label>
+                  <p class="mt-1 text-sm text-gray-900">Rp.{{ Number(expedition.route.ratio_cost).toLocaleString('id-ID') }}</p>
+                </div>
                 
                 <div v-if="expedition.detail_route">
                   <label class="block text-sm font-medium text-gray-700">Detail Route</label>
@@ -488,6 +492,8 @@
                       <th class="text-left font-semibold text-gray-700 p-3 border-b">Name</th>
                       <th class="text-left font-semibold text-gray-700 p-3 border-b">Quantity</th>
                       <th class="text-left font-semibold text-gray-700 p-3 border-b">Unit</th>
+                      <th class="text-left font-semibold text-gray-700 p-3 border-b">Dimensions (L×W×H cm)</th>
+                      <th class="text-left font-semibold text-gray-700 p-3 border-b">Volume</th>
                       <th class="text-left font-semibold text-gray-700 p-3 border-b">Remarks</th>
                     </tr>
                   </thead>
@@ -496,10 +502,18 @@
                       <td class="p-3">{{ good.name }}</td>
                       <td class="p-3">{{ good.quantity }}</td>
                       <td class="p-3">{{ good.unit }}</td>
+                      <td class="p-3">{{ good.length && good.width && good.height ? `${good.length} × ${good.width} × ${good.height}` : '-' }}</td>
+                      <td class="p-3">{{ displayVolume(good) }} {{ good.unit }}</td>
                       <td class="p-3">{{ good.remark || '-' }}</td>
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <div class="flex items-center justify-between">
+                  <div class="text-sm text-blue-800"><span class="font-medium">Total Volume:</span></div>
+                  <div class="text-sm font-semibold text-blue-900">{{ totalVolumeDisplay }} m³</div>
+                </div>
               </div>
             </div>
             
@@ -578,6 +592,7 @@
 
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3'
+import { computed } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
 import Button from '@/components/ui/button/Button.vue'
@@ -680,7 +695,7 @@ interface Expedition {
   updated_at: string
   user?: User
   industry_sector?: IndustrySector
-  route?: { id: number; name: string; description?: string }
+  route?: { id: number; name: string; description?: string; ratio_cost?: number }
   vendor?: Vendor
   fleet?: Fleet
   driver?: Driver
@@ -714,6 +729,24 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const displayVolume = (good: any) => {
+  const ratio = props.expedition.route?.ratio_cost || 1
+  const l = parseFloat(good.length) || 0
+  const w = parseFloat(good.width) || 0
+  const h = parseFloat(good.height) || 0
+  if (!l || !w || !h) return '0.00'
+  return ((l * w * h) / ratio).toFixed(2)
+}
+
+const totalVolumeDisplay = computed(() => {
+  const details = (props.expedition as any)?.expedition_goods?.good_details || []
+  if (!Array.isArray(details) || details.length === 0) return '0.00'
+  const sum = details.reduce((acc: number, good: any) => {
+    const v = parseFloat(displayVolume(good))
+    return acc + (isNaN(v) ? 0 : v)
+  }, 0)
+  return sum.toFixed(2)
+})
 
 // Helper functions
 const formatDate = (dateString: string) => {

@@ -12,51 +12,117 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Create trigger function for fleet costs (MySQL/MariaDB compatible)
-        DB::unprepared('
-            CREATE TRIGGER fleet_costs_total_cost_trigger
-            BEFORE INSERT ON expedition_cost_fleets
-            FOR EACH ROW
-            SET NEW.total_cost = COALESCE(NEW.transportation_cost, 0) + 
-                                COALESCE(NEW.fuel_cost, 0) + 
-                                COALESCE(NEW.tolling_cost, 0) + 
-                                COALESCE(NEW.port_cost, 0) + 
-                                COALESCE(NEW.insurance_cost, 0) + 
-                                COALESCE(NEW.driver_cost, 0) + 
-                                COALESCE(NEW.other_cost, 0);
-        ');
+        // Check if we're using SQLite or MySQL/MariaDB
+        $connection = config('database.default');
+        $driver = config("database.connections.{$connection}.driver");
+        
+        if ($driver === 'sqlite') {
+            // SQLite-compatible triggers
+            DB::unprepared('
+                CREATE TRIGGER fleet_costs_total_cost_trigger
+                AFTER INSERT ON expedition_cost_fleets
+                FOR EACH ROW
+                BEGIN
+                    UPDATE expedition_cost_fleets 
+                    SET total_cost = COALESCE(NEW.transportation_cost, 0) + 
+                                    COALESCE(NEW.fuel_cost, 0) + 
+                                    COALESCE(NEW.tolling_cost, 0) + 
+                                    COALESCE(NEW.port_cost, 0) + 
+                                    COALESCE(NEW.insurance_cost, 0) + 
+                                    COALESCE(NEW.driver_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0)
+                    WHERE id = NEW.id;
+                END;
+            ');
 
-        DB::unprepared('
-            CREATE TRIGGER fleet_costs_total_cost_update_trigger
-            BEFORE UPDATE ON expedition_cost_fleets
-            FOR EACH ROW
-            SET NEW.total_cost = COALESCE(NEW.transportation_cost, 0) + 
-                                COALESCE(NEW.fuel_cost, 0) + 
-                                COALESCE(NEW.tolling_cost, 0) + 
-                                COALESCE(NEW.port_cost, 0) + 
-                                COALESCE(NEW.insurance_cost, 0) + 
-                                COALESCE(NEW.driver_cost, 0) + 
-                                COALESCE(NEW.other_cost, 0);
-        ');
+            DB::unprepared('
+                CREATE TRIGGER fleet_costs_total_cost_update_trigger
+                AFTER UPDATE ON expedition_cost_fleets
+                FOR EACH ROW
+                BEGIN
+                    UPDATE expedition_cost_fleets 
+                    SET total_cost = COALESCE(NEW.transportation_cost, 0) + 
+                                    COALESCE(NEW.fuel_cost, 0) + 
+                                    COALESCE(NEW.tolling_cost, 0) + 
+                                    COALESCE(NEW.port_cost, 0) + 
+                                    COALESCE(NEW.insurance_cost, 0) + 
+                                    COALESCE(NEW.driver_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0)
+                    WHERE id = NEW.id;
+                END;
+            ');
 
-        // Create trigger for vendor costs (MySQL/MariaDB compatible)
-        DB::unprepared('
-            CREATE TRIGGER vendor_costs_total_cost_trigger
-            BEFORE INSERT ON expedition_cost_vendors
-            FOR EACH ROW
-            SET NEW.total_cost = COALESCE(NEW.vendor_cost, 0) + 
-                                COALESCE(NEW.deposit_cost, 0) + 
-                                COALESCE(NEW.other_cost, 0);
-        ');
+            DB::unprepared('
+                CREATE TRIGGER vendor_costs_total_cost_trigger
+                AFTER INSERT ON expedition_cost_vendors
+                FOR EACH ROW
+                BEGIN
+                    UPDATE expedition_cost_vendors 
+                    SET total_cost = COALESCE(NEW.vendor_cost, 0) + 
+                                    COALESCE(NEW.deposit_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0)
+                    WHERE id = NEW.id;
+                END;
+            ');
 
-        DB::unprepared('
-            CREATE TRIGGER vendor_costs_total_cost_update_trigger
-            BEFORE UPDATE ON expedition_cost_vendors
-            FOR EACH ROW
-            SET NEW.total_cost = COALESCE(NEW.vendor_cost, 0) + 
-                                COALESCE(NEW.deposit_cost, 0) + 
-                                COALESCE(NEW.other_cost, 0);
-        ');
+            DB::unprepared('
+                CREATE TRIGGER vendor_costs_total_cost_update_trigger
+                AFTER UPDATE ON expedition_cost_vendors
+                FOR EACH ROW
+                BEGIN
+                    UPDATE expedition_cost_vendors 
+                    SET total_cost = COALESCE(NEW.vendor_cost, 0) + 
+                                    COALESCE(NEW.deposit_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0)
+                    WHERE id = NEW.id;
+                END;
+            ');
+        } else {
+            // MySQL/MariaDB compatible triggers
+            DB::unprepared('
+                CREATE TRIGGER fleet_costs_total_cost_trigger
+                BEFORE INSERT ON expedition_cost_fleets
+                FOR EACH ROW
+                SET NEW.total_cost = COALESCE(NEW.transportation_cost, 0) + 
+                                    COALESCE(NEW.fuel_cost, 0) + 
+                                    COALESCE(NEW.tolling_cost, 0) + 
+                                    COALESCE(NEW.port_cost, 0) + 
+                                    COALESCE(NEW.insurance_cost, 0) + 
+                                    COALESCE(NEW.driver_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0);
+            ');
+
+            DB::unprepared('
+                CREATE TRIGGER fleet_costs_total_cost_update_trigger
+                BEFORE UPDATE ON expedition_cost_fleets
+                FOR EACH ROW
+                SET NEW.total_cost = COALESCE(NEW.transportation_cost, 0) + 
+                                    COALESCE(NEW.fuel_cost, 0) + 
+                                    COALESCE(NEW.tolling_cost, 0) + 
+                                    COALESCE(NEW.port_cost, 0) + 
+                                    COALESCE(NEW.insurance_cost, 0) + 
+                                    COALESCE(NEW.driver_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0);
+            ');
+
+            DB::unprepared('
+                CREATE TRIGGER vendor_costs_total_cost_trigger
+                BEFORE INSERT ON expedition_cost_vendors
+                FOR EACH ROW
+                SET NEW.total_cost = COALESCE(NEW.vendor_cost, 0) + 
+                                    COALESCE(NEW.deposit_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0);
+            ');
+
+            DB::unprepared('
+                CREATE TRIGGER vendor_costs_total_cost_update_trigger
+                BEFORE UPDATE ON expedition_cost_vendors
+                FOR EACH ROW
+                SET NEW.total_cost = COALESCE(NEW.vendor_cost, 0) + 
+                                    COALESCE(NEW.deposit_cost, 0) + 
+                                    COALESCE(NEW.other_cost, 0);
+            ');
+        }
     }
 
     /**

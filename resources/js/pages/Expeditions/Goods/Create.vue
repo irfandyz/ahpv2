@@ -33,7 +33,7 @@
           </div>
           <div>
             <p class="text-sm text-gray-600">Route</p>
-            <p class="font-medium">{{ expedition.origin }} → {{ expedition.destination }}</p>
+            <p class="font-medium">{{ expedition.route?.name }} - Rp.{{ expedition.route?.ratio_cost.toLocaleString('id-ID') }}</p>
           </div>
           <div>
             <p class="text-sm text-gray-600">ETD (Estimated Time of Departure)</p>
@@ -277,6 +277,9 @@
                        <label class="block text-xs text-gray-500 mt-1 text-center">Height</label>
                      </div>
                    </div>
+                   
+                   <!-- Volume Calculation Preview -->
+                   
                  </div>
                 <div>
                   <label class="block text-sm font-medium text-gray-700 mb-2">Remarks</label>
@@ -287,9 +290,57 @@
                     placeholder="Optional remarks..."
                   />
                 </div>
+                <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                     <div class="flex items-center justify-between">
+                       <div class="text-sm text-blue-800">
+                         <span class="font-medium">Volume Calculation:</span>
+                         <span class="ml-2 font-mono">
+                           ({{ good.length || 0 }} × {{ good.width || 0 }} × {{ good.height || 0 }}) / {{ expedition.route?.ratio_cost || 1 }}
+                         </span>
+                       </div>
+                       <div class="text-sm font-semibold text-blue-900">
+                         {{ calculateVolume(good) }} {{ good.unit || 'unit' }}
+                       </div>
+                     </div>
+                     <div class="text-xs text-blue-600 mt-1">
+                       Formula: (L × W × H) / Route Ratio Cost
+                     </div>
+                   </div>
               </div>
               
               
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Volume Summary -->
+        <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <div class="flex items-center justify-between">
+            <div class="text-sm text-blue-800"><span class="font-medium">Total Volume:</span></div>
+            <div class="text-sm font-semibold text-blue-900">{{ totalCalculatedVolume }}</div>
+          </div>
+        </div>
+
+        <!-- Total Sales and Sales Amount Input -->
+        <div class="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+          <div class="flex items-center justify-between">
+            <div class="text-sm text-amber-800"><span class="font-medium">Total Sales (Volume × Ratio Cost):</span></div>
+            <div class="text-sm font-semibold text-amber-900">{{ formatCurrency(totalSales) }}</div>
+          </div>
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium text-gray-700 mb-1">Sales Amount (IDR)</label>
+              <input
+                v-model.number="form.sales_amount"
+                type="number"
+                min="0"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Enter sales amount or use Total Sales"
+              />
+              <p class="text-xs text-gray-500 mt-1">Default uses current {{ props.expedition.expedition_type === 'vendor' ? 'vendor' : 'fleet' }} sales amount if available.</p>
+            </div>
+            <div class="md:col-span-1 flex md:justify-end">
+              <Button type="button" variant="outline" @click="useTotalSales">Use Total Sales</Button>
             </div>
           </div>
         </div>
@@ -318,7 +369,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
@@ -353,7 +404,8 @@ const form = ref({
       height: '',
       remark: ''
     }
-  ]
+  ],
+  sales_amount: (props.expedition.vendor_costs?.sales_amount ?? props.expedition.fleet_costs?.sales_amount ?? 0) as any
 })
 
 const formatDate = (date: string | Date | null) => {
@@ -409,5 +461,47 @@ const submitForm = () => {
 
 const goBack = () => {
   router.visit(route('expeditions.goods.show', props.expedition.id))
+}
+
+const calculateVolume = (good: any) => {
+  const length = parseFloat(good.length) || 0
+  const width = parseFloat(good.width) || 0
+  const height = parseFloat(good.height) || 0
+  const ratioCost = props.expedition.route?.ratio_cost || 1
+  
+  if (length === 0 || width === 0 || height === 0) {
+    return '0.00'
+  }
+  
+  const volume = (length * width * height) / ratioCost
+  return volume.toFixed(2)
+}
+
+const totalCalculatedVolume = computed(() => {
+  const sum = form.value.goods.reduce((acc: number, good: any) => {
+    const v = parseFloat(calculateVolume(good))
+    return acc + (isNaN(v) ? 0 : v)
+  }, 0)
+  return sum.toFixed(2)
+})
+
+// Keep dimension_total synced with calculated total
+watch(
+  () => form.value.goods,
+  () => {
+    form.value.dimension_total = totalCalculatedVolume.value
+  },
+  { deep: true }
+)
+
+const ratioCost = computed(() => props.expedition.route?.ratio_cost || 1)
+const totalSales = computed(() => parseFloat(totalCalculatedVolume.value) * Number(ratioCost.value))
+
+const useTotalSales = () => {
+  form.value.sales_amount = Math.round(totalSales.value)
+}
+
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount || 0)
 }
 </script>

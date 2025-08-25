@@ -25,6 +25,7 @@ return new class extends Migration
             $table->string('code');
             $table->string('name');
             $table->text('description')->nullable();
+            $table->integer('ratio_cost')->nullable();
             $table->timestamps();
         });
 

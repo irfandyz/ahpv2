@@ -122,7 +122,7 @@
                   <th class="text-left font-medium p-4">Name</th>
                   <th class="text-left font-medium p-4">Contact Info</th>
                   <th class="text-left font-medium p-4">PIC</th>
-                  <th class="text-left font-medium p-4">NPWP</th>
+                  <th class="text-left font-medium p-4">Expeditions Count</th>
                   <th class="text-left font-medium p-4">Created</th>
                   <th class="text-left font-medium p-4">Actions</th>
                 </tr>
@@ -155,8 +155,10 @@
                     <span v-else class="text-gray-400">-</span>
                   </td>
                   <td class="p-4">
-                    <span v-if="customer.npwp" class="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{{ customer.npwp }}</span>
-                    <span v-else class="text-gray-400">-</span>
+                    <div class="flex items-center">
+                      <FileText class="h-4 w-4 mr-2 text-gray-400" />
+                      {{ customer.expeditions_count || 0 }}
+                    </div>
                   </td>
                   <td class="p-4 text-gray-500">{{ formatDate(customer.created_at) }}</td>
                   <td class="p-4">

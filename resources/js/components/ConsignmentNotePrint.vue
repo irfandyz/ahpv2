@@ -105,7 +105,7 @@
                    <div class="text-sm">{{ good.name || 'N/A' }}</div>
                  </td>
                  <td class="border border-gray-300 h-2">
-                   <div class="text-sm">{{ good.quantity || 'N/A' }}</div>
+                   <div class="text-sm">{{ good.quantity > calculateVolume(good) ? good.quantity : calculateVolume(good) || 'N/A' }}</div>
                  </td>
                  <td class="border border-gray-300 h-2">
                    <div class="text-sm">{{ good.unit || 'N/A' }}</div>
@@ -282,6 +282,15 @@
 interface Expedition {
   id: number
   order_number: string
+  input_date: string
+  etd: string
+  eta: string
+  origin: string
+  destination: string
+  distance: number
+  description?: string
+  detail_route?: string
+  expedition_type: string
   customer?: {
     name: string
     address?: string
@@ -294,14 +303,16 @@ interface Expedition {
     phone?: string
     email?: string
   }
-  driver?: {
-    name: string
-  }
   vendor?: {
     company: string
   }
   user?: {
     name: string
+  }
+  route?: {
+    id: number
+    name: string
+    ratio_cost: number
   }
   expedition_goods?: {
     good_details?: {
@@ -313,6 +324,8 @@ interface Expedition {
       width?: number
       height?: number
       remark?: string
+      total_volume?: number
+      ratio_cost?: number
     }[]
     special_instruction?: string
     total_goods?: number
@@ -333,6 +346,19 @@ const formatDate = (dateString: string) => {
   const month = (date.getMonth() + 1).toString().padStart(2, '0')
   const year = date.getFullYear()
   return `${day}/${month}/${year}`
+}
+
+const calculateVolume = (good: any) => {
+  if (good.length && good.width && good.height) {
+    const length = parseFloat(good.length) || 0
+    const width = parseFloat(good.width) || 0
+    const height = parseFloat(good.height) || 0
+    const ratioCost = props.expedition?.route?.ratio_cost || 1
+    
+    const volume = (length * width * height) / ratioCost
+    return volume.toFixed(2)
+  }
+  return '0.00'
 }
 </script>
 

@@ -18,12 +18,12 @@
         <CardHeader>
           <CardTitle>Expedition Information</CardTitle>
           <CardDescription>
-            Update the details below to modify the expedition.
+            Update the details below to modify the expedition. Please ensure all required fields are filled.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form @submit.prevent="submit" class="space-y-6">
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <!-- Order Number Field -->
               <div>
                 <label for="order_number" class="block text-sm font-medium text-gray-700 mb-2">
                   Order Number <span class="text-red-500">*</span>
@@ -34,10 +34,77 @@
                   type="text"
                   required
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter order number"
+                placeholder="Enter unique order number (e.g., EXP-2024-001)"
                 />
                 <div v-if="form.errors.order_number" class="mt-1 text-sm text-red-600">
                   {{ form.errors.order_number }}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              <div>
+                <label for="customer_id" class="block text-sm font-medium text-gray-700 mb-2">
+                  Customer <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="customer_id"
+                    autocomplete="off"
+                    v-model="customerSearch"
+                    type="text"
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Search and select customer"
+                    @focus="showCustomerDropdown = true"
+                    @blur="handleCustomerBlur"
+                  />
+                  <input type="hidden" v-model="form.customer_id" />
+                  <div v-if="form.errors.customer_id" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.customer_id }}
+                  </div>
+                  
+                  <!-- Customer Dropdown -->
+                  <div v-if="showCustomerDropdown" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                    <div v-for="customer in filteredCustomers" :key="customer.id" 
+                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                         @click="selectCustomer(customer)">
+                      <div class="font-medium">{{ customer.name }}</div>
+                      <div class="text-sm text-gray-600">{{ customer.address }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label for="consignee_id" class="block text-sm font-medium text-gray-700 mb-2">
+                  Consignee <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                  <input
+                    id="consignee_id"
+                    autocomplete="off"
+                    v-model="consigneeSearch"
+                    type="text"
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Search and select consignee"
+                    @focus="showConsigneeDropdown = true"
+                    @blur="handleConsigneeBlur"
+                  />
+                  <input type="hidden" v-model="form.consignee_id" />
+                  <div v-if="form.errors.consignee_id" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.consignee_id }}
+                  </div>
+                  
+                  <!-- Consignee Dropdown -->
+                  <div v-if="showConsigneeDropdown" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                    <div v-for="consignee in filteredConsignees" :key="consignee.id" 
+                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                         @click="selectConsignee(consignee)">
+                      <div class="font-medium">{{ consignee.company }}</div>
+                      <div class="text-sm text-gray-600">{{ consignee.address }}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -47,6 +114,7 @@
                 </label>
                 <input
                   id="input_date"
+                  autocomplete="off"
                   v-model="form.input_date"
                   type="date"
                   required
@@ -57,12 +125,14 @@
                 </div>
               </div>
 
+              <div class="grid grid-cols-3 gap-4">
               <div>
                 <label for="etd" class="block text-sm font-medium text-gray-700 mb-2">
                   ETD (Estimated Time of Departure) <span class="text-red-500">*</span>
                 </label>
                 <input
                   id="etd"
+                    autocomplete="off"
                   v-model="form.etd"
                   type="date"
                   required
@@ -79,6 +149,7 @@
                 </label>
                                   <input
                     id="eta"
+                    autocomplete="off"
                     v-model="form.eta"
                     type="date"
                     required
@@ -89,6 +160,27 @@
                 </div>
               </div>
 
+                <div>
+                  <label for="distance" class="block text-sm font-medium text-gray-700 mb-2">
+                    Distance <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="distance"
+                    autocomplete="off"
+                    v-model="form.distance"
+                    type="number"
+                    min="0"
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="km"
+                  />
+                  <div v-if="form.errors.distance" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.distance }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
               <div>
                 <label for="origin" class="block text-sm font-medium text-gray-700 mb-2">
                   Origin <span class="text-red-500">*</span>
@@ -121,21 +213,6 @@
                 <div v-if="form.errors.destination" class="mt-1 text-sm text-red-600">
                   {{ form.errors.destination }}
                 </div>
-              </div>
-
-              <div>
-                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
-                  Description
-                </label>
-                <textarea
-                  id="description"
-                  v-model="form.description"
-                  rows="3"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter expedition description (optional)"
-                ></textarea>
-                <div v-if="form.errors.description" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.description }}
                 </div>
               </div>
 
@@ -145,6 +222,7 @@
                 </label>
                 <div class="relative">
                   <input
+                    autocomplete="off"
                     v-model="industrySectorSearch"
                     type="text"
                     placeholder="Search industry sector..."
@@ -163,7 +241,6 @@
                       {{ sector.name }}
                     </div>
                   </div>
-
                 </div>
                 <div v-if="form.errors.industry_sector_id" class="mt-1 text-sm text-red-600">
                   {{ form.errors.industry_sector_id }}
@@ -171,37 +248,137 @@
               </div>
 
               <div>
-                <label for="category_id" class="block text-sm font-medium text-gray-700 mb-2">
-                  Category <span class="text-red-500">*</span>
+                <label for="route_id" class="block text-sm font-medium text-gray-700 mb-2">
+                  Route <span class="text-red-500">*</span>
                 </label>
                 <div class="relative">
                   <input
-                    v-model="categorySearch"
+                    autocomplete="off"
+                    v-model="routeSearch"
                     type="text"
-                    placeholder="Search category..."
+                    placeholder="Search route..."
                     class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    @focus="showCategoryDropdown = true"
-                    @blur="handleCategoryBlur"
-                    @input="filterCategories"
+                    @focus="showRouteDropdown = true"
+                    @blur="handleRouteBlur"
+                    @input="filterRoutes"
                   />
-                  <div v-if="showCategoryDropdown && filteredCategories.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                  <div v-if="showRouteDropdown && filteredRoutes.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
                     <div
-                      v-for="route in filteredCategories"
+                      v-for="route in filteredRoutes"
                       :key="route.id"
-                      @mousedown="selectCategory(route)"
+                      @mousedown="selectRoute(route)"
                       class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
                     >
                       {{ route.name }}
                     </div>
                   </div>
-
                 </div>
-                <div v-if="form.errors.category_id" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.category_id }}
+                <div v-if="form.errors.route_id" class="mt-1 text-sm text-red-600">
+                  {{ form.errors.route_id }}
+                </div>
+              </div>
+
+              <!-- Product Details -->
+              <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                  Product Details
+                </label>
+                <input
+                  id="description"
+                  v-model="form.description"
+                  type="text"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter product details, specifications, or special requirements"
+                />
+                <div v-if="form.errors.description" class="mt-1 text-sm text-red-600">
+                  {{ form.errors.description }}
                 </div>
               </div>
 
               <div>
+                <label for="detail_route" class="block text-sm font-medium text-gray-700 mb-2">
+                  Detail Route
+                </label>
+                <input
+                  id="detail_route"
+                  v-model="form.detail_route"
+                  type="text"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Enter specific route details, PP, One Way, Daily, Roro, Container, etc."
+                />
+                <div v-if="form.errors.detail_route" class="mt-1 text-sm text-red-600">
+                  {{ form.errors.detail_route }}
+                </div>
+              </div>
+            </div>
+
+            <!-- Expedition Assignment Section -->
+            <div class="space-y-6">
+              <div class="border-t pt-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Expedition Assignment</h3>
+                
+                <!-- Expedition Type Switch -->
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 mb-6">
+                  <div class="text-center mb-4">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-2">Choose Expedition Type</h4>
+                    <p class="text-sm text-gray-600">Select whether to use a vendor or your own fleet for this expedition</p>
+                  </div>
+                  
+                  <div class="flex items-center justify-center space-x-4">
+                    <button
+                      type="button"
+                      @click="expeditionType = 'vendor'"
+                      :class="[
+                        'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
+                        expeditionType === 'vendor'
+                          ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
+                          : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
+                      ]"
+                    >
+                      <div class="mb-2">
+                        <Icon 
+                          name="building" 
+                          :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'vendor' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
+                        />
+                      </div>
+                      <span class="font-semibold text-sm">Vendor</span>
+                      <div v-if="expeditionType === 'vendor'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                        <Icon name="check" class="w-4 h-4 text-white" />
+                      </div>
+                    </button>
+                    
+                    <button
+                      type="button"
+                      @click="expeditionType = 'fleet'"
+                      :class="[
+                        'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
+                        expeditionType === 'fleet'
+                          ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
+                          : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
+                      ]"
+                    >
+                      <div class="mb-2">
+                        <Icon 
+                          name="truck" 
+                          :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'fleet' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
+                        />
+                      </div>
+                      <span class="font-semibold text-sm">Own Fleet</span>
+                      <div v-if="expeditionType === 'fleet'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                        <Icon name="check" class="w-4 h-4 text-white" />
+                      </div>
+                    </button>
+                  </div>
+                  
+                  <div class="mt-4 text-center">
+                    <span class="text-xs text-gray-500">
+                      {{ expeditionType === 'vendor' ? 'Using external vendor services' : 'Using your own fleet and driver' }}
+                    </span>
+                  </div>
+                </div>
+                
+                <!-- Vendor Field (shown when expedition type is 'vendor') -->
+                <div v-if="expeditionType === 'vendor'" class="w-full">
                 <label for="vendor_id" class="block text-sm font-medium text-gray-700 mb-2">
                   Vendor <span class="text-red-500">*</span>
                 </label>
@@ -225,46 +402,287 @@
                       {{ vendor.company }}
                     </div>
                   </div>
-
                 </div>
                 <div v-if="form.errors.vendor_id" class="mt-1 text-sm text-red-600">
                   {{ form.errors.vendor_id }}
+              </div>
+
+                  <!-- Vendor Details Display -->
+                  <div v-if="selectedVendor" class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h4 class="text-sm font-semibold text-blue-900 mb-3">Vendor Information</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                        <span class="font-medium text-gray-700">Company:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.company }}</span>
+                      </div>
+                      <div>
+                        <span class="font-medium text-gray-700">PIC:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.pic }}</span>
+                      </div>
+                      <div>
+                        <span class="font-medium text-gray-700">Title:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.title_pic }}</span>
+                      </div>
+                      <div>
+                        <span class="font-medium text-gray-700">Phone:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.phone }}</span>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <span class="font-medium text-gray-700">Address:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.address }}, {{ selectedVendor.city }}</span>
+                      </div>
+                      <div>
+                        <span class="font-medium text-gray-700">Mode:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.moda }}</span>
+                      </div>
+                      <div>
+                        <span class="font-medium text-gray-700">Fleet:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.fleet }}</span>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <span class="font-medium text-gray-700">Service Coverage:</span>
+                        <span class="ml-2 text-gray-900">{{ selectedVendor.area_service_coverage }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <!-- Fleet Field (shown when expedition type is 'fleet') -->
+                  <div v-if="expeditionType === 'fleet'">
+                    <label for="fleet_id" class="block text-sm font-medium text-gray-700 mb-2">
+                      Fleet Vehicle <span class="text-red-500">*</span>
+                </label>
+                    <div class="relative">
+                <input
+                        v-model="fleetSearch"
+                        type="text"
+                        placeholder="Search fleet vehicle..."
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        @focus="showFleetDropdown = true"
+                        @blur="handleFleetBlur"
+                        @input="filterFleets"
+                      />
+                      <div v-if="showFleetDropdown && filteredFleets.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                        <div
+                          v-for="fleet in filteredFleets"
+                          :key="fleet.id"
+                          @mousedown="selectFleet(fleet)"
+                          class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                        >
+                          {{ fleet.plate_number }} - {{ fleet.fleet_type?.name || 'Unknown Type' }}
+                        </div>
+                      </div>
+                    </div>
+                    <div v-if="form.errors.fleet_id" class="mt-1 text-sm text-red-600">
+                      {{ form.errors.fleet_id }}
                 </div>
               </div>
 
-              <div>
-                <label for="sales" class="block text-sm font-medium text-gray-700 mb-2">
-                  Sales Amount <span class="text-red-500">*</span>
+                  <!-- Driver Field (shown when expedition type is 'fleet') -->
+                  <div v-if="expeditionType === 'fleet'">
+                    <label for="driver_id" class="block text-sm font-medium text-gray-700 mb-2">
+                      Driver <span class="text-red-500">*</span>
                 </label>
+                    <div class="relative">
                 <input
-                  id="sales"
-                  v-model="form.sales"
+                        v-model="driverSearch"
+                        type="text"
+                        placeholder="Search driver..."
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        @focus="showDriverDropdown = true"
+                        @blur="handleDriverBlur"
+                        @input="filterDrivers"
+                      />
+                      <div v-if="showDriverDropdown && filteredDrivers.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                        <div
+                          v-for="driver in filteredDrivers"
+                          :key="driver.id"
+                          @mousedown="selectDriver(driver)"
+                          class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                        >
+                          {{ driver.name }} - {{ driver.phone }}
+                        </div>
+                      </div>
+                    </div>
+                    <div v-if="form.errors.driver_id" class="mt-1 text-sm text-red-600">
+                      {{ form.errors.driver_id }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Financial Section -->
+            <div class="space-y-4">
+              <div class="border-t pt-4">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
+
+                <!-- Sales Amount Field -->
+                <div class="mb-4">
+                  <label for="sales_amount" class="block text-sm font-medium text-gray-700 mb-2">
+                    Sales Amount <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="sales_amount"
+                    v-model="form.sales_amount"
                   type="number"
                   min="0"
                   required
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter sales amount"
-                />
-                <div v-if="form.errors.sales" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.sales }}
+                    placeholder="Enter sales amount"
+                  />
+                  <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.sales_amount }}
+                  </div>
                 </div>
-              </div>
+                
+                <!-- Vendor Costs (when expedition type is vendor) -->
+                <div v-if="expeditionType === 'vendor'" class="space-y-3">
+                  <h4 class="text-md font-medium text-gray-800 mb-2">Vendor Costs</h4>
+                  
+                  <!-- Deposit Group -->
+                  <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <label for="deposit_cost_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
+                        <input id="deposit_cost_v" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter deposit cost" />
+                      </div>
+                      <div>
+                        <label for="deposit_date_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
+                        <input id="deposit_date_v" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Other Vendor Costs -->
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label for="vendor_cost" class="block text-sm font-medium text-gray-700 mb-1">Vendor Cost</label>
+                      <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter vendor cost" />
+                    </div>
+                    <div>
+                      <label for="other_cost_v" class="block text-sm font-medium text-gray-700 mb-1">Other Cost</label>
+                      <input id="other_cost_v" v-model="form.other_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter other cost" />
+                    </div>
+                  </div>
+                  
+                  <!-- Total Vendor Cost Display -->
+                  <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div class="flex justify-between items-center">
+                      <span class="text-md font-semibold text-green-900">Total Vendor Cost:</span>
+                      <span class="text-xl font-bold text-green-700">Rp {{ totalVendorCost.toLocaleString() }}</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Vendor Description -->
+                  <div>
+                    <label for="vendor_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea
+                      id="vendor_description"
+                      v-model="form.vendor_description"
+                      rows="4"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                      placeholder="Enter additional details, notes, or special requirements for vendor expedition"
+                    ></textarea>
+                  </div>
+                </div>
 
-              <div>
-                <label for="cost" class="block text-sm font-medium text-gray-700 mb-2">
-                  Cost Amount <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="cost"
-                  v-model="form.cost"
-                  type="number"
-                  min="0"
-                  required
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Enter cost amount"
-                />
-                <div v-if="form.errors.cost" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.cost }}
+                <!-- Fleet Costs (when expedition type is fleet) -->
+                <div v-else class="space-y-3">
+                  <h4 class="text-md font-medium text-gray-800 mb-2">Fleet Costs</h4>
+                  
+                  <!-- Deposit Group -->
+                  <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
+                    <div class="grid grid-cols-2 gap-4">
+                      <div>
+                        <label for="deposit_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
+                        <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter deposit cost" />
+                      </div>
+                      <div>
+                        <label for="deposit_date_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
+                        <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Other Fleet Costs -->
+                  <div class="grid grid-cols-3 gap-4">
+                    <div>
+                      <label for="transportation_cost" class="block text-sm font-medium text-gray-700 mb-1">Transportation</label>
+                      <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                    </div>
+                    <div>
+                      <label for="fuel_cost" class="block text-sm font-medium text-gray-700 mb-1">
+                        Fuel Cost
+                        <button type="button" @click="calculateFuelCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
+                          Auto Calculate
+                        </button>
+                      </label>
+                      <input id="fuel_cost" v-model="form.fuel_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                      <div v-if="fuelCostCalculated" class="mt-1 text-xs text-green-600">
+                        ✓ Calculated: {{ formatCurrency(calculatedFuelCost) }}
+                      </div>
+                      <div class="mt-1 text-xs text-gray-500">
+                        💡 Formula: Distance ÷ 8 × Solar Price per Liter
+                        <span class="ml-2 text-blue-600">(Solar Price per Liter: {{ getCurrentFuelPrice() }})</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="tolling_cost" class="block text-sm font-medium text-gray-700 mb-1">Tolling</label>
+                      <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                    </div>
+                    <div>
+                      <label for="port_cost" class="block text-sm font-medium text-gray-700 mb-1">Port Cost</label>
+                      <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                    </div>
+                    <div>
+                      <label for="insurance_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Insurance</label>
+                      <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                    </div>
+                    <div>
+                      <label for="driver_cost" class="block text-sm font-medium text-gray-700 mb-1">
+                        Driver Cost
+                        <button type="button" @click="calculateDriverCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
+                          Auto Calculate
+                        </button>
+                      </label>
+                      <input id="driver_cost" v-model="form.driver_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                      <div v-if="driverCostCalculated" class="mt-1 text-xs text-green-600">
+                        ✓ Calculated: {{ formatCurrency(calculatedDriverCost) }}
+                      </div>
+                      <div class="mt-1 text-xs text-gray-500">
+                        💡 Formula: {{ getDriverCostFormula() }}
+                        <span class="ml-2 text-blue-600">({{ getCurrentDriverCostInfo() }})</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="other_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Other Cost</label>
+                      <input id="other_cost_f" v-model="form.other_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                    </div>
+                  </div>
+                  
+                  <!-- Total Cost Display -->
+                  <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div class="flex justify-between items-center">
+                      <span class="text-md font-semibold text-green-900">Total Cost:</span>
+                      <span class="text-xl font-bold text-green-700">Rp {{ totalFleetCost.toLocaleString() }}</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Fleet Description -->
+                  <div>
+                    <label for="fleet_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea
+                      id="fleet_description"
+                      v-model="form.fleet_description"
+                      rows="4"
+                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                      placeholder="Enter additional details, notes, or special requirements for fleet expedition"
+                    ></textarea>
+                  </div>
                 </div>
               </div>
             </div>
@@ -287,7 +705,7 @@
 
 <script setup lang="ts">
 import { useForm, Link } from '@inertiajs/vue3'
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
 import Button from '@/components/ui/button/Button.vue'
@@ -322,22 +740,71 @@ interface Vendor {
   area_service_coverage: string
 }
 
+interface Fleet {
+  id: number
+  plate_number: string
+  description?: string
+  fleet_type?: {
+    id: number
+    name: string
+  }
+}
+
+interface Driver {
+  id: number
+  name: string
+  phone: string
+  email: string
+}
+
+interface Customer {
+  id: number
+  name: string
+  address: string
+  city: string
+  phone: string
+}
+
+interface Consignee {
+  id: number
+  company: string
+  address: string
+  phone: string
+  email: string
+}
+
 interface Expedition {
   id: number
   order_number: string
+  customer_id: number
+  consignee_id: number
   input_date: string
   etd: string
+  eta: string
   origin: string
   destination: string
+  distance: number
   description?: string
   industry_sector_id: number
-  category_id: number
-  sales: number
-  cost: number
-  vendor_id: number
-  shipping_id?: number
-  eta: string
-  user_id: number
+  route_id: number
+  detail_route?: string
+  sales_amount: number
+  expedition_type: 'vendor' | 'fleet'
+  vendor_id?: number
+  fleet_id?: number
+  driver_id?: number
+  vendor_cost?: number
+  deposit_cost?: number
+  deposit_date?: string
+  other_cost?: number
+  transportation_cost?: number
+  fuel_cost?: number
+  tolling_cost?: number
+  port_cost?: number
+  insurance_cost?: number
+  driver_cost?: number
+  vendor_description?: string
+  fleet_description?: string
   created_at: string
   updated_at: string
 }
@@ -347,53 +814,142 @@ interface Props {
   industrySectors: IndustrySector[]
   routes: Route[]
   vendors: Vendor[]
+  fleets: Fleet[]
+  drivers: Driver[]
+  customers: Customer[]
+  consignees: Consignee[]
 }
 
 const props = defineProps<Props>()
 
+// Expedition type state
+const expeditionType = ref<'vendor' | 'fleet'>(props.expedition.expedition_type || 'vendor')
+
+// Watch for expedition type changes and clear appropriate fields
+watch(expeditionType, (newType) => {
+  // Update form expedition_type
+  form.expedition_type = newType
+  
+  if (newType === 'vendor') {
+    form.fleet_id = ''
+    form.driver_id = ''
+  } else {
+    form.vendor_id = ''
+    vendorSearch.value = ''
+    selectedVendor.value = null
+  }
+})
+
 // Search states
 const industrySectorSearch = ref('')
-const categorySearch = ref('')
+const routeSearch = ref('')
 const vendorSearch = ref('')
+const fleetSearch = ref('')
+const driverSearch = ref('')
+const customerSearch = ref('')
+const consigneeSearch = ref('')
 
 // Dropdown visibility states
 const showIndustrySectorDropdown = ref(false)
-const showCategoryDropdown = ref(false)
+const showRouteDropdown = ref(false)
 const showVendorDropdown = ref(false)
+const showFleetDropdown = ref(false)
+const showDriverDropdown = ref(false)
+const showCustomerDropdown = ref(false)
+const showConsigneeDropdown = ref(false)
 
 const form = useForm({
   order_number: props.expedition.order_number,
-  input_date: props.expedition.input_date ? new Date(props.expedition.input_date).toISOString().split('T')[0] : '',
-  etd: props.expedition.etd ? new Date(props.expedition.etd).toISOString().split('T')[0] : '',
+  customer_id: props.expedition.customer_id?.toString() || '',
+  consignee_id: props.expedition.consignee_id?.toString() || '',
+  input_date: props.expedition.input_date ? new Date(props.expedition.input_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+  etd: props.expedition.etd ? new Date(props.expedition.etd).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
   origin: props.expedition.origin,
   destination: props.expedition.destination,
+  distance: props.expedition.distance?.toString() || '',
   description: props.expedition.description || '',
-  industry_sector_id: props.expedition.industry_sector_id,
-  category_id: props.expedition.category_id,
-  sales: props.expedition.sales,
-  cost: props.expedition.cost,
-  vendor_id: props.expedition.vendor_id,
-  shipping_id: props.expedition.shipping_id || '',
-  eta: props.expedition.eta ? new Date(props.expedition.eta).toISOString().split('T')[0] : '',
+  industry_sector_id: props.expedition.industry_sector_id?.toString() || '',
+  route_id: props.expedition.route_id?.toString() || '',
+  detail_route: props.expedition.detail_route || '',
+  sales_amount: props.expedition.sales_amount?.toString() || '',
+  expedition_type: props.expedition.expedition_type || 'vendor',
+  vendor_id: props.expedition.vendor_id?.toString() || '',
+  fleet_id: props.expedition.fleet_id?.toString() || '',
+  driver_id: props.expedition.driver_id?.toString() || '',
+  // Vendor costs
+  vendor_cost: props.expedition.vendor_cost?.toString() || '',
+  // Shared
+  deposit_cost: props.expedition.deposit_cost?.toString() || '',
+  deposit_date: props.expedition.deposit_date ? new Date(props.expedition.deposit_date).toISOString().split('T')[0] : '',
+  other_cost: props.expedition.other_cost?.toString() || '',
+  // Fleet costs
+  transportation_cost: props.expedition.transportation_cost?.toString() || '',
+  fuel_cost: props.expedition.fuel_cost?.toString() || '',
+  tolling_cost: props.expedition.tolling_cost?.toString() || '',
+  port_cost: props.expedition.port_cost?.toString() || '',
+  insurance_cost: props.expedition.insurance_cost?.toString() || '',
+  driver_cost: props.expedition.driver_cost?.toString() || '',
+  eta: props.expedition.eta ? new Date(props.expedition.eta).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+  // New fields for vendor expedition
+  vendor_description: props.expedition.vendor_description || '',
+  fleet_description: props.expedition.fleet_description || '',
 })
+
+// Selected vendor for display
+const selectedVendor = ref<Vendor | null>(null)
 
 // Initialize search values with current selections
 onMounted(() => {
+  if (props.expedition.customer_id) {
+    const customer = props.customers.find(c => c.id === props.expedition.customer_id)
+    if (customer) customerSearch.value = customer.name
+  }
+  if (props.expedition.consignee_id) {
+    const consignee = props.consignees.find(c => c.id === props.expedition.consignee_id)
+    if (consignee) consigneeSearch.value = consignee.company
+  }
   if (props.expedition.industry_sector_id) {
     const sector = props.industrySectors.find(s => s.id === props.expedition.industry_sector_id)
     if (sector) industrySectorSearch.value = sector.name
   }
-  if (props.expedition.category_id) {
-    const route = props.routes.find(r => r.id === props.expedition.category_id)
-    if (route) categorySearch.value = route.name
+  if (props.expedition.route_id) {
+    const route = props.routes.find(r => r.id === props.expedition.route_id)
+    if (route) routeSearch.value = route.name
   }
   if (props.expedition.vendor_id) {
     const vendor = props.vendors.find(v => v.id === props.expedition.vendor_id)
-    if (vendor) vendorSearch.value = vendor.company
+    if (vendor) {
+      vendorSearch.value = vendor.company
+      selectedVendor.value = vendor
+    }
+  }
+  if (props.expedition.fleet_id) {
+    const fleet = props.fleets.find(f => f.id === props.expedition.fleet_id)
+    if (fleet) fleetSearch.value = `${fleet.plate_number} - ${fleet.fleet_type?.name || 'Unknown Type'}`
+  }
+  if (props.expedition.driver_id) {
+    const driver = props.drivers.find(d => d.id === props.expedition.driver_id)
+    if (driver) driverSearch.value = `${driver.name} - ${driver.phone}`
   }
 })
 
 // Filtered lists
+const filteredCustomers = computed(() => {
+  if (!customerSearch.value) return props.customers
+  return props.customers.filter(customer =>
+    customer.name.toLowerCase().includes(customerSearch.value.toLowerCase()) ||
+    customer.address.toLowerCase().includes(customerSearch.value.toLowerCase())
+  )
+})
+
+const filteredConsignees = computed(() => {
+  if (!consigneeSearch.value) return props.consignees
+  return props.consignees.filter(consignee =>
+    consignee.company.toLowerCase().includes(consigneeSearch.value.toLowerCase()) ||
+    consignee.address.toLowerCase().includes(consigneeSearch.value.toLowerCase())
+  )
+})
+
 const filteredIndustrySectors = computed(() => {
   if (!industrySectorSearch.value) return props.industrySectors
   return props.industrySectors.filter(sector =>
@@ -401,10 +957,10 @@ const filteredIndustrySectors = computed(() => {
   )
 })
 
-const filteredCategories = computed(() => {
-  if (!categorySearch.value) return props.routes
+const filteredRoutes = computed(() => {
+  if (!routeSearch.value) return props.routes
   return props.routes.filter(route =>
-    route.name.toLowerCase().includes(categorySearch.value.toLowerCase())
+    route.name.toLowerCase().includes(routeSearch.value.toLowerCase())
   )
 })
 
@@ -415,39 +971,221 @@ const filteredVendors = computed(() => {
   )
 })
 
+const filteredFleets = computed(() => {
+  if (!fleetSearch.value) return props.fleets
+  return props.fleets.filter(fleet =>
+    fleet.plate_number.toLowerCase().includes(fleetSearch.value.toLowerCase()) ||
+    (fleet.fleet_type?.name && fleet.fleet_type.name.toLowerCase().includes(fleetSearch.value.toLowerCase()))
+  )
+})
+
+const filteredDrivers = computed(() => {
+  if (!driverSearch.value) return props.drivers
+  return props.drivers.filter(driver =>
+    driver.name.toLowerCase().includes(driverSearch.value.toLowerCase()) ||
+    driver.phone.toLowerCase().includes(driverSearch.value.toLowerCase())
+  )
+})
+
+// Total fleet cost computation
+const totalFleetCost = computed(() => {
+  const transportation = parseFloat(form.transportation_cost) || 0
+  const fuel = parseFloat(form.fuel_cost) || 0
+  const tolling = parseFloat(form.tolling_cost) || 0
+  const port = parseFloat(form.port_cost) || 0
+  const insurance = parseFloat(form.insurance_cost) || 0
+  const driver = parseFloat(form.driver_cost) || 0
+  const deposit = parseFloat(form.deposit_cost) || 0
+  const other = parseFloat(form.other_cost) || 0
+  return transportation + fuel + tolling + port + insurance + driver + deposit + other
+})
+
+// Total vendor cost computation
+const totalVendorCost = computed(() => {
+  const vendorCost = parseFloat(form.vendor_cost) || 0
+  const depositCost = parseFloat(form.deposit_cost) || 0
+  const otherCost = parseFloat(form.other_cost) || 0
+  return vendorCost + depositCost + otherCost
+})
+
+// Auto calculation states
+const fuelCostCalculated = ref(false)
+const driverCostCalculated = ref(false)
+const calculatedFuelCost = ref(0)
+const calculatedDriverCost = ref(0)
+
+// Auto calculation functions
+const calculateFuelCost = () => {
+  const distance = parseFloat(form.distance) || 0
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  const fuelPrice = config.fuel_price_per_liter || 15000
+  
+  // Formula: jarak / 8 * harga solar
+  calculatedFuelCost.value = (distance / 8) * fuelPrice
+  form.fuel_cost = calculatedFuelCost.value.toString()
+  fuelCostCalculated.value = true
+  
+  // Hide calculation indicator after 3 seconds
+  setTimeout(() => {
+    fuelCostCalculated.value = false
+  }, 3000)
+}
+
+const calculateDriverCost = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  const costType = config.driver_cost_type || 'per_day'
+  
+  if (costType === 'per_day') {
+    // Calculate days between ETD and ETA (inclusive), minimum 1 day when valid
+    const msPerDay = 24 * 60 * 60 * 1000
+    const start = form.etd ? new Date(form.etd) : null
+    const end = form.eta ? new Date(form.eta) : null
+    let days = 0
+    if (start && end) {
+      start.setHours(0, 0, 0, 0)
+      end.setHours(0, 0, 0, 0)
+      const diff = Math.round((end.getTime() - start.getTime()) / msPerDay)
+      // If ETA before ETD, treat as 0; else make it at least 1 day
+      days = diff < 0 ? 0 : Math.max(1, diff + 1)
+    }
+    const costPerDay = Number(config.driver_cost_per_day) || 200000
+    calculatedDriverCost.value = days * costPerDay
+  } else {
+    const distance = parseFloat(form.distance) || 0
+    const costPerKm = config.driver_cost_per_km || 5000
+    calculatedDriverCost.value = distance * costPerKm
+  }
+  
+  form.driver_cost = calculatedDriverCost.value.toString()
+  driverCostCalculated.value = true
+  
+  // Hide calculation indicator after 3 seconds
+  setTimeout(() => {
+    driverCostCalculated.value = false
+  }, 3000)
+}
+
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(amount)
+}
+
+// Get driver cost formula based on configuration
+const getDriverCostFormula = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  const costType = config.driver_cost_type || 'per_day'
+  
+  if (costType === 'per_day') {
+    return 'ETA (Days) × Driver Cost per Day'
+  } else {
+    return 'Distance (KM) × Driver Cost per Kilometer'
+  }
+}
+
+// Get current fuel price from configuration
+const getCurrentFuelPrice = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  const fuelPrice = config.fuel_price_per_liter || 15000
+  return formatCurrency(fuelPrice)
+}
+
+// Get current driver cost info from configuration
+const getCurrentDriverCostInfo = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  const costType = config.driver_cost_type || 'per_day'
+  
+  if (costType === 'per_day') {
+    const costPerDay = config.driver_cost_per_day || 200000
+    return `Harga per Hari: ${formatCurrency(costPerDay)}`
+  } else {
+    const costPerKm = config.driver_cost_per_km || 5000
+    return `Harga per KM: ${formatCurrency(costPerKm)}`
+  }
+}
+
 // Selection functions
+const selectCustomer = (customer: Customer) => {
+  form.customer_id = customer.id.toString()
+  customerSearch.value = customer.name
+  showCustomerDropdown.value = false
+}
+
+const selectConsignee = (consignee: Consignee) => {
+  form.consignee_id = consignee.id.toString()
+  consigneeSearch.value = consignee.company
+  showConsigneeDropdown.value = false
+}
+
 const selectIndustrySector = (sector: IndustrySector) => {
-  form.industry_sector_id = sector.id
+  form.industry_sector_id = sector.id.toString()
   industrySectorSearch.value = sector.name
   showIndustrySectorDropdown.value = false
 }
 
-const selectCategory = (route: Route) => {
-  form.category_id = route.id
-  categorySearch.value = route.name
-  showCategoryDropdown.value = false
+const selectRoute = (route: Route) => {
+  form.route_id = route.id.toString()
+  routeSearch.value = route.name
+  showRouteDropdown.value = false
 }
 
 const selectVendor = (vendor: Vendor) => {
-  form.vendor_id = vendor.id
+  form.vendor_id = vendor.id.toString()
   vendorSearch.value = vendor.company
+  selectedVendor.value = vendor
   showVendorDropdown.value = false
 }
 
+const selectFleet = (fleet: Fleet) => {
+  form.fleet_id = fleet.id.toString()
+  fleetSearch.value = `${fleet.plate_number} - ${fleet.fleet_type?.name || 'Unknown Type'}`
+  showFleetDropdown.value = false
+}
+
+const selectDriver = (driver: Driver) => {
+  form.driver_id = driver.id.toString()
+  driverSearch.value = `${driver.name} - ${driver.phone}`
+  showDriverDropdown.value = false
+}
+
 // Clear functions
+const clearCustomer = () => {
+  form.customer_id = ''
+  customerSearch.value = ''
+}
+
+const clearConsignee = () => {
+  form.consignee_id = ''
+  consigneeSearch.value = ''
+}
+
 const clearIndustrySector = () => {
-  form.industry_sector_id = 0
+  form.industry_sector_id = ''
   industrySectorSearch.value = ''
 }
 
-const clearCategory = () => {
-  form.category_id = 0
-  categorySearch.value = ''
+const clearRoute = () => {
+  form.route_id = ''
+  routeSearch.value = ''
 }
 
 const clearVendor = () => {
-  form.vendor_id = 0
+  form.vendor_id = ''
   vendorSearch.value = ''
+  selectedVendor.value = null
+}
+
+const clearFleet = () => {
+  form.fleet_id = ''
+  fleetSearch.value = ''
+}
+
+const clearDriver = () => {
+  form.driver_id = ''
+  driverSearch.value = ''
 }
 
 // Filter functions
@@ -455,24 +1193,44 @@ const filterIndustrySectors = () => {
   showIndustrySectorDropdown.value = true
 }
 
-const filterCategories = () => {
-  showCategoryDropdown.value = true
+const filterRoutes = () => {
+  showRouteDropdown.value = true
 }
 
 const filterVendors = () => {
   showVendorDropdown.value = true
 }
 
+const filterFleets = () => {
+  showFleetDropdown.value = true
+}
+
+const filterDrivers = () => {
+  showDriverDropdown.value = true
+}
+
 // Blur handler functions
+const handleCustomerBlur = () => {
+  setTimeout(() => {
+    showCustomerDropdown.value = false
+  }, 150)
+}
+
+const handleConsigneeBlur = () => {
+  setTimeout(() => {
+    showConsigneeDropdown.value = false
+  }, 150)
+}
+
 const handleIndustrySectorBlur = () => {
   setTimeout(() => {
     showIndustrySectorDropdown.value = false
   }, 150)
 }
 
-const handleCategoryBlur = () => {
+const handleRouteBlur = () => {
   setTimeout(() => {
-    showCategoryDropdown.value = false
+    showRouteDropdown.value = false
   }, 150)
 }
 
@@ -482,13 +1240,25 @@ const handleVendorBlur = () => {
   }, 150)
 }
 
+const handleFleetBlur = () => {
+  setTimeout(() => {
+    showFleetDropdown.value = false
+  }, 150)
+}
+
+const handleDriverBlur = () => {
+  setTimeout(() => {
+    showDriverDropdown.value = false
+  }, 150)
+}
+
 // Get name functions
 const getIndustrySectorName = (id: number | string) => {
   const sector = props.industrySectors.find(s => s.id === id)
   return sector ? sector.name : ''
 }
 
-const getCategoryName = (id: number | string) => {
+const getRouteName = (id: number | string) => {
   const route = props.routes.find(r => r.id === id)
   return route ? route.name : ''
 }
@@ -498,13 +1268,26 @@ const getVendorName = (id: number | string) => {
   return vendor ? vendor.company : ''
 }
 
+const getFleetName = (id: number | string) => {
+  const fleet = props.fleets.find(f => f.id === id)
+  return fleet ? `${fleet.plate_number} - ${fleet.fleet_type?.name || 'Unknown Type'}` : ''
+}
+
+const getDriverName = (id: number | string) => {
+  const driver = props.drivers.find(d => d.id === id)
+  return driver ? `${driver.name} - ${driver.phone}` : ''
+}
+
 // Close dropdowns when clicking outside
 const handleClickOutside = (event: Event) => {
   const target = event.target as HTMLElement
   if (!target.closest('.relative')) {
     showIndustrySectorDropdown.value = false
-    showCategoryDropdown.value = false
+    showRouteDropdown.value = false
     showVendorDropdown.value = false
+    showFleetDropdown.value = false
+    showDriverDropdown.value = false
+    showCustomerDropdown.value = false
   }
 }
 
@@ -517,6 +1300,17 @@ onUnmounted(() => {
 })
 
 const submit = () => {
+  // Set expedition_type based on current selection
+  form.expedition_type = expeditionType.value
+  
+  // Clear the field that's not being used based on expedition type
+  if (expeditionType.value === 'vendor') {
+    form.fleet_id = ''
+    form.driver_id = ''
+  } else {
+    form.vendor_id = ''
+  }
+  
   form.put(route('expeditions.update', props.expedition.id))
 }
 </script>

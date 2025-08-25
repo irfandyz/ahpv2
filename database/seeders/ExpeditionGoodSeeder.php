@@ -52,7 +52,8 @@ class ExpeditionGoodSeeder extends Seeder
                     'dimension_total' => rand(10, 200), // m³
                     'packaging' => $this->getRandomPackaging(),
                     'special_instruction' => $this->getRandomSpecialInstruction(),
-                ]);
+                    'ratio_cost' => 0,
+            ]);
 
                 // Create goods details
                 $this->createGoodDetails($expeditionGoods);
@@ -103,6 +104,7 @@ class ExpeditionGoodSeeder extends Seeder
                 'width' => rand(10, 150),
                 'height' => rand(5, 100),
                 'remark' => $this->getRandomRemark(),
+                'total_volume' => 0,
             ]);
         }
     }

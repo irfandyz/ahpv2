@@ -68,6 +68,25 @@
             </p>
           </div>
 
+            <!-- Ratio Cost Field -->
+            <div class="space-y-2">
+              <Label for="ratio_cost" class="text-sm font-medium">Ratio Cost</Label>
+              <Input
+                id="ratio_cost"
+                v-model="form.ratio_cost"
+                type="number"
+                step="0.1"
+                min="0"
+                max="999999"
+                placeholder="e.g., 1.5, 2.0, 0.8"
+                :class="form.errors.ratio_cost ? 'border-red-500 focus:border-red-500' : ''"
+              />
+              <p v-if="form.errors.ratio_cost" class="text-sm text-red-600 mt-1">
+                {{ form.errors.ratio_cost }}
+              </p>
+              <p class="text-sm text-gray-500">Cost multiplier for this route (e.g., 1.0 = standard cost, 1.5 = 50% higher cost)</p>
+            </div>
+
             <!-- Form Actions -->
             <div class="flex items-center justify-end space-x-3 pt-4 border-t">
               <Button variant="outline" type="button" as-child>
@@ -105,7 +124,8 @@ import Textarea from '@/components/ui/textarea/Textarea.vue'
 const form = useForm({
   code: '',
   name: '',
-  description: ''
+  description: '',
+  ratio_cost: 1.0
 })
 
 const submit = () => {

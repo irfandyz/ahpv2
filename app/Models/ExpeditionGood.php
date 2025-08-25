@@ -20,6 +20,7 @@ class ExpeditionGood extends Model
         'dimension_total',
         'packaging',
         'special_instruction',
+        'ratio_cost',
     ];
 
     protected $casts = [
@@ -27,7 +28,7 @@ class ExpeditionGood extends Model
         'date_receive' => 'date',
         'total_goods' => 'integer',
         'gross_weight' => 'integer',
-        'dimension_total' => 'integer',
+        'dimension_total' => 'float',
     ];
 
     /**

@@ -17,6 +17,12 @@
             <Icon name="settings" class="h-4 w-4 mr-2" />
             Cost Configuration
           </Button>
+          <Button as-child variant="outline" size="sm" class="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 hover:border-blue-400 transition-all duration-200 shadow-sm">
+            <Link :href="route('expeditions.report')">
+              <Icon name="table" class="h-4 w-4 mr-2" />
+              Report Book
+            </Link>
+          </Button>
           <Button as-child class="bg-blue-600 hover:bg-blue-700 text-white">
             <Link :href="route('expeditions.create')">
               <Icon name="plus" class="h-4 w-4 mr-2" />
@@ -520,8 +526,7 @@
       </div>
     </div>
 
-
-
+    
 
     <!-- Delete Confirmation Dialog -->
     <Dialog v-model:open="showDeleteDialog">
@@ -565,6 +570,7 @@ import DialogTitle from '@/components/ui/dialog/DialogTitle.vue'
 import Badge from '@/components/ui/badge/Badge.vue'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuGroup, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import ShippingInstructionPrint from '@/components/ShippingInstructionPrint.vue'
+// XLSX now used in dedicated Report page
 
 interface IndustrySector {
   id: number
@@ -1015,6 +1021,8 @@ const viewGoods = (expeditionId: number) => {
   // Navigate to goods detail page
   router.visit(route('expeditions.goods.show', expeditionId))
 }
+
+// Report export moved to dedicated Report page
 
 const createGoods = (expeditionId: number) => {
   // Navigate to create goods page

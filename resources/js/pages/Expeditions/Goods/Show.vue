@@ -50,7 +50,7 @@
           </div>
           <div>
             <p class="text-sm text-gray-600">Route</p>
-            <p class="font-medium">{{ expedition.origin }} → {{ expedition.destination }}</p>
+            <p class="font-medium">{{ expedition.route?.name }} - Rp.{{ expedition.route?.ratio_cost.toLocaleString('id-ID') }}</p>
           </div>
           <div>
             <p class="text-sm text-gray-600">ETD (Estimated Time of Departure)</p>
@@ -146,6 +146,7 @@
                    <th class="text-left font-semibold text-gray-700 p-3">Quantity</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Unit</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Dimensions (L×W×H cm)</th>
+                   <th class="text-left font-semibold text-gray-700 p-3">Volume</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Remarks</th>
                  </tr>
                </thead>
@@ -159,10 +160,30 @@
                    <td class="p-3">{{ good.quantity }}</td>
                    <td class="p-3">{{ good.unit }}</td>
                    <td class="p-3">{{ good.length && good.width && good.height ? `${good.length} × ${good.width} × ${good.height}` : '-' }}</td>
+                   <td class="p-3">{{ calculateVolume(good) }} {{ good.unit }}</td>
                    <td class="p-3">{{ good.remark || '-' }}</td>
                  </tr>
                </tbody>
             </table>
+          </div>
+          <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <div class="flex items-center justify-between">
+              <div class="text-sm text-blue-800"><span class="font-medium">Total Volume:</span></div>
+              <div class="text-sm font-semibold text-blue-900">{{ totalVolumeDisplay }} m³</div>
+            </div>
+          </div>
+          <div class="mt-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+            <div class="flex items-center justify-between">
+              <div class="text-sm text-amber-800"><span class="font-medium">Total Sales (Volume × Ratio Cost):</span></div>
+              <div class="text-sm font-semibold text-amber-900">{{ formatCurrency(totalSales) }}</div>
+            </div>
+            <div class="mt-1 text-xs text-amber-700">Ratio Cost: Rp.{{ (props.expedition.route?.ratio_cost || 1).toLocaleString('id-ID') }}</div>
+          </div>
+          <div class="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+            <div class="flex items-center justify-between">
+              <div class="text-sm text-gray-800"><span class="font-medium">Sales Amount (Current):</span></div>
+              <div class="text-sm font-semibold text-gray-900">{{ formatCurrency(currentSalesAmount) }}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -183,6 +204,7 @@
 
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3'
+import { computed } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
 import Button from '@/components/ui/button/Button.vue'
@@ -200,6 +222,38 @@ const formatDate = (date: string | Date | null) => {
     month: '2-digit',
     year: 'numeric'
   })
+}
+
+const calculateVolume = (good: any) => {
+  if (!good.length || !good.width || !good.height) return '0.00'
+  
+  const length = parseFloat(good.length) || 0
+  const width = parseFloat(good.width) || 0
+  const height = parseFloat(good.height) || 0
+  const ratioCost = props.expedition.route?.ratio_cost || 1
+  
+  const volume = (length * width * height) / ratioCost
+  return volume.toFixed(2)
+}
+
+const totalVolumeDisplay = computed(() => {
+  const details = props.expedition.expedition_goods?.good_details || []
+  if (!Array.isArray(details) || details.length === 0) return '0.00'
+  const sum = details.reduce((acc: number, good: any) => {
+    const v = parseFloat(calculateVolume(good))
+    return acc + (isNaN(v) ? 0 : v)
+  }, 0)
+  return sum.toFixed(2)
+})
+
+const totalSales = computed(() => parseFloat(totalVolumeDisplay.value) * Number(props.expedition.route?.ratio_cost || 1))
+
+const currentSalesAmount = computed(() => {
+  return (props.expedition.vendor_costs?.sales_amount ?? props.expedition.fleet_costs?.sales_amount ?? 0) as number
+})
+
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount || 0)
 }
 
 const editGoods = () => {

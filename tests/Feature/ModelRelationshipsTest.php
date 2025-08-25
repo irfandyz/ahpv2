@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\Consignee;
 use App\Models\Driver;
 use App\Models\Expedition;
 use App\Models\ExpeditionCostFleet;
@@ -41,6 +42,7 @@ test('user can have multiple expeditions', function () {
         'code' => 'TEST_ROUTE_1',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -54,26 +56,34 @@ test('user can have multiple expeditions', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-001',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-001',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($user->expeditions)->toHaveCount(1);
     expect($user->expeditions->first()->id)->toBe($expedition->id);
@@ -105,6 +115,7 @@ test('expedition belongs to user', function () {
         'code' => 'TEST_ROUTE_2',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -118,26 +129,34 @@ test('expedition belongs to user', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-002',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-002',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($expedition->user->id)->toBe($user->id);
 });
@@ -168,6 +187,7 @@ test('industry sector can have multiple expeditions', function () {
         'code' => 'TEST_ROUTE_3',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -181,26 +201,34 @@ test('industry sector can have multiple expeditions', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-003',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-003',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($industrySector->expeditions)->toHaveCount(1);
     expect($industrySector->expeditions->first()->id)->toBe($expedition->id);
@@ -232,6 +260,7 @@ test('expedition belongs to industry sector', function () {
         'code' => 'TEST_ROUTE_4',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -245,26 +274,34 @@ test('expedition belongs to industry sector', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-004',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-004',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($expedition->industrySector->id)->toBe($industrySector->id);
 });
@@ -295,6 +332,7 @@ test('vendor can have multiple expeditions', function () {
         'code' => 'TEST_ROUTE_5',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -308,26 +346,34 @@ test('vendor can have multiple expeditions', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-005',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-005',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($vendor->expeditions)->toHaveCount(1);
     expect($vendor->expeditions->first()->id)->toBe($expedition->id);
@@ -359,6 +405,7 @@ test('expedition belongs to vendor', function () {
         'code' => 'TEST_ROUTE_6',
         'name' => 'Test Route',
         'description' => 'Test Route Description',
+        'ratio_cost' => 1.0,
     ]);
     
     $vendor = Vendor::create([
@@ -372,26 +419,34 @@ test('expedition belongs to vendor', function () {
         'fleet' => 'Medium',
         'area_service_coverage' => 'Jakarta, Surabaya',
     ]);
-    
-    $expedition = Expedition::create([
-        'order_number' => 'EXP-TEST-006',
-        'user_id' => $user->id,
-        'customer_id' => $customer->id,
-        'input_date' => now(),
-        'travel_date' => now()->addDays(2),
-        'origin' => 'Jakarta',
-        'destination' => 'Surabaya',
-        'distance' => 500,
-        'description' => 'Test expedition',
-        'industry_sector_id' => $industrySector->id,
-        'route_id' => $route->id,
-        'detail_route' => 'PP',
-        'expedition_type' => 'vendor',
-        'vendor_id' => $vendor->id,
-        'fleet_id' => null,
-        'driver_id' => null,
-        'eta' => 3,
+
+    $consignee = Consignee::create([
+        'company' => 'Test Consignee',
+        'address' => 'Test Address',
+        'phone' => '+62-123-456-789',
+        'email' => 'test@consignee.com',
     ]);
+    
+            $expedition = Expedition::create([
+            'order_number' => 'EXP-TEST-006',
+            'user_id' => $user->id,
+            'customer_id' => $customer->id,
+            'consignee_id' => $consignee->id,
+            'input_date' => now(),
+            'etd' => now()->addDays(2),
+            'origin' => 'Jakarta',
+            'destination' => 'Surabaya',
+            'distance' => 500,
+            'description' => 'Test expedition',
+            'industry_sector_id' => $industrySector->id,
+            'route_id' => $route->id,
+            'detail_route' => 'PP',
+            'expedition_type' => 'vendor',
+            'vendor_id' => $vendor->id,
+            'fleet_id' => null,
+            'driver_id' => null,
+            'eta' => now()->addDays(5),
+        ]);
 
     expect($expedition->vendor->id)->toBe($vendor->id);
 });

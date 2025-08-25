@@ -18,7 +18,7 @@ class IndustrySectorController extends Controller
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         
-        $industrySectors = IndustrySector::with(['expeditions'])
+        $industrySectors = IndustrySector::withCount(['expeditions'])
             ->orderBy('name')
             ->paginate($perPage);
 

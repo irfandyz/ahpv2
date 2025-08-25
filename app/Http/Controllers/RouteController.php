@@ -16,7 +16,11 @@ class RouteController extends Controller
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         
-        $routes = Route::orderBy('name')->paginate($perPage);
+        $routes = Route::withCount(['expeditions' => function ($query) {
+            $query->where('expedition_type', 'vendor');
+        }])
+            ->orderBy('name')
+            ->paginate($perPage);
         
         return Inertia::render('MasterData/Routes/Index', [
             'routes' => $routes
@@ -40,14 +44,19 @@ class RouteController extends Controller
             'code' => 'required|string|max:50|unique:routes|regex:/^[A-Z_]+$/',
             'name' => 'required|string|max:255|unique:routes',
             'description' => 'required|string|max:500',
+            'ratio_cost' => 'nullable|numeric|min:0|max:999999',
         ], [
             'code.regex' => 'Code must contain only uppercase letters and underscores.',
+            'ratio_cost.numeric' => 'Ratio cost must be a number.',
+            'ratio_cost.min' => 'Ratio cost must be at least 0.',
+            'ratio_cost.max' => 'Ratio cost cannot exceed 999,999.',
         ]);
 
         Route::create([
             'code' => $request->code,
             'name' => $request->name,
             'description' => $request->description,
+            'ratio_cost' => $request->ratio_cost,
         ]);
 
         return redirect()->route('routes.index')
@@ -73,14 +82,19 @@ class RouteController extends Controller
             'code' => 'required|string|max:50|unique:routes,code,' . $route->id . '|regex:/^[A-Z_]+$/',
             'name' => 'required|string|max:255|unique:routes,name,' . $route->id,
             'description' => 'required|string|max:500',
+            'ratio_cost' => 'nullable|numeric|min:0|max:999999',
         ], [
             'code.regex' => 'Code must contain only uppercase letters and underscores.',
+            'ratio_cost.numeric' => 'Ratio cost must be a number.',
+            'ratio_cost.min' => 'Ratio cost must be at least 0.',
+            'ratio_cost.max' => 'Ratio cost cannot exceed 999,999.',
         ]);
 
         $route->update([
             'code' => $request->code,
             'name' => $request->name,
             'description' => $request->description,
+            'ratio_cost' => $request->ratio_cost,
         ]);
 
         return redirect()->route('routes.index')

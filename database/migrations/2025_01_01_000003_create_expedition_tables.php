@@ -82,6 +82,7 @@ return new class extends Migration
             $table->integer('dimension_total')->nullable();
             $table->string('packaging')->nullable();
             $table->string('special_instruction')->nullable();
+            $table->integer('ratio_cost')->nullable();
             $table->timestamps();
         });
 
@@ -96,6 +97,8 @@ return new class extends Migration
             $table->integer('width')->nullable();  // Width in cm
             $table->integer('height')->nullable(); // Height in cm
             $table->string('remark')->nullable();
+            $table->integer('total_volume')->nullable();
+            $table->enum('type', ['quantity', 'volume'])->default('volume');
             $table->timestamps();
         });
     }

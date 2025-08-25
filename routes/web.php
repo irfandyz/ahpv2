@@ -7,9 +7,116 @@ Route::get('/', function () {
     return Inertia::render('Welcome');
 })->name('home');
 
-Route::get('dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth'])->name('dashboard');
+Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('dashboard');
+
+// Temporary test route for debugging dashboard
+Route::get('/test-dashboard', function () {
+    $controller = new App\Http\Controllers\DashboardController();
+    $reflection = new ReflectionClass($controller);
+    $method = $reflection->getMethod('index');
+    $method->setAccessible(true);
+    
+    try {
+        $response = $method->invoke($controller);
+        
+        // Extract data from Inertia response using reflection
+        $reflectionResponse = new ReflectionClass($response);
+        $props = $reflectionResponse->getProperty('props');
+        $props->setAccessible(true);
+        $data = $props->getValue($response);
+        
+        return response()->json([
+            'success' => true,
+            'response_type' => get_class($response),
+            'data' => $data
+        ]);
+    } catch (Exception $e) {
+        return response()->json([
+            'success' => false,
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+    }
+});
+
+// Test route for getKPIs method directly
+Route::get('/test-kpis', function () {
+    try {
+        $controller = new App\Http\Controllers\DashboardController();
+        $reflection = new ReflectionClass($controller);
+        $method = $reflection->getMethod('getKPIs');
+        $method->setAccessible(true);
+        
+        $kpis = $method->invoke($controller, 8, 2025);
+        
+        return response()->json([
+            'success' => true,
+            'kpis' => $kpis,
+            'test_info' => [
+                'month' => 8,
+                'year' => 2025,
+                'total_expeditions_db' => App\Models\Expedition::whereYear('created_at', 2025)->count(),
+                'fleet_revenue_db' => App\Models\Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', 8)
+                    ->whereYear('expeditions.created_at', 2025)
+                    ->where('expedition_type', 'fleet')
+                    ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
+                    ->sum('expedition_cost_fleets.sales_amount'),
+                'vendor_revenue_db' => App\Models\Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', 8)
+                    ->whereYear('expeditions.created_at', 2025)
+                    ->where('expedition_type', 'vendor')
+                    ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
+                    ->sum('expedition_cost_vendors.sales_amount')
+            ]
+        ]);
+    } catch (Exception $e) {
+        return response()->json([
+            'success' => false,
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ]);
+    }
+});
+
+// Debug route for dashboard data
+Route::get('/debug-dashboard', function () {
+    $controller = new App\Http\Controllers\DashboardController();
+    $reflection = new ReflectionClass($controller);
+    
+    // Test getAvailableDataPeriod
+    $method = $reflection->getMethod('getAvailableDataPeriod');
+    $method->setAccessible(true);
+    $dataInfo = $method->invoke($controller);
+    
+    // Test getKPIs
+    $method = $reflection->getMethod('getKPIs');
+    $method->setAccessible(true);
+    $kpis = $method->invoke($controller, $dataInfo['month'], $dataInfo['year']);
+    
+    // Test getExpeditionStatus
+    $method = $reflection->getMethod('getExpeditionStatus');
+    $method->setAccessible(true);
+    $expeditionStatus = $method->invoke($controller);
+    
+    return response()->json([
+        'debug_info' => [
+            'data_month' => $dataInfo['month'],
+            'data_year' => $dataInfo['year'],
+            'current_month' => now()->month,
+            'current_year' => now()->year,
+        ],
+        'kpis' => $kpis,
+        'expeditionStatus' => $expeditionStatus,
+        'database_counts' => [
+            'expeditions' => App\Models\Expedition::count(),
+            'fleet_costs' => App\Models\ExpeditionCostFleet::count(),
+            'vendor_costs' => App\Models\ExpeditionCostVendor::count(),
+        ]
+    ]);
+});
 
 // Master Data Routes
 Route::middleware(['auth'])->group(function () {
@@ -45,6 +152,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('expeditions.print-consignment-note');
     Route::get('expeditions/{expedition}/print-dispatch-receive', [App\Http\Controllers\ExpeditionController::class, 'printDispatchReceive'])
         ->name('expeditions.print-dispatch-receive');
+    Route::get('expeditions/report', [App\Http\Controllers\ExpeditionController::class, 'report'])
+        ->name('expeditions.report');
     
     // Expedition Goods
     Route::get('expeditions/{expedition}/goods', [App\Http\Controllers\ExpeditionController::class, 'showGoods'])

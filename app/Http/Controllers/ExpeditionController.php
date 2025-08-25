@@ -46,12 +46,36 @@ class ExpeditionController extends Controller
     }
 
     /**
+     * Report Book page listing all expeditions with export.
+     */
+    public function report(): Response
+    {
+        $expeditions = Expedition::with([
+            'user:id,name',
+            'industrySector:id,name,description',
+            'route:id,name,description',
+            'vendor:id,company',
+            'fleet.fleetType:id,name',
+            'driver:id,name',
+            'fleetCosts',
+            'vendorCosts',
+            'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
+            'consignee:id,company,address,phone,email',
+            'expeditionGoods.goodDetails'
+        ])->orderBy('created_at', 'desc')->get();
+
+        return Inertia::render('Expeditions/Report', [
+            'expeditions' => $expeditions,
+        ]);
+    }
+
+    /**
      * Show the form for creating a new expedition.
      */
     public function create(): Response
     {
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('name')->get(['id', 'name', 'description']);
+        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
@@ -177,7 +201,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name,signature',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,ratio_cost',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -201,7 +225,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,ratio_cost',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -212,11 +236,35 @@ class ExpeditionController extends Controller
             'expeditionGoods.goodDetails'
         ]);
 
+        // Merge cost data into expedition object for easier access in the form
+        if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
+            $expedition->sales_amount = $expedition->fleetCosts->sales_amount;
+            $expedition->deposit_cost = $expedition->fleetCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->fleetCosts->deposit_date;
+            $expedition->transportation_cost = $expedition->fleetCosts->transportation_cost;
+            $expedition->fuel_cost = $expedition->fleetCosts->fuel_cost;
+            $expedition->tolling_cost = $expedition->fleetCosts->tolling_cost;
+            $expedition->port_cost = $expedition->fleetCosts->port_cost;
+            $expedition->insurance_cost = $expedition->fleetCosts->insurance_cost;
+            $expedition->driver_cost = $expedition->fleetCosts->driver_cost;
+            $expedition->other_cost = $expedition->fleetCosts->other_cost;
+            $expedition->fleet_description = $expedition->fleetCosts->description;
+        } elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
+            $expedition->sales_amount = $expedition->vendorCosts->sales_amount;
+            $expedition->deposit_cost = $expedition->vendorCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->vendorCosts->deposit_date;
+            $expedition->vendor_cost = $expedition->vendorCosts->vendor_cost;
+            $expedition->other_cost = $expedition->vendorCosts->other_cost;
+            $expedition->vendor_description = $expedition->vendorCosts->description;
+        }
+
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('name')->get(['id', 'name', 'description']);
+        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
+        $customers = \App\Models\Customer::orderBy('name')->get(['id', 'name', 'address', 'phone', 'email', 'npwp', 'pic_name', 'pic_phone']);
+        $consignees = \App\Models\Consignee::orderBy('company')->get(['id', 'company', 'address', 'phone', 'email']);
 
         return Inertia::render('Expeditions/Edit', [
             'expedition' => $expedition,
@@ -225,6 +273,8 @@ class ExpeditionController extends Controller
             'vendors' => $vendors,
             'fleets' => $fleets,
             'drivers' => $drivers,
+            'customers' => $customers,
+            'consignees' => $consignees,
         ]);
     }
 
@@ -248,6 +298,8 @@ class ExpeditionController extends Controller
             'vendor_id' => 'nullable|exists:vendors,id',
             'fleet_id' => 'nullable|exists:fleets,id',
             'driver_id' => 'nullable|exists:drivers,id',
+            'customer_id' => 'required|exists:customers,id',
+            'consignee_id' => 'required|exists:consignees,id',
             'eta' => 'required|date',
             // Cost fields for fleet expeditions
             'sales_amount' => 'nullable|integer|min:0',
@@ -287,6 +339,16 @@ class ExpeditionController extends Controller
 
         // Update or create cost records based on expedition type
         if ($expedition->expedition_type === 'fleet') {
+            // Calculate total cost for fleet
+            $totalFleetCost = ($validated['transportation_cost'] ?? 0) + 
+                             ($validated['fuel_cost'] ?? 0) + 
+                             ($validated['tolling_cost'] ?? 0) + 
+                             ($validated['port_cost'] ?? 0) + 
+                             ($validated['insurance_cost'] ?? 0) + 
+                             ($validated['driver_cost'] ?? 0) + 
+                             ($validated['deposit_cost'] ?? 0) + 
+                             ($validated['other_cost'] ?? 0);
+
             // Update or create fleet cost record
             $expedition->fleetCosts()->updateOrCreate(
                 ['expedition_id' => $expedition->id],
@@ -302,12 +364,18 @@ class ExpeditionController extends Controller
                     'driver_cost' => $validated['driver_cost'] ?? null,
                     'other_cost' => $validated['other_cost'] ?? null,
                     'description' => $validated['fleet_description'] ?? null,
+                    'total_cost' => $totalFleetCost,
                 ]
             );
 
             // Delete vendor cost record if it exists
             $expedition->vendorCosts()->delete();
         } elseif ($expedition->expedition_type === 'vendor') {
+            // Calculate total cost for vendor
+            $totalVendorCost = ($validated['vendor_cost'] ?? 0) + 
+                              ($validated['deposit_cost'] ?? 0) + 
+                              ($validated['other_cost'] ?? 0);
+
             // Update or create vendor cost record
             $expedition->vendorCosts()->updateOrCreate(
                 ['expedition_id' => $expedition->id],
@@ -318,6 +386,7 @@ class ExpeditionController extends Controller
                     'deposit_date' => $validated['deposit_date'] ?? null,
                     'other_cost' => $validated['other_cost'] ?? null,
                     'description' => $validated['vendor_description'] ?? null,
+                    'total_cost' => $totalVendorCost,
                 ]
             );
 
@@ -402,7 +471,10 @@ class ExpeditionController extends Controller
             'expeditionGoods.goodDetails',
             'user:id,name',
             'customer:id,name',
-            'consignee:id,company'
+            'consignee:id,company',
+            'route:id,name,ratio_cost',
+            'fleetCosts',
+            'vendorCosts'
         ]);
 
         return Inertia::render('Expeditions/Goods/Show', [
@@ -419,7 +491,10 @@ class ExpeditionController extends Controller
             'user:id,name',
             'customer:id,name',
             'consignee:id,company',
-            'expeditionGoods.goodDetails'
+            'route:id,name,ratio_cost',
+            'expeditionGoods.goodDetails',
+            'fleetCosts',
+            'vendorCosts'
         ]);
 
         return Inertia::render('Expeditions/Goods/Create', [
@@ -436,7 +511,10 @@ class ExpeditionController extends Controller
             'expeditionGoods.goodDetails',
             'user:id,name',
             'customer:id,name',
-            'consignee:id,company'
+            'consignee:id,company',
+            'route:id,name,ratio_cost',
+            'fleetCosts',
+            'vendorCosts'
         ]);
 
         return Inertia::render('Expeditions/Goods/Edit', [
@@ -456,7 +534,7 @@ class ExpeditionController extends Controller
             'date_receive' => 'nullable|date',
             'total_goods' => 'nullable|integer|min:0',
             'gross_weight' => 'nullable|integer|min:0',
-            'dimension_total' => 'nullable|integer|min:0',
+            'dimension_total' => 'nullable|numeric|min:0',
             'packaging' => 'nullable|string|max:255',
             'good_description' => 'nullable|string',
             'special_instruction' => 'nullable|string',
@@ -468,6 +546,8 @@ class ExpeditionController extends Controller
             'goods.*.width' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.height' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.remark' => 'nullable|string|max:255',
+            'goods.*.type' => 'required|in:quantity,volume',
+            'sales_amount' => 'nullable|numeric|min:0',
         ]);
 
         // Create or update expedition goods
@@ -484,22 +564,72 @@ class ExpeditionController extends Controller
                 'packaging' => $validated['packaging'],
                 'good_description' => $validated['good_description'],
                 'special_instruction' => $validated['special_instruction'],
+                'ratio_cost' => $expedition->route->ratio_cost,
             ]
         );
 
         // Delete existing good details and create new ones
         $expeditionGoods->goodDetails()->delete();
         
+        $totalVolume = 0.0;
         foreach ($validated['goods'] as $good) {
+            $length = isset($good['length']) ? (float) $good['length'] : 0.0;
+            $width = isset($good['width']) ? (float) $good['width'] : 0.0;
+            $height = isset($good['height']) ? (float) $good['height'] : 0.0;
+            $quantity = (float) $good['quantity'];
+            $type = $good['type'];
+            
+            // Calculate volume based on type
+            if ($type === 'quantity') {
+                // Use quantity as volume
+                $volume = $quantity;
+            } else {
+                // Use LxWxH calculation
+                $volume = ($length > 0 && $width > 0 && $height > 0) ? ($length * $width * $height) : 0.0;
+            }
+            
+            // Use the higher value between calculated volume and quantity
+            $finalVolume = max($volume, $quantity);
+            
             $expeditionGoods->goodDetails()->create([
                 'name' => $good['name'],
                 'quantity' => $good['quantity'],
                 'unit' => $good['unit'],
-                'length' => $good['length'] ?? null,
-                'width' => $good['width'] ?? null,
-                'height' => $good['height'] ?? null,
+                'length' => $length ?: null,
+                'width' => $width ?: null,
+                'height' => $height ?: null,
                 'remark' => $good['remark'] ?? null,
+                'type' => $type,
+                'total_volume' => $finalVolume,
             ]);
+
+            $totalVolume += $finalVolume;
+        }
+
+        // Keep dimension_total in sync with calculated total volume
+        $expeditionGoods->update([
+            'dimension_total' => $totalVolume,
+        ]);
+
+        // Optionally update sales_amount on the related cost record
+        if (array_key_exists('sales_amount', $validated) && $validated['sales_amount'] !== null) {
+            if ($expedition->expedition_type === 'vendor') {
+                if ($expedition->vendorCosts) {
+                    $expedition->vendorCosts()->update(['sales_amount' => $validated['sales_amount']]);
+                } else {
+                    $expedition->vendorCosts()->create([
+                        'sales_amount' => $validated['sales_amount'],
+                    ]);
+                }
+            } elseif ($expedition->expedition_type === 'fleet') {
+                if ($expedition->fleetCosts) {
+                    $expedition->fleetCosts()->update(['sales_amount' => $validated['sales_amount']]);
+                } else {
+                    $expedition->fleetCosts()->create([
+                        'sales_amount' => $validated['sales_amount'],
+                    ]);
+                }
+            }
         }
 
         return redirect()->route('expeditions.goods.show', $expedition)
@@ -518,7 +648,7 @@ class ExpeditionController extends Controller
             'date_receive' => 'nullable|date',
             'total_goods' => 'nullable|integer|min:0',
             'gross_weight' => 'nullable|integer|min:0',
-            'dimension_total' => 'nullable|integer|min:0',
+            'dimension_total' => 'nullable|numeric|min:0',
             'packaging' => 'nullable|string|max:255',
             'good_description' => 'nullable|string',
             'special_instruction' => 'nullable|string',
@@ -530,6 +660,8 @@ class ExpeditionController extends Controller
             'goods.*.width' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.height' => 'nullable|numeric|min:0|max:999999.99',
             'goods.*.remark' => 'nullable|string|max:255',
+            'goods.*.type' => 'required|in:quantity,volume',
+            'sales_amount' => 'nullable|numeric|min:0',
         ]);
 
         // Update or create expedition goods
@@ -546,22 +678,72 @@ class ExpeditionController extends Controller
                 'packaging' => $validated['packaging'],
                 'good_description' => $validated['good_description'],
                 'special_instruction' => $validated['special_instruction'],
+                'ratio_cost' => $expedition->route->ratio_cost,
             ]
         );
 
         // Delete existing good details and create new ones
         $expeditionGoods->goodDetails()->delete();
         
+        $totalVolume = 0.0;
         foreach ($validated['goods'] as $good) {
+            $length = isset($good['length']) ? (float) $good['length'] : 0.0;
+            $width = isset($good['width']) ? (float) $good['width'] : 0.0;
+            $height = isset($good['height']) ? (float) $good['height'] : 0.0;
+            $quantity = (float) $good['quantity'];
+            $type = $good['type'];
+            
+            // Calculate volume based on type
+            if ($type === 'quantity') {
+                // Use quantity as volume
+                $volume = $quantity;
+            } else {
+                // Use LxWxH calculation
+                $volume = ($length > 0 && $width > 0 && $height > 0) ? ($length * $width * $height) : 0.0;
+            }
+            
+            // Use the higher value between calculated volume and quantity
+            $finalVolume = max($volume, $quantity);
+            
             $expeditionGoods->goodDetails()->create([
                 'name' => $good['name'],
                 'quantity' => $good['quantity'],
                 'unit' => $good['unit'],
-                'length' => $good['length'] ?? null,
-                'width' => $good['width'] ?? null,
-                'height' => $good['height'] ?? null,
+                'length' => $length ?: null,
+                'width' => $width ?: null,
+                'height' => $height ?: null,
                 'remark' => $good['remark'] ?? null,
+                'type' => $type,
+                'total_volume' => $finalVolume,
             ]);
+
+            $totalVolume += $finalVolume;
+        }
+
+        // Keep dimension_total in sync with calculated total volume
+        $expeditionGoods->update([
+            'dimension_total' => $totalVolume,
+        ]);
+
+        // Optionally update sales_amount on the related cost record
+        if (array_key_exists('sales_amount', $validated) && $validated['sales_amount'] !== null) {
+            if ($expedition->expedition_type === 'vendor') {
+                if ($expedition->vendorCosts) {
+                    $expedition->vendorCosts()->update(['sales_amount' => $validated['sales_amount']]);
+                } else {
+                    $expedition->vendorCosts()->create([
+                        'sales_amount' => $validated['sales_amount'],
+                    ]);
+                }
+            } elseif ($expedition->expedition_type === 'fleet') {
+                if ($expedition->fleetCosts) {
+                    $expedition->fleetCosts()->update(['sales_amount' => $validated['sales_amount']]);
+                } else {
+                    $expedition->fleetCosts()->create([
+                        'sales_amount' => $validated['sales_amount'],
+                    ]);
+                }
+            }
         }
 
         return redirect()->route('expeditions.goods.show', $expedition)

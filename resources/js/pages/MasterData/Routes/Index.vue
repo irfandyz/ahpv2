@@ -68,7 +68,8 @@
                   <th class="text-left font-medium p-4">Code</th>
                   <th class="text-left font-medium p-4">Name</th>
                   <th class="text-left font-medium p-4">Description</th>
-                  <th class="text-left font-medium p-4">Created</th>
+                  <th class="text-left font-medium p-4">Ratio Cost</th>
+                  <th class="text-left font-medium p-4">Expeditions Count</th>
                   <th class="text-left font-medium p-4">Actions</th>
                 </tr>
               </thead>
@@ -79,7 +80,8 @@
                   </td>
                   <td class="p-4 font-medium">{{ routeItem.name }}</td>
                   <td class="p-4 text-gray-600">{{ routeItem.description }}</td>
-                  <td class="p-4 text-gray-500">{{ formatDate(routeItem.created_at) }}</td>
+                  <td class="p-4 text-gray-500">{{ routeItem.ratio_cost }}</td>
+                  <td class="p-4 text-gray-500">{{ routeItem.expeditions_count || 0 }}</td>
                   <td class="p-4">
                     <div class="flex items-center space-x-2">
                       <Button variant="outline" size="sm" as-child>
@@ -99,7 +101,7 @@
                   </td>
                 </tr>
                 <tr v-if="filteredRoutes.length === 0">
-                  <td colspan="5" class="p-8 text-center text-gray-500">
+                  <td colspan="6" class="p-8 text-center text-gray-500">
                     <div class="flex flex-col items-center space-y-2">
                       <Icon name="map" class="h-12 w-12 text-gray-300" />
                       <p class="text-lg font-medium">No routes found</p>
@@ -167,6 +169,7 @@ interface Route {
   created_at: string
   updated_at: string
   code: string
+  ratio_cost: number
 }
 
 interface Props {

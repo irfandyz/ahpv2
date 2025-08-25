@@ -48,6 +48,7 @@ class RouteTest extends TestCase
             'code' => 'TEST_ROUTE',
             'name' => 'Test Route',
             'description' => 'Test description for route',
+            'ratio_cost' => 1.5,
         ];
 
         $response = $this->post('/routes', $routeData);
@@ -65,6 +66,7 @@ class RouteTest extends TestCase
             'code' => 'TEST_ROUTE',
             'name' => 'Test Route',
             'description' => 'Test description',
+            'ratio_cost' => 1.0,
         ];
 
         $response = $this->post('/routes', $routeData);
@@ -78,6 +80,7 @@ class RouteTest extends TestCase
         $routeData = [
             'name' => 'Test Route',
             'description' => 'Test description',
+            'ratio_cost' => 1.0,
         ];
 
         $response = $this->post('/routes', $routeData);
@@ -93,6 +96,7 @@ class RouteTest extends TestCase
             'code' => 'DUPLICATE_CODE',
             'name' => 'First Route',
             'description' => 'First description',
+            'ratio_cost' => 1.0,
         ]);
 
         // Try to create second with same code
@@ -100,6 +104,7 @@ class RouteTest extends TestCase
             'code' => 'DUPLICATE_CODE',
             'name' => 'Second Route',
             'description' => 'Second description',
+            'ratio_cost' => 1.5,
         ];
 
         $response = $this->post('/routes', $routeData);
@@ -128,6 +133,7 @@ class RouteTest extends TestCase
             'code' => 'TEST_ROUTE',
             'name' => 'Test Route',
             'description' => 'Test description',
+            'ratio_cost' => 1.0,
         ]);
 
         $response = $this->get("/routes/{$route->id}/edit");
@@ -142,12 +148,14 @@ class RouteTest extends TestCase
             'code' => 'ORIGINAL_CODE',
             'name' => 'Original Name',
             'description' => 'Original description',
+            'ratio_cost' => 1.0,
         ]);
 
         $updateData = [
             'code' => 'UPDATED_CODE',
             'name' => 'Updated Name',
             'description' => 'Updated description',
+            'ratio_cost' => 2.0,
         ];
 
         $response = $this->put("/routes/{$route->id}", $updateData);
@@ -167,6 +175,7 @@ class RouteTest extends TestCase
             'code' => 'TO_DELETE',
             'name' => 'To Be Deleted',
             'description' => 'Will be deleted',
+            'ratio_cost' => 1.0,
         ]);
 
         $response = $this->delete("/routes/{$route->id}");
@@ -178,9 +187,9 @@ class RouteTest extends TestCase
     public function test_routes_are_listed_with_pagination(): void
     {
         // Create multiple routes
-        Route::create(['code' => 'ROUTE_1', 'name' => 'Route 1', 'description' => 'Description 1']);
-        Route::create(['code' => 'ROUTE_2', 'name' => 'Route 2', 'description' => 'Description 2']);
-        Route::create(['code' => 'ROUTE_3', 'name' => 'Route 3', 'description' => 'Description 3']);
+        Route::create(['code' => 'ROUTE_1', 'name' => 'Route 1', 'description' => 'Description 1', 'ratio_cost' => 1.0]);
+        Route::create(['code' => 'ROUTE_2', 'name' => 'Route 2', 'description' => 'Description 2', 'ratio_cost' => 1.5]);
+        Route::create(['code' => 'ROUTE_3', 'name' => 'Route 3', 'description' => 'Description 3', 'ratio_cost' => 2.0]);
 
         $response = $this->get('/routes');
 
@@ -193,8 +202,8 @@ class RouteTest extends TestCase
 
     public function test_route_search_functionality_includes_code(): void
     {
-        Route::create(['code' => 'SEARCHABLE_CODE', 'name' => 'Other Name', 'description' => 'This should be found']);
-        Route::create(['code' => 'OTHER_CODE', 'name' => 'Other Route', 'description' => 'This should not be found']);
+        Route::create(['code' => 'SEARCHABLE_CODE', 'name' => 'Other Name', 'description' => 'This should be found', 'ratio_cost' => 1.0]);
+        Route::create(['code' => 'OTHER_CODE', 'name' => 'Other Route', 'description' => 'This should not be found', 'ratio_cost' => 1.5]);
 
         $response = $this->get('/routes?search=SEARCHABLE');
 
@@ -203,5 +212,65 @@ class RouteTest extends TestCase
             $page->has('routes') &&
             $page->component('MasterData/Routes/Index')
         );
+    }
+
+    public function test_route_ratio_cost_must_be_numeric(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => 'invalid',
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertSessionHasErrors(['ratio_cost']);
+        $this->assertDatabaseMissing('routes', $routeData);
+    }
+
+    public function test_route_ratio_cost_must_be_positive(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => -1,
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertSessionHasErrors(['ratio_cost']);
+        $this->assertDatabaseMissing('routes', $routeData);
+    }
+
+    public function test_route_ratio_cost_can_be_null(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => null,
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertRedirect('/routes');
+        $this->assertDatabaseHas('routes', $routeData);
+    }
+
+    public function test_route_ratio_cost_can_be_decimal(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => 1.75,
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertRedirect('/routes');
+        $this->assertDatabaseHas('routes', $routeData);
     }
 }
