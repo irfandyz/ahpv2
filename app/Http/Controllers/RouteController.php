@@ -19,7 +19,7 @@ class RouteController extends Controller
         $routes = Route::withCount(['expeditions' => function ($query) {
             $query->where('expedition_type', 'vendor');
         }])
-            ->orderBy('name')
+            ->orderBy('type')->orderBy('name')
             ->paginate($perPage);
         
         return Inertia::render('MasterData/Routes/Index', [

@@ -32,6 +32,7 @@ return new class extends Migration
             $table->foreignId('consignee_id')->constrained('consignees');
             $table->date('eta');
             $table->unsignedBigInteger('user_id')->nullable();
+            $table->enum('status', ['pending', 'in_progress', 'completed', 'cancelled', 'on_hold'])->default('pending');
             $table->timestamps();
         });
 
@@ -40,6 +41,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
             $table->integer('sales_amount')->nullable();
+            $table->integer('tax_percentage')->nullable()->comment('Tax percentage');
             $table->integer('deposit_cost')->nullable();
             $table->date('deposit_date')->nullable();
             $table->integer('transportation_cost')->nullable();
@@ -59,6 +61,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
             $table->integer('sales_amount')->nullable();
+            $table->integer('tax_percentage')->nullable()->comment('Tax percentage');
             $table->integer('vendor_cost')->nullable();
             $table->integer('deposit_cost')->nullable();
             $table->date('deposit_date')->nullable();

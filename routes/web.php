@@ -168,6 +168,17 @@ Route::middleware(['auth'])->group(function () {
         ->name('expeditions.goods.update');
     
     Route::resource('expeditions', App\Http\Controllers\ExpeditionController::class);
+
+// Update expedition status
+Route::patch('expeditions/{expedition}/status', [App\Http\Controllers\ExpeditionController::class, 'updateStatus'])
+    ->name('expeditions.update-status');
+
+// Terminology routes
+Route::resource('terminology', App\Http\Controllers\TerminologyController::class);
+Route::get('terminology/search', [App\Http\Controllers\TerminologyController::class, 'search'])->name('terminology.search');
+// (Ask AI routes removed)
+
+
 });
 
 require __DIR__.'/settings.php';

@@ -94,38 +94,13 @@ const sidebarSections: SidebarSection[] = [
         ],
     },
     {
-        title: 'Reports & Analytics',
+        title: 'Terminology',
         items: [
             {
-                title: 'Dashboard Reports',
-                href: '/reports/dashboard',
-                icon: BarChart3,
-            },
-            {
-                title: 'Financial Reports',
-                href: '/reports/financial',
-                icon: FileText,
-            },
-            {
-                title: 'Export Data',
-                href: '/reports/export',
-                icon: Folder,
-            },
-        ],
-    },
-    {
-        title: 'Settings',
-        items: [
-            {
-                title: 'General Settings',
-                href: '/settings/general',
-                icon: Settings,
-            },
-            {
-                title: 'User Management',
-                href: '/settings/users',
-                icon: Users,
-            },
+                title: 'Dictionary',
+                href: '/terminology',
+                icon: BookOpen,
+            }
         ],
     },
 ];

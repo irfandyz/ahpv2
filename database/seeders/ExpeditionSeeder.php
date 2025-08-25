@@ -483,6 +483,7 @@ class ExpeditionSeeder extends Seeder
                 DB::table('expedition_cost_vendors')->insert([
                     'expedition_id' => $expeditionId,
                     'sales_amount' => rand(5000000, 15000000),
+                    'tax_percentage' => 10,
                     'vendor_cost' => $vendorCost,
                     'deposit_cost' => $depositCost,
                     'other_cost' => $otherCost,
@@ -506,6 +507,7 @@ class ExpeditionSeeder extends Seeder
                 DB::table('expedition_cost_fleets')->insert([
                     'expedition_id' => $expeditionId,
                     'sales_amount' => rand(3000000, 12000000),
+                    'tax_percentage' => 10,
                     'transportation_cost' => $transportationCost,
                     'fuel_cost' => $fuelCost,
                     'tolling_cost' => $tollingCost,

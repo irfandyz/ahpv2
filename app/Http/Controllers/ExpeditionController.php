@@ -27,7 +27,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,type',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -53,7 +53,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,type',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -75,7 +75,7 @@ class ExpeditionController extends Controller
     public function create(): Response
     {
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost']);
+        $routes = Route::orderBy('type')->orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'type']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
@@ -98,6 +98,7 @@ class ExpeditionController extends Controller
      */
     public function store(Request $request)
     {
+
         $validated = $request->validate([
             'order_number' => 'required|string|max:255|unique:expeditions,order_number',
             'input_date' => 'required|string|max:255',
@@ -154,13 +155,17 @@ class ExpeditionController extends Controller
 
         // Create the expedition
         $expedition = Expedition::create($validated);
-
+        
+        // Get tax percentage from request (sent from frontend cost configuration)
+        $taxPercentage = $request->input('tax_percentage', 11); // Default to 11% if not provided
+        
         // Create cost records based on expedition type
         if ($expedition->expedition_type === 'fleet') {
             // Create fleet cost record
             ExpeditionCostFleet::create([
                 'expedition_id' => $expedition->id,
                 'sales_amount' => $validated['sales_amount'] ?? null,
+                'tax_percentage' => $taxPercentage,
                 'deposit_cost' => $validated['deposit_cost'] ?? null,
                 'deposit_date' => $validated['deposit_date'] ?? null,
                 'transportation_cost' => $validated['transportation_cost'] ?? null,
@@ -178,6 +183,7 @@ class ExpeditionController extends Controller
             ExpeditionCostVendor::create([
                 'expedition_id' => $expedition->id,
                 'sales_amount' => $validated['sales_amount'] ?? null,
+                'tax_percentage' => $taxPercentage,
                 'vendor_cost' => $validated['vendor_cost'] ?? null,
                 'deposit_cost' => $validated['deposit_cost'] ?? null,
                 'deposit_date' => $validated['deposit_date'] ?? null,
@@ -191,6 +197,22 @@ class ExpeditionController extends Controller
             ->with('success', 'Expedition created successfully!');
     }
 
+    /**
+     * Update expedition status.
+     */
+    public function updateStatus(Request $request, Expedition $expedition)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:pending,in_progress,completed,cancelled,on_hold',
+        ]);
+
+        $expedition->update([
+            'status' => $validated['status']
+        ]);
+
+        return back()->with('success', 'Expedition status updated successfully!');
+    }
+
 
 
     /**
@@ -201,7 +223,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name,signature',
             'industrySector:id,name,description',
-            'route:id,name,description,ratio_cost',
+            'route:id,name,description,ratio_cost,type',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -225,7 +247,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,ratio_cost',
+            'route:id,name,description,ratio_cost,type',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -259,7 +281,7 @@ class ExpeditionController extends Controller
         }
 
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost']);
+        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'type']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
@@ -337,6 +359,9 @@ class ExpeditionController extends Controller
 
         $expedition->update($validated);
 
+        // Get tax percentage from request (sent from frontend cost configuration)
+        $taxPercentage = $request->input('tax_percentage', 11); // Default to 11% if not provided
+        
         // Update or create cost records based on expedition type
         if ($expedition->expedition_type === 'fleet') {
             // Calculate total cost for fleet
@@ -354,6 +379,7 @@ class ExpeditionController extends Controller
                 ['expedition_id' => $expedition->id],
                 [
                     'sales_amount' => $validated['sales_amount'] ?? null,
+                    'tax_percentage' => $taxPercentage,
                     'deposit_cost' => $validated['deposit_cost'] ?? null,
                     'deposit_date' => $validated['deposit_date'] ?? null,
                     'transportation_cost' => $validated['transportation_cost'] ?? null,
@@ -381,6 +407,7 @@ class ExpeditionController extends Controller
                 ['expedition_id' => $expedition->id],
                 [
                     'sales_amount' => $validated['sales_amount'] ?? null,
+                    'tax_percentage' => $taxPercentage,
                     'vendor_cost' => $validated['vendor_cost'] ?? null,
                     'deposit_cost' => $validated['deposit_cost'] ?? null,
                     'deposit_date' => $validated['deposit_date'] ?? null,
@@ -568,49 +595,6 @@ class ExpeditionController extends Controller
             ]
         );
 
-        // Delete existing good details and create new ones
-        $expeditionGoods->goodDetails()->delete();
-        
-        $totalVolume = 0.0;
-        foreach ($validated['goods'] as $good) {
-            $length = isset($good['length']) ? (float) $good['length'] : 0.0;
-            $width = isset($good['width']) ? (float) $good['width'] : 0.0;
-            $height = isset($good['height']) ? (float) $good['height'] : 0.0;
-            $quantity = (float) $good['quantity'];
-            $type = $good['type'];
-            
-            // Calculate volume based on type
-            if ($type === 'quantity') {
-                // Use quantity as volume
-                $volume = $quantity;
-            } else {
-                // Use LxWxH calculation
-                $volume = ($length > 0 && $width > 0 && $height > 0) ? ($length * $width * $height) : 0.0;
-            }
-            
-            // Use the higher value between calculated volume and quantity
-            $finalVolume = max($volume, $quantity);
-            
-            $expeditionGoods->goodDetails()->create([
-                'name' => $good['name'],
-                'quantity' => $good['quantity'],
-                'unit' => $good['unit'],
-                'length' => $length ?: null,
-                'width' => $width ?: null,
-                'height' => $height ?: null,
-                'remark' => $good['remark'] ?? null,
-                'type' => $type,
-                'total_volume' => $finalVolume,
-            ]);
-
-            $totalVolume += $finalVolume;
-        }
-
-        // Keep dimension_total in sync with calculated total volume
-        $expeditionGoods->update([
-            'dimension_total' => $totalVolume,
-        ]);
-
         // Optionally update sales_amount on the related cost record
         if (array_key_exists('sales_amount', $validated) && $validated['sales_amount'] !== null) {
             if ($expedition->expedition_type === 'vendor') {
@@ -693,14 +677,6 @@ class ExpeditionController extends Controller
             $quantity = (float) $good['quantity'];
             $type = $good['type'];
             
-            // Calculate volume based on type
-            if ($type === 'quantity') {
-                // Use quantity as volume
-                $volume = $quantity;
-            } else {
-                // Use LxWxH calculation
-                $volume = ($length > 0 && $width > 0 && $height > 0) ? ($length * $width * $height) : 0.0;
-            }
             
             // Use the higher value between calculated volume and quantity
             $finalVolume = max($volume, $quantity);

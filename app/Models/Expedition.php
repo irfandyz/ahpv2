@@ -32,6 +32,7 @@ class Expedition extends Model
         'driver_id',
         'eta',
         'user_id',
+        'status',
     ];
 
     /**
@@ -44,6 +45,15 @@ class Expedition extends Model
         'etd' => 'date',
         'distance' => 'integer',
         'eta' => 'date',
+    ];
+
+    /**
+     * The model's default values for attributes.
+     *
+     * @var array
+     */
+    protected $attributes = [
+        'status' => 'pending',
     ];
 
     /**

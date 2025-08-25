@@ -15,6 +15,7 @@ class ExpeditionCostVendor extends Model
     protected $fillable = [
         'expedition_id',
         'sales_amount',
+        'tax_percentage',
         'vendor_cost',
         'deposit_cost',
         'deposit_date',

@@ -61,23 +61,12 @@
               <Icon name="building" class="h-6 w-6 text-green-600" />
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Vendor Expeditions</p>
-              <p class="text-2xl font-bold text-gray-900">{{ getVendorCount() }}</p>
+              <p class="text-sm font-medium text-gray-600">Vendor : Own Fleet</p>
+              <p class="text-2xl font-bold text-gray-900">{{ getVendorCount() }} : {{ getFleetCount() }}</p>
             </div>
           </div>
         </div>
         
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
-          <div class="flex items-center">
-            <div class="p-2 bg-purple-100 rounded-lg">
-              <Icon name="car" class="h-6 w-6 text-purple-600" />
-            </div>
-            <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Own Fleet Expeditions</p>
-              <p class="text-2xl font-bold text-gray-900">{{ getFleetCount() }}</p>
-            </div>
-          </div>
-        </div>
         
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
@@ -90,6 +79,18 @@
             <div class="ml-4">
               <p class="text-sm font-medium text-gray-600">Total Sales</p>
               <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(getTotalSales()) }}</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center">
+            <div class="p-2 bg-red-100 rounded-lg">
+              <Icon name="percent" class="h-6 w-6 text-red-600" />
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium text-gray-600">Total Tax</p>
+              <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(getTotalTax()) }}</p>
             </div>
           </div>
         </div>
@@ -147,9 +148,12 @@
                 <th class="text-left font-semibold text-gray-700 p-4">Type</th>
                 <th class="text-left font-semibold text-gray-700 p-4">ETA & ETD</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Route</th>
+                <th class="text-left font-semibold text-gray-700 p-4">Sector Industry</th>
+                <th class="text-left font-semibold text-gray-700 p-4">Status</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Customer</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Consignee</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Sales</th>
+                <th class="text-left font-semibold text-gray-700 p-4">Tax</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Cost</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Profit</th>
                 <th class="text-left font-semibold text-gray-700 p-4">
@@ -192,8 +196,43 @@
                 </td>
                 <td class="p-4">
                   <div class="text-gray-900">{{ expedition.route?.name || '-' }}</div>
-                  <div class="text-sm text-gray-500">{{ expedition.industry_sector?.name || '-' }}</div>
+                  <div class="text-sm text-gray-500">{{ expedition.route?.type || '-' }}</div>
                   </td>
+                  <td class="p-4">
+                    <div class="text-gray-900">{{ expedition.industry_sector?.name || '-' }}</div>
+                    <div class="text-sm text-gray-500">{{ getIndustrySectorDescription(expedition) }}</div>
+                  </td>
+                    <td class="p-4">
+                   <div class="relative">
+                     <button
+                       @click="toggleStatusDropdown(expedition.id)"
+                       class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium cursor-pointer transition-colors"
+                       :class="getStatusBadgeClasses(expedition.status || 'pending')"
+                     >
+                       {{ formatStatus(expedition.status || 'pending') }}
+                       <Icon name="arrow-down" class="ml-1 h-3 w-3" />
+                     </button>
+                     
+                     <!-- Status Dropdown -->
+                     <div
+                       v-if="openStatusDropdown === expedition.id"
+                       class="absolute z-50 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1"
+                     >
+                       <button
+                         v-for="status in availableStatuses"
+                         :key="status"
+                         @click="updateExpeditionStatus(expedition.id, status)"
+                         class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                         :class="status === (expedition.status || 'pending') ? 'bg-blue-50 text-blue-700' : 'text-gray-700'"
+                       >
+                         <span class="inline-flex items-center">
+                           <span class="w-2 h-2 rounded-full mr-2" :class="getStatusDotClasses(status)"></span>
+                           {{ formatStatus(status) }}
+                         </span>
+                       </button>
+                     </div>
+                   </div>
+                 </td>
                 <td class="p-4">
                   <div class="text-gray-900">
                     <Link 
@@ -222,7 +261,13 @@
                   <div class="text-gray-900 font-medium">
                     {{ formatCurrency(getSalesAmount(expedition)) }}
                       </div>
-                  </td>
+                </td>
+                <td class="p-4">
+                  <div class="text-gray-900 font-medium">
+                    <div class="text-red-600">{{ formatCurrency(getTaxAmount(expedition)) }}</div>
+                    <div class="text-xs text-gray-500">{{ expedition.expedition_type === 'fleet' ? expedition.fleet_costs?.tax_percentage || 11 : expedition.vendor_costs?.tax_percentage || 11 }}%</div>
+                  </div>
+                </td>
                 <td class="p-4">
                   <div class="text-gray-900 font-medium">
                     {{ formatCurrency(getTotalCost(expedition)) }}
@@ -484,7 +529,7 @@
                 />
               </div>
               <div>
-                <label for="driver_cost_per_km" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="driver_cost_per_day" class="block text-sm font-medium text-gray-700 mb-2">
                   Driver Cost per Kilometer (Rp)
                 </label>
                 <input
@@ -508,6 +553,37 @@
                 <span v-else>
                   Driver Cost = Distance (KM) × Driver Cost per Kilometer
                 </span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Tax Configuration -->
+          <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/30">
+            <h4 class="text-md font-medium text-gray-900 mb-4 flex items-center">
+              <Icon name="percent" class="h-5 w-5 mr-2 text-red-600" />
+              Tax Configuration
+            </h4>
+            <div>
+              <label for="tax_percentage" class="block text-sm font-medium text-gray-700 mb-2">
+                Tax Percentage (%)
+              </label>
+              <input
+                id="tax_percentage"
+                v-model="configForm.tax_percentage"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                placeholder="Enter tax percentage (e.g., 11 for 11%)"
+              />
+            </div>
+            <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p class="text-sm text-red-800">
+                <strong>Formula:</strong> Tax Amount = Sales Amount × Tax Percentage ÷ 100
+              </p>
+              <p class="text-sm text-red-800 mt-1">
+                <strong>Net Sales:</strong> Net Sales = Sales Amount - Tax Amount
               </p>
             </div>
           </div>
@@ -622,6 +698,7 @@ interface ExpeditionCostFleet {
   driver_cost?: number
   deposit_cost?: number
   other_cost?: number
+  tax_percentage?: number
   calculateTotalCost(): number
 }
 
@@ -632,6 +709,7 @@ interface ExpeditionCostVendor {
   vendor_cost?: number
   deposit_cost?: number
   other_cost?: number
+  tax_percentage?: number
   calculateTotalCost(): number
 }
 
@@ -653,8 +731,9 @@ interface Expedition {
   user_id: number
   created_at: string
   updated_at: string
+  status?: string
   industry_sector?: IndustrySector
-  route?: { id: number; name: string; description?: string }
+  route?: { id: number; name: string; description?: string; type?: string }
   vendor?: Vendor
   fleet?: Fleet
   driver?: Driver
@@ -709,6 +788,7 @@ const configForm = ref({
   driver_cost_type: 'per_day', // Default to per day calculation
   driver_cost_per_day: 200000, // Default cost per day
   driver_cost_per_km: 5000, // Default cost per km
+  tax_percentage: 11, // Default tax percentage (11%)
 })
 
 const showDeleteDialog = ref(false)
@@ -724,6 +804,12 @@ const filterDate = ref('')
 const currentPage = ref(1)
 const itemsPerPage = 10
 const isLoadingMore = ref(false)
+
+// Status dropdown state
+const openStatusDropdown = ref<number | null>(null)
+
+// Available statuses
+const availableStatuses = ['pending', 'in_progress', 'completed', 'cancelled', 'on_hold']
 
 const filteredExpeditions = computed(() => {
   let filtered = props.expeditions
@@ -875,6 +961,13 @@ const formatCurrency = (amount: number) => {
   }).format(absoluteAmount)
 }
 
+// Safely get industry sector description with truncation
+const getIndustrySectorDescription = (expedition: Expedition) => {
+  const description = expedition.industry_sector?.description
+  if (!description || description.length === 0) return '-'
+  return description.length > 20 ? description.substring(0, 20) + '...' : description
+}
+
 const getSalesAmount = (expedition: Expedition) => {
   // Try to get sales amount from cost relationships first, then fallback to expedition
   if (expedition.expedition_type === 'vendor' && expedition.vendor_costs?.sales_amount) {
@@ -919,6 +1012,17 @@ const getTotalSales = () => {
   return total
 }
 
+const getTotalTax = () => {
+  const total = props.expeditions.reduce((sum: number, expedition: Expedition) => {
+    const salesAmount = getSalesAmount(expedition)
+    const taxPercentage = getCurrentTaxPercentage()
+    const taxAmount = (salesAmount * taxPercentage) / 100
+    return sum + taxAmount
+  }, 0)
+  
+  return total
+}
+
 // Calculate profit percentage
 const getProfitPercentage = (expedition: Expedition) => {
   const salesAmount = getSalesAmount(expedition)
@@ -934,6 +1038,21 @@ const getProfitPercentage = (expedition: Expedition) => {
   } else {
     return `${percentage.toFixed(1)}%`
   }
+}
+
+// Get current tax percentage from configuration
+const getCurrentTaxPercentage = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  return config.tax_percentage || 11
+}
+
+// Calculate tax amount based on sales amount
+const getTaxAmount = (expedition: Expedition) => {
+  const salesAmount = getSalesAmount(expedition)
+  const taxPercentage = expedition.expedition_type === 'fleet' 
+    ? expedition.fleet_costs?.tax_percentage || 11
+    : expedition.vendor_costs?.tax_percentage || 11
+  return (salesAmount * taxPercentage) / 100
 }
 
 // Calculate vendor total cost
@@ -1012,8 +1131,16 @@ const setDefaultDateFilter = () => {
 
 // Load configuration when component mounts
 onMounted(() => {
-loadConfiguration()
+  loadConfiguration()
   setDefaultDateFilter()
+  
+  // Add click outside handler for status dropdown
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement
+    if (!target.closest('.relative')) {
+      openStatusDropdown.value = null
+    }
+  })
 })
 
 // Goods management methods
@@ -1027,6 +1154,72 @@ const viewGoods = (expeditionId: number) => {
 const createGoods = (expeditionId: number) => {
   // Navigate to create goods page
   router.visit(route('expeditions.goods.create', expeditionId))
+}
+
+// Status management methods
+const toggleStatusDropdown = (expeditionId: number) => {
+  if (openStatusDropdown.value === expeditionId) {
+    openStatusDropdown.value = null
+  } else {
+    openStatusDropdown.value = expeditionId
+  }
+}
+
+const updateExpeditionStatus = (expeditionId: number, newStatus: string) => {
+  // Close dropdown
+  openStatusDropdown.value = null
+  
+  // Update expedition status via Inertia
+  router.patch(route('expeditions.update-status', expeditionId), {
+    status: newStatus
+  })
+}
+
+const formatStatus = (status: string) => {
+  const statusMap: Record<string, string> = {
+    'pending': 'Pending',
+    'in_progress': 'In Progress',
+    'completed': 'Completed',
+    'cancelled': 'Cancelled',
+    'on_hold': 'On Hold'
+  }
+  return statusMap[status] || status
+}
+
+const getStatusBadgeClasses = (status: string) => {
+  const baseClasses = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium'
+  
+  switch (status) {
+    case 'pending':
+      return `${baseClasses} bg-yellow-100 text-yellow-800 hover:bg-yellow-200`
+    case 'in_progress':
+      return `${baseClasses} bg-blue-100 text-blue-800 hover:bg-blue-200`
+    case 'completed':
+      return `${baseClasses} bg-green-100 text-green-800 hover:bg-green-200`
+    case 'cancelled':
+      return `${baseClasses} bg-red-100 text-red-800 hover:bg-red-200`
+    case 'on_hold':
+      return `${baseClasses} bg-gray-100 text-gray-800 hover:bg-gray-200`
+    default:
+      return `${baseClasses} bg-gray-100 text-gray-800 hover:bg-gray-200`
+  }
+}
+
+const getStatusDotClasses = (status: string) => {
+  switch (status) {
+    case 'pending':
+      return 'bg-yellow-500'
+    case 'in_progress':
+      return 'bg-blue-500'
+    case 'completed':
+      return 'bg-green-500'
+    case 'cancelled':
+      return 'bg-red-500'
+    case 'on_hold':
+      return 'bg-gray-500'
+    default:
+      return 'bg-gray-500'
+  }
 }
 </script>
 

@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             ConsigneeSeeder::class,
             ExpeditionSeeder::class,
             ExpeditionGoodSeeder::class,
+            TerminologySeeder::class,
         ]);
     }
 }

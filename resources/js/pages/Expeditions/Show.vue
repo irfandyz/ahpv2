@@ -103,7 +103,10 @@
                 
                 <div>
                   <label class="block text-sm font-medium text-gray-700">Route</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.route?.name || 'Not specified' }}</p>
+                  <p class="mt-1 text-sm text-gray-900">
+                    <span class="font-bold">{{ expedition.route?.name || 'Not specified' }}</span>
+                    <span class="text-xs text-gray-500"> - {{ expedition.route?.type || 'Not specified' }}</span>
+                  </p>
                   <p v-if="expedition.route?.description" class="mt-1 text-xs text-gray-500">
                     {{ expedition.route.description }}
                   </p>
@@ -298,10 +301,15 @@
         </CardHeader>
         <CardContent>
           <div v-if="expedition.expedition_type === 'vendor' && expedition.vendor_costs" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div class="bg-blue-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-blue-700">Sales Amount</label>
                 <p class="mt-1 text-lg font-bold text-blue-900">{{ formatCurrency(expedition.vendor_costs.sales_amount || 0) }}</p>
+              </div>
+              <div class="bg-red-50 p-4 rounded-lg">
+                <label class="block text-sm font-medium text-red-700">Tax Amount</label>
+                <p class="mt-1 text-lg font-bold text-red-900">{{ formatCurrency(getTaxAmount(expedition)) }}</p>
+                <p class="text-xs text-red-600">{{ expedition.vendor_costs?.tax_percentage || 11 }}%</p>
               </div>
               <div class="bg-green-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-green-700">Total Cost</label>
@@ -339,10 +347,15 @@
           </div>
           
           <div v-else-if="expedition.expedition_type === 'fleet' && expedition.fleet_costs" class="space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div class="bg-blue-50 p-4 rounded-lg">
-                <label class="block text-sm font-medium text-blue-700">Sales Amount</label>
+                <label class="block text-sm font-bold text-blue-700">Sales Amount</label>
                 <p class="mt-1 text-lg font-bold text-blue-900">{{ formatCurrency(expedition.fleet_costs.sales_amount || 0) }}</p>
+              </div>
+              <div class="bg-red-50 p-4 rounded-lg">
+                <label class="block text-sm font-medium text-red-700">Tax Amount</label>
+                <p class="mt-1 text-lg font-bold text-red-900">{{ formatCurrency(getTaxAmount(expedition)) }}</p>
+                <p class="text-xs text-red-600">{{ expedition.fleet_costs?.tax_percentage || 11 }}%</p>
               </div>
               <div class="bg-green-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-green-700">Total Cost</label>
@@ -660,6 +673,7 @@ interface ExpeditionCostFleet {
   other_cost?: number
   deposit_date?: string
   description?: string
+  tax_percentage?: number
 }
 
 interface ExpeditionCostVendor {
@@ -671,6 +685,7 @@ interface ExpeditionCostVendor {
   other_cost?: number
   deposit_date?: string
   description?: string
+  tax_percentage?: number
 }
 
 interface Expedition {
@@ -695,7 +710,7 @@ interface Expedition {
   updated_at: string
   user?: User
   industry_sector?: IndustrySector
-  route?: { id: number; name: string; description?: string; ratio_cost?: number }
+  route?: { id: number; name: string; description?: string; ratio_cost?: number; type?: string }
   vendor?: Vendor
   fleet?: Fleet
   driver?: Driver
@@ -705,6 +720,30 @@ interface Expedition {
   // Accessor methods from the Expedition model
   sales_amount?: number
   total_cost?: number
+  // Goods relationship
+  expedition_goods?: { 
+    id: number; 
+    remark_dispatch?: string; 
+    remark_receive?: string; 
+    date_dispatch?: string; 
+    date_receive?: string;
+    total_goods?: number;
+    gross_weight?: number;
+    dimension_total?: number;
+    packaging?: string;
+    good_description?: string;
+    special_instruction?: string;
+    good_details?: {
+      id: number;
+      name: string;
+      quantity: string;
+      unit: string;
+      length?: string | number;
+      width?: string | number;
+      height?: string | number;
+      remark?: string;
+    }[];
+  }
   customer?: {
     id: number
     name: string
@@ -866,6 +905,21 @@ const getCostDescription = (expedition: Expedition) => {
     return expedition.fleet_costs.description
   }
   return null
+}
+
+// Get current tax percentage from configuration
+const getCurrentTaxPercentage = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  return config.tax_percentage || 11
+}
+
+// Calculate tax amount based on sales amount
+const getTaxAmount = (expedition: Expedition) => {
+  const salesAmount = getSalesAmount(expedition)
+  const taxPercentage = expedition.expedition_type === 'fleet' 
+    ? expedition.fleet_costs?.tax_percentage || 11
+    : expedition.vendor_costs?.tax_percentage || 11
+  return (salesAmount * taxPercentage) / 100
 }
 </script>
 

@@ -269,7 +269,7 @@
                       @mousedown="selectRoute(route)"
                       class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
                     >
-                      {{ route.name }}
+                    {{ route.name }} - <span class="text-xs text-gray-500">{{ route.type }}</span>
                     </div>
                   </div>
                 </div>
@@ -540,6 +540,24 @@
                       {{ form.errors.sales_amount }}
                     </div>
                   </div>
+
+                  <!-- Tax Information Display -->
+                  <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <span class="text-gray-600">Tax Percentage:</span>
+                        <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
+                      </div>
+                      <div>
+                        <span class="text-gray-600">Tax Amount:</span>
+                        <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
+                      </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-gray-200">
+                      <span class="text-gray-600">Net Sales Amount:</span>
+                      <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
+                    </div>
+                  </div>
                   
                   <!-- Vendor Costs (when expedition type is vendor) -->
                   <div v-if="expeditionType === 'vendor'" class="space-y-3">
@@ -729,6 +747,7 @@ interface Route {
   id: number
   name: string
   description: string
+  type?: string
 }
 
 interface Vendor {
@@ -864,6 +883,8 @@ const form = useForm({
   // New fields for vendor expedition
   vendor_description: '',
   fleet_description: '',
+  // Tax configuration
+  tax_percentage: 11,
 })
 
 // Selected vendor for display
@@ -1043,6 +1064,26 @@ const getCurrentDriverCostInfo = () => {
   }
 }
 
+// Get current tax percentage from configuration
+const getCurrentTaxPercentage = () => {
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  return config.tax_percentage || 11
+}
+
+// Calculate tax amount based on sales amount
+const getTaxAmount = () => {
+  const salesAmount = parseFloat(form.sales_amount) || 0
+  const taxPercentage = form.tax_percentage || 11
+  return (salesAmount * taxPercentage) / 100
+}
+
+// Calculate net sales amount (after tax)
+const getNetSalesAmount = () => {
+  const salesAmount = parseFloat(form.sales_amount) || 0
+  const taxAmount = getTaxAmount()
+  return salesAmount - taxAmount
+}
+
 // Selection functions
 const selectCustomer = (customer: Customer) => {
   form.customer_id = customer.id.toString()
@@ -1064,7 +1105,7 @@ const selectIndustrySector = (sector: IndustrySector) => {
 
 const selectRoute = (route: Route) => {
   form.route_id = route.id.toString()
-  routeSearch.value = route.name
+  routeSearch.value = `${route.name}`
   showRouteDropdown.value = false
 }
 
@@ -1246,6 +1287,10 @@ const submit = () => {
   } else {
     form.vendor_id = ''
   }
+  
+  // Set tax_percentage from cost configuration
+  const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
+  form.tax_percentage = config.tax_percentage || 11
   
   form.post(route('expeditions.store'))
 }
