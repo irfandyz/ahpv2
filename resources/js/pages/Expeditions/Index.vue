@@ -196,7 +196,7 @@
                 </td>
                 <td class="p-4">
                   <div class="text-gray-900">{{ expedition.route?.name || '-' }}</div>
-                  <div class="text-sm text-gray-500">{{ expedition.route?.type || '-' }}</div>
+                  <div class="text-sm text-gray-500">{{ expedition.route?.moda || '-' }}</div>
                   </td>
                   <td class="p-4">
                     <div class="text-gray-900">{{ expedition.industry_sector?.name || '-' }}</div>
@@ -733,7 +733,7 @@ interface Expedition {
   updated_at: string
   status?: string
   industry_sector?: IndustrySector
-  route?: { id: number; name: string; description?: string; type?: string }
+  route?: { id: number; name: string; description?: string; moda?: string }
   vendor?: Vendor
   fleet?: Fleet
   driver?: Driver

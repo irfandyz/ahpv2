@@ -105,7 +105,7 @@
                   <label class="block text-sm font-medium text-gray-700">Route</label>
                   <p class="mt-1 text-sm text-gray-900">
                     <span class="font-bold">{{ expedition.route?.name || 'Not specified' }}</span>
-                    <span class="text-xs text-gray-500"> - {{ expedition.route?.type || 'Not specified' }}</span>
+                    <span class="text-xs text-gray-500"> - {{ expedition.route?.moda || 'Not specified' }}</span>
                   </p>
                   <p v-if="expedition.route?.description" class="mt-1 text-xs text-gray-500">
                     {{ expedition.route.description }}
@@ -710,7 +710,7 @@ interface Expedition {
   updated_at: string
   user?: User
   industry_sector?: IndustrySector
-  route?: { id: number; name: string; description?: string; ratio_cost?: number; type?: string }
+  route?: { id: number; name: string; description?: string; ratio_cost?: number; moda?: string }
   vendor?: Vendor
   fleet?: Fleet
   driver?: Driver

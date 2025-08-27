@@ -251,31 +251,50 @@
                 <label for="route_id" class="block text-sm font-medium text-gray-700 mb-2">
                   Route <span class="text-red-500">*</span>
                 </label>
-                <div class="relative">
-                  <input
-                    autocomplete="off"
-                    v-model="routeSearch"
-                    type="text"
-                    placeholder="Search route..."
+                
+                <!-- Route Moda Selection -->
+                <div class="mb-3">
+                  <select
+                    v-model="selectedRouteModa"
+                    @change="filterRoutesByModa"
                     class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    @focus="showRouteDropdown = true"
-                    @blur="handleRouteBlur"
-                    @input="filterRoutes"
-                  />
-                  <div v-if="showRouteDropdown && filteredRoutes.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
-                    <div
-                      v-for="route in filteredRoutes"
-                      :key="route.id"
-                      @mousedown="selectRoute(route)"
-                      class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
-                    >
-                    {{ route.name }} - <span class="text-xs text-gray-500">{{ route.type }}</span>
-                    </div>
-                  </div>
+                  >
+                    <option value="">Select moda</option>
+                    <option value="LAND">LAND</option>
+                    <option value="SEA">SEA</option>
+                    <option value="AIR">AIR</option>
+                    <option value="IMPORT SEA">IMPORT SEA</option>
+                    <option value="IMPORT AIR">IMPORT AIR</option>
+                    <option value="EXPORT SEA">EXPORT SEA</option>
+                    <option value="EXPORT AIR">EXPORT AIR</option>
+                    <option value="WAREHOUSE / STORAGE">WAREHOUSE / STORAGE</option>
+                  </select>
                 </div>
+
+                <!-- Route Selection -->
+                <div class="relative">
+                  <select
+                    v-model="form.route_id"
+                    :disabled="!selectedRouteModa"
+                    :class="[
+                      'w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
+                      !selectedRouteModa ? 'bg-gray-100 cursor-not-allowed' : '',
+                      form.errors.route_id ? 'border-red-500 focus:border-red-500' : ''
+                    ]"
+                  >
+                    <option value="">Select route</option>
+                    <option v-for="route in filteredRoutesByModa" :key="route.id" :value="route.id">
+                      {{ route.name }} - {{ route.moda }}
+                    </option>
+                  </select>
+                </div>
+                
                 <div v-if="form.errors.route_id" class="mt-1 text-sm text-red-600">
                   {{ form.errors.route_id }}
                 </div>
+                <p v-if="!selectedRouteModa" class="text-sm text-gray-500 mt-1">
+                  Please select a transportation mode first
+                </p>
               </div>
 
               <!-- Product Details -->
@@ -747,7 +766,7 @@ interface Route {
   id: number
   name: string
   description: string
-  type?: string
+  moda: string
 }
 
 interface Vendor {
@@ -913,6 +932,27 @@ const filteredIndustrySectors = computed(() => {
     sector.name.toLowerCase().includes(industrySectorSearch.value.toLowerCase())
   )
 })
+
+
+
+// Route selection system
+const selectedRouteModa = ref('')
+const filteredRoutesByModa = ref(props.routes)
+
+const filterRoutesByModa = () => {
+  if (!selectedRouteModa.value) {
+    filteredRoutesByModa.value = props.routes
+    return
+  }
+
+  filteredRoutesByModa.value = props.routes.filter(route => route.moda === selectedRouteModa.value)
+  
+  // Reset route selection when moda changes
+  form.route_id = ''
+}
+
+// Initialize filtered routes
+filterRoutesByModa()
 
 const filteredRoutes = computed(() => {
   if (!routeSearch.value) return props.routes

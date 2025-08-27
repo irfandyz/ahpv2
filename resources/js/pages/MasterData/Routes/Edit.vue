@@ -38,6 +38,30 @@
               <p class="text-sm text-gray-500">Use uppercase letters and underscores (e.g., IMPORT_SEA, EXPORT_AIR)</p>
             </div>
 
+            <!-- Route Moda Field -->
+            <div class="space-y-2">
+              <Label for="moda" class="text-sm font-medium">Select Moda</Label>
+              <select
+                id="moda"
+                v-model="form.moda"
+                :class="form.errors.moda ? 'border-red-500 focus:border-red-500' : ''"
+                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Select moda</option>
+                <option value="LAND">LAND</option>
+                <option value="SEA">SEA</option>
+                <option value="AIR">AIR</option>
+                <option value="IMPORT SEA">IMPORT SEA</option>
+                <option value="IMPORT AIR">IMPORT AIR</option>
+                <option value="EXPORT SEA">EXPORT SEA</option>
+                <option value="EXPORT AIR">EXPORT AIR</option>
+                <option value="WAREHOUSE / STORAGE">WAREHOUSE / STORAGE</option>
+              </select>
+              <p v-if="form.errors.moda" class="text-sm text-red-600 mt-1">
+                {{ form.errors.moda }}
+              </p>
+            </div>
+
             <!-- Route Name Field -->
             <div class="space-y-2">
               <Label for="name" class="text-sm font-medium">Route Name</Label>
@@ -108,6 +132,7 @@
 
 <script setup lang="ts">
 import { useForm, Link } from '@inertiajs/vue3'
+import { ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Heading from '@/components/Heading.vue'
 import Icon from '@/components/Icon.vue'
@@ -124,6 +149,7 @@ import Textarea from '@/components/ui/textarea/Textarea.vue'
 interface Route {
   id: number
   code: string
+  moda: string
   name: string
   description: string
   ratio_cost: number | null
@@ -137,10 +163,13 @@ const props = defineProps<Props>()
 
 const form = useForm({
   code: props.route.code,
+  moda: props.route.moda,
   name: props.route.name,
   description: props.route.description,
   ratio_cost: props.route.ratio_cost || 1.0
 })
+
+
 
 const submit = () => {
   form.put(route('routes.update', props.route.id))

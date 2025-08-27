@@ -13,24 +13,24 @@ class RouteSeeder extends Seeder
     public function run(): void
     {
         $transportRoutes = [
-            ['type' => 'LAND', 'ratio_cost' => 4000],
-            ['type' => 'SEA', 'ratio_cost' => 6000],
-            ['type' => 'AIR', 'ratio_cost' => 1000000],
-            ['type' => 'IMPORT SEA', 'ratio_cost' => 6000],
-            ['type' => 'IMPORT AIR', 'ratio_cost' => 1000000],
-            ['type' => 'EXPORT SEA', 'ratio_cost' => 6000],
-            ['type' => 'EXPORT AIR', 'ratio_cost' => 1000000],
-            ['type' => 'WAREHOUSE / STORAGE', 'ratio_cost' => 800],
+            ['moda' => 'LAND', 'ratio_cost' => 4000],
+            ['moda' => 'SEA', 'ratio_cost' => 6000],
+            ['moda' => 'AIR', 'ratio_cost' => 1000000],
+            ['moda' => 'IMPORT SEA', 'ratio_cost' => 6000],
+            ['moda' => 'IMPORT AIR', 'ratio_cost' => 1000000],
+            ['moda' => 'EXPORT SEA', 'ratio_cost' => 6000],
+            ['moda' => 'EXPORT AIR', 'ratio_cost' => 1000000],
+            ['moda' => 'WAREHOUSE / STORAGE', 'ratio_cost' => 800],
         ];
 
         foreach ($transportRoutes as $route) {
             $data = ['PP', 'One Way', 'Daily'];
             foreach ($data as $item) {
             Route::create([
-                'code' => strtoupper(str_replace(' ', '_', $route['type'])),
-                'type' => $route['type'],
+                'code' => strtoupper(str_replace(' ', '_', $route['moda'])),
+                'moda' => $route['moda'],
                 'name' => $item,
-                'description' => 'Transportation route for ' . strtolower($route['type']),
+                'description' => 'Transportation route for ' . strtolower($route['moda']),
                 'ratio_cost' => $route['ratio_cost'],
                 ]);
             }

@@ -145,8 +145,9 @@
                    <th class="text-left font-semibold text-gray-700 p-3">Name</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Quantity</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Unit</th>
-                   <th class="text-left font-semibold text-gray-700 p-3">Dimensions (L×W×H cm)</th>
-                   <th class="text-left font-semibold text-gray-700 p-3">Volume</th>
+                   <th class="text-left font-semibold text-gray-700 p-3">Type</th>
+                   <th class="text-left font-semibold text-gray-700 p-3">Dimensions (H×W×L cm)</th>
+                   <th class="text-left font-semibold text-gray-700 p-3">Calculated</th>
                    <th class="text-left font-semibold text-gray-700 p-3">Remarks</th>
                  </tr>
                </thead>
@@ -159,8 +160,12 @@
                    <td class="p-3">{{ good.name }}</td>
                    <td class="p-3">{{ good.quantity }}</td>
                    <td class="p-3">{{ good.unit }}</td>
-                   <td class="p-3">{{ good.length && good.width && good.height ? `${good.length} × ${good.width} × ${good.height}` : '-' }}</td>
-                   <td class="p-3">{{ calculateVolume(good) }} {{ good.unit }}</td>
+                   <td class="p-3">{{ good.type }}</td>
+                   <td class="p-3">{{ good.length && good.width && good.height ? `${good.height} × ${good.width} × ${good.length}` : '-' }}</td>
+                   <td class="p-3">
+                    <span v-if="good.type === 'quantity'">{{ good.quantity }} {{ good.unit }}</span>
+                    <span v-else>{{ calculateVolume(good) }} m³</span>
+                  </td>
                    <td class="p-3">{{ good.remark || '-' }}</td>
                  </tr>
                </tbody>
@@ -225,14 +230,18 @@ const formatDate = (date: string | Date | null) => {
 }
 
 const calculateVolume = (good: any) => {
+  if (good.type === 'quantity') {
+    const quantity = parseFloat(good.quantity) || 0
+    return quantity.toFixed(2)
+  }
   if (!good.length || !good.width || !good.height) return '0.00'
   
-  const length = parseFloat(good.length) || 0
-  const width = parseFloat(good.width) || 0
   const height = parseFloat(good.height) || 0
+  const width = parseFloat(good.width) || 0
+  const length = parseFloat(good.length) || 0
   const ratioCost = props.expedition.route?.ratio_cost || 1
   
-  const volume = (length * width * height) / ratioCost
+  const volume = (height * width * length) / ratioCost
   return volume.toFixed(2)
 }
 

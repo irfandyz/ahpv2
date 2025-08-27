@@ -22,33 +22,66 @@
         <p class="text-red-800">{{ ($page.props.flash as any)?.error }}</p>
       </div>
 
-      <!-- Search and Filters -->
-      <Card>
-        <CardContent>
-          <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:space-y-0 sm:space-x-4">
-            <div class="flex-1 relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Icon name="search" class="h-5 w-5 text-gray-400" />
+             <!-- Search and Filters -->
+       <Card>
+         <CardContent>
+           <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:space-y-0 sm:space-x-4">
+                           <!-- Moda Filter -->
+              <div class="flex-shrink-0">
+                <select
+                  v-model="selectedModa"
+                  @change="filterRoutesByModa"
+                  class="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="">All Moda</option>
+                  <option value="LAND">LAND</option>
+                  <option value="SEA">SEA</option>
+                  <option value="AIR">AIR</option>
+                  <option value="IMPORT SEA">IMPORT SEA</option>
+                  <option value="IMPORT AIR">IMPORT AIR</option>
+                  <option value="EXPORT SEA">EXPORT SEA</option>
+                  <option value="EXPORT AIR">EXPORT AIR</option>
+                  <option value="WAREHOUSE / STORAGE">WAREHOUSE / STORAGE</option>
+                </select>
               </div>
-              <input
-                v-model="searchQuery"
-                type="text"
-                placeholder="Search routes by code, name, or description..."
-                class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              />
-            </div>
-            <Button
-              v-if="searchQuery"
-              variant="outline"
-              @click="clearSearch"
-              class="shrink-0"
-            >
-              <Icon name="x" class="mr-2 h-4 w-4" />
-              Clear
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+             
+             <!-- Search Input -->
+             <div class="flex-1 relative">
+               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                 <Icon name="search" class="h-5 w-5 text-gray-400" />
+               </div>
+               <input
+                 v-model="searchQuery"
+                 type="text"
+                 placeholder="Search routes by code, moda, name, or description..."
+                 class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+               />
+             </div>
+             
+             <!-- Clear Buttons -->
+             <div class="flex space-x-2">
+                               <Button
+                  v-if="selectedModa"
+                  variant="outline"
+                  @click="clearModaFilter"
+                  class="shrink-0"
+                >
+                  <Icon name="filter" class="mr-2 h-4 w-4" />
+                  Clear Filter
+                </Button>
+               <Button
+                 v-if="searchQuery"
+                 variant="outline"
+                 @click="clearSearch"
+                 class="shrink-0"
+               >
+                 <Icon name="x" class="mr-2 h-4 w-4" />
+                 Clear Search
+               </Button>
+             </div>
+           </div>
+         </CardContent>
+       </Card>
 
       <!-- Routes Table -->
       <Card>
@@ -66,6 +99,7 @@
               <thead>
                 <tr class="border-b">
                   <th class="text-left font-medium p-4">Code</th>
+                  <th class="text-left font-medium p-4">Moda</th>
                   <th class="text-left font-medium p-4">Name</th>
                   <th class="text-left font-medium p-4">Description</th>
                   <th class="text-left font-medium p-4">Ratio Cost</th>
@@ -77,6 +111,11 @@
                 <tr v-for="routeItem in filteredRoutes" :key="routeItem.id" class="border-b hover:bg-gray-50 transition-colors">
                   <td class="p-4">
                     <span class="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{{ routeItem.code }}</span>
+                  </td>
+                  <td class="p-4">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                      {{ routeItem.moda }}
+                    </span>
                   </td>
                   <td class="p-4 font-medium">{{ routeItem.name }}</td>
                   <td class="p-4 text-gray-600">{{ routeItem.description }}</td>
@@ -101,7 +140,7 @@
                   </td>
                 </tr>
                 <tr v-if="filteredRoutes.length === 0">
-                  <td colspan="6" class="p-8 text-center text-gray-500">
+                  <td colspan="7" class="p-8 text-center text-gray-500">
                     <div class="flex flex-col items-center space-y-2">
                       <Icon name="map" class="h-12 w-12 text-gray-300" />
                       <p class="text-lg font-medium">No routes found</p>
@@ -169,7 +208,9 @@ interface Route {
   created_at: string
   updated_at: string
   code: string
+  moda: string
   ratio_cost: number
+  expeditions_count?: number
 }
 
 interface Props {
@@ -190,15 +231,38 @@ const isDeleting = ref(false)
 const searchQuery = ref('')
 const pageSize = ref<number>(props.routes.per_page)
 
+// Moda filtering
+const selectedModa = ref('')
+
 const filteredRoutes = computed(() => {
-  if (!searchQuery.value) return props.routes.data
+  let routes = props.routes.data
   
-  return props.routes.data.filter(route =>
-    route.code.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-    route.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-    route.description.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
+  // Filter by moda first
+  if (selectedModa.value) {
+    routes = routes.filter(route => route.moda === selectedModa.value)
+  }
+  
+  // Then filter by search query
+  if (searchQuery.value) {
+    routes = routes.filter(route =>
+      route.code.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      route.moda.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      route.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+      route.description.toLowerCase().includes(searchQuery.value.toLowerCase())
+    )
+  }
+  
+  return routes
 })
+
+const filterRoutesByModa = () => {
+  // This function is called when moda changes
+  // The filtering is handled in the computed property above
+}
+
+const clearModaFilter = () => {
+  selectedModa.value = ''
+}
 
 const clearSearch = () => {
   searchQuery.value = ''

@@ -64,6 +64,7 @@ class RouteTest extends TestCase
         
         $routeData = [
             'code' => 'TEST_ROUTE',
+            'moda' => 'SEA',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => 1.0,
@@ -78,6 +79,7 @@ class RouteTest extends TestCase
     public function test_route_code_is_required(): void
     {
         $routeData = [
+            'moda' => 'AIR',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => 1.0,
@@ -94,6 +96,7 @@ class RouteTest extends TestCase
         // Create first route
         Route::create([
             'code' => 'DUPLICATE_CODE',
+            'moda' => 'LAND',
             'name' => 'First Route',
             'description' => 'First description',
             'ratio_cost' => 1.0,
@@ -102,6 +105,7 @@ class RouteTest extends TestCase
         // Try to create second with same code
         $routeData = [
             'code' => 'DUPLICATE_CODE',
+            'moda' => 'SEA',
             'name' => 'Second Route',
             'description' => 'Second description',
             'ratio_cost' => 1.5,
@@ -117,6 +121,7 @@ class RouteTest extends TestCase
     {
         $routeData = [
             'code' => 'invalid-code',
+            'moda' => 'IMPORT SEA',
             'name' => 'Test Route',
             'description' => 'Test description',
         ];
@@ -131,6 +136,7 @@ class RouteTest extends TestCase
     {
         $route = Route::create([
             'code' => 'TEST_ROUTE',
+            'moda' => 'EXPORT AIR',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => 1.0,
@@ -146,6 +152,7 @@ class RouteTest extends TestCase
     {
         $route = Route::create([
             'code' => 'ORIGINAL_CODE',
+            'moda' => 'WAREHOUSE / STORAGE',
             'name' => 'Original Name',
             'description' => 'Original description',
             'ratio_cost' => 1.0,
@@ -153,6 +160,7 @@ class RouteTest extends TestCase
 
         $updateData = [
             'code' => 'UPDATED_CODE',
+            'moda' => 'LAND',
             'name' => 'Updated Name',
             'description' => 'Updated description',
             'ratio_cost' => 2.0,
@@ -173,6 +181,7 @@ class RouteTest extends TestCase
     {
         $route = Route::create([
             'code' => 'TO_DELETE',
+            'moda' => 'SEA',
             'name' => 'To Be Deleted',
             'description' => 'Will be deleted',
             'ratio_cost' => 1.0,
@@ -187,9 +196,9 @@ class RouteTest extends TestCase
     public function test_routes_are_listed_with_pagination(): void
     {
         // Create multiple routes
-        Route::create(['code' => 'ROUTE_1', 'name' => 'Route 1', 'description' => 'Description 1', 'ratio_cost' => 1.0]);
-        Route::create(['code' => 'ROUTE_2', 'name' => 'Route 2', 'description' => 'Description 2', 'ratio_cost' => 1.5]);
-        Route::create(['code' => 'ROUTE_3', 'name' => 'Route 3', 'description' => 'Description 3', 'ratio_cost' => 2.0]);
+        Route::create(['code' => 'ROUTE_1', 'moda' => 'LAND', 'name' => 'Route 1', 'description' => 'Description 1', 'ratio_cost' => 1.0]);
+        Route::create(['code' => 'ROUTE_2', 'moda' => 'SEA', 'name' => 'Route 2', 'description' => 'Description 2', 'ratio_cost' => 1.5]);
+        Route::create(['code' => 'ROUTE_3', 'moda' => 'AIR', 'name' => 'Route 3', 'description' => 'Description 3', 'ratio_cost' => 2.0]);
 
         $response = $this->get('/routes');
 
@@ -202,8 +211,8 @@ class RouteTest extends TestCase
 
     public function test_route_search_functionality_includes_code(): void
     {
-        Route::create(['code' => 'SEARCHABLE_CODE', 'name' => 'Other Name', 'description' => 'This should be found', 'ratio_cost' => 1.0]);
-        Route::create(['code' => 'OTHER_CODE', 'name' => 'Other Route', 'description' => 'This should not be found', 'ratio_cost' => 1.5]);
+        Route::create(['code' => 'SEARCHABLE_CODE', 'moda' => 'IMPORT SEA', 'name' => 'Other Name', 'description' => 'This should be found', 'ratio_cost' => 1.0]);
+        Route::create(['code' => 'OTHER_CODE', 'moda' => 'EXPORT AIR', 'name' => 'Other Route', 'description' => 'This should not be found', 'ratio_cost' => 1.5]);
 
         $response = $this->get('/routes?search=SEARCHABLE');
 
@@ -218,6 +227,7 @@ class RouteTest extends TestCase
     {
         $routeData = [
             'code' => 'TEST_ROUTE',
+            'moda' => 'WAREHOUSE / STORAGE',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => 'invalid',
@@ -233,6 +243,7 @@ class RouteTest extends TestCase
     {
         $routeData = [
             'code' => 'TEST_ROUTE',
+            'moda' => 'LAND',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => -1,
@@ -248,9 +259,10 @@ class RouteTest extends TestCase
     {
         $routeData = [
             'code' => 'TEST_ROUTE',
+            'moda' => 'SEA',
             'name' => 'Test Route',
             'description' => 'Test description',
-            'ratio_cost' => null,
+            'ratio_cost' => 1.0,
         ];
 
         $response = $this->post('/routes', $routeData);
@@ -259,10 +271,42 @@ class RouteTest extends TestCase
         $this->assertDatabaseHas('routes', $routeData);
     }
 
+    public function test_route_moda_is_required(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => 1.0,
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertSessionHasErrors(['moda']);
+        $this->assertDatabaseMissing('routes', $routeData);
+    }
+
+    public function test_route_moda_must_be_valid_value(): void
+    {
+        $routeData = [
+            'code' => 'TEST_ROUTE',
+            'moda' => 'INVALID_MODE',
+            'name' => 'Test Route',
+            'description' => 'Test description',
+            'ratio_cost' => 1.0,
+        ];
+
+        $response = $this->post('/routes', $routeData);
+
+        $response->assertSessionHasErrors(['moda']);
+        $this->assertDatabaseMissing('routes', $routeData);
+    }
+
     public function test_route_ratio_cost_can_be_decimal(): void
     {
         $routeData = [
             'code' => 'TEST_ROUTE',
+            'moda' => 'AIR',
             'name' => 'Test Route',
             'description' => 'Test description',
             'ratio_cost' => 1.75,

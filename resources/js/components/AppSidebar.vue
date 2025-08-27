@@ -103,6 +103,21 @@ const sidebarSections: SidebarSection[] = [
             }
         ],
     },
+    {
+        title: 'Reports',
+        items: [
+            {
+                title: 'Order Report',
+                href: '/reports/order-report',
+                icon: FileText,
+            },
+            {
+                title: 'Cost & Sales Analytics',
+                href: '/reports/cost-and-sales-analytics',
+                icon: BarChart3,
+            }
+        ],
+    },
 ];
 
 </script>

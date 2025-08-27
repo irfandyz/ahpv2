@@ -29,6 +29,7 @@
                 <th class="p-2 border">Origin</th>
                 <th class="p-2 border">Destinasi</th>
                 <th class="p-2 border">Rute</th>
+                <th class="p-2 border">Moda</th>
                 <th class="p-2 border">Customer</th>
                 <th class="p-2 border">ETA (hari)</th>
                 <th class="p-2 border">ETA (tanggal)</th>
@@ -44,6 +45,7 @@
                 <td class="p-2 border">{{ row.origin }}</td>
                 <td class="p-2 border">{{ row.destination }}</td>
                 <td class="p-2 border">{{ row.route?.name || '-' }}</td>
+                <td class="p-2 border">{{ row.route?.moda || '-' }}</td>
                 <td class="p-2 border">{{ row.customer?.name || '-' }}</td>
                 <td class="p-2 border">{{ diffDays(row.etd, row.eta) }}</td>
                 <td class="p-2 border">{{ formatDate(row.eta) }}</td>
@@ -109,7 +111,7 @@ interface Expedition {
   destination: string
   etd: string
   eta: string
-  route?: { name?: string }
+  route?: { name?: string; moda?: string }
   driver?: { name?: string }
   customer?: { name?: string }
   consignee?: { company?: string }
@@ -192,6 +194,7 @@ const exportToExcel = () => {
     'Origin': e.origin,
     'Destinasi': e.destination,
     'Rute': e.route?.name || '-',
+    'Moda': e.route?.moda || '-',
     'Customer': e.customer?.name || '-',
     'ETA (hari)': diffDays(e.etd, e.eta),
     'ETA (tanggal)': formatDate(e.eta),
@@ -216,7 +219,7 @@ const exportWithExcelJS = async (data: any[]) => {
     
     // Define headers
     const headers = [
-      'No. Referensi', 'Tgl Perjalanan', 'Origin', 'Destinasi', 'Rute',
+      'No. Referensi', 'Tgl Perjalanan', 'Origin', 'Destinasi', 'Rute', 'Moda',
       'Customer', 'ETA (hari)', 'ETA (tanggal)', 'Driver', 'Pendapatan', 'Uang Jalan'
     ]
     
@@ -250,7 +253,7 @@ const exportWithExcelJS = async (data: any[]) => {
     })
     
     // Set column widths
-    const columnWidths = [12, 15, 20, 20, 25, 25, 12, 15, 20, 18, 18]
+    const columnWidths = [12, 15, 20, 20, 25, 15, 25, 12, 15, 20, 18, 18]
     columnWidths.forEach((width, index) => {
       worksheet.getColumn(index + 1).width = width
     })
@@ -290,6 +293,7 @@ const exportWithXLSX = (data: any[]) => {
     { wch: 20 }, // Origin
     { wch: 20 }, // Destinasi
     { wch: 25 }, // Rute
+    { wch: 15 }, // Moda
     { wch: 25 }, // Customer
     { wch: 12 }, // ETA (hari)
     { wch: 15 }, // ETA (tanggal)

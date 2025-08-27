@@ -27,7 +27,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,type',
+            'route:id,name,description,moda',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -53,7 +53,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,type',
+            'route:id,name,description,moda',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -75,7 +75,7 @@ class ExpeditionController extends Controller
     public function create(): Response
     {
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('type')->orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'type']);
+        $routes = Route::orderBy('moda')->orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'moda']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
@@ -247,7 +247,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,ratio_cost,type',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -281,7 +281,7 @@ class ExpeditionController extends Controller
         }
 
         $industrySectors = IndustrySector::orderBy('name')->get(['id', 'name', 'description']);
-        $routes = Route::orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'type']);
+        $routes = Route::orderBy('moda')->orderBy('name')->get(['id', 'name', 'description', 'ratio_cost', 'moda']);
         $vendors = Vendor::orderBy('company')->get(['id', 'company', 'address', 'city', 'pic', 'title_pic', 'phone', 'moda', 'fleet', 'area_service_coverage']);
         $fleets = Fleet::with('fleetType:id,name')->orderBy('plate_number')->get(['id', 'plate_number', 'description', 'fleet_type_id']);
         $drivers = Driver::orderBy('name')->get(['id', 'name', 'phone', 'email']);
@@ -577,7 +577,7 @@ class ExpeditionController extends Controller
             'sales_amount' => 'nullable|numeric|min:0',
         ]);
 
-        // Create or update expedition goods
+        // Create or update expedition goods (header)
         $expeditionGoods = $expedition->expeditionGoods()->updateOrCreate(
             ['expedition_id' => $expedition->id],
             [
@@ -594,6 +594,47 @@ class ExpeditionController extends Controller
                 'ratio_cost' => $expedition->route->ratio_cost,
             ]
         );
+
+        // If details exist from a previous save, clear them first
+        $expeditionGoods->goodDetails()->delete();
+
+        // Create good details and calculate total volume
+        $totalVolume = 0.0;
+        foreach ($validated['goods'] as $good) {
+            $length = isset($good['length']) ? (float) $good['length'] : 0.0;
+            $width = isset($good['width']) ? (float) $good['width'] : 0.0;
+            $height = isset($good['height']) ? (float) $good['height'] : 0.0;
+            $quantity = (float) $good['quantity'];
+            $type = $good['type'];
+
+            // Calculate volume based on selected type
+            if ($type === 'volume') {
+                $ratioCost = (float) ($expedition->route->ratio_cost ?? 1);
+                $calculatedVolume = ($height * $width * $length) / ($ratioCost ?: 1);
+                $finalVolume = $calculatedVolume;
+            } else { // quantity
+                $finalVolume = $quantity;
+            }
+
+            $expeditionGoods->goodDetails()->create([
+                'name' => $good['name'],
+                'quantity' => $good['quantity'],
+                'unit' => $good['unit'],
+                'length' => $length ?: null,
+                'width' => $width ?: null,
+                'height' => $height ?: null,
+                'remark' => $good['remark'] ?? null,
+                'type' => $type,
+                'total_volume' => $finalVolume,
+            ]);
+
+            $totalVolume += $finalVolume;
+        }
+
+        // Keep dimension_total in sync with calculated total volume
+        $expeditionGoods->update([
+            'dimension_total' => $totalVolume,
+        ]);
 
         // Optionally update sales_amount on the related cost record
         if (array_key_exists('sales_amount', $validated) && $validated['sales_amount'] !== null) {
@@ -648,7 +689,7 @@ class ExpeditionController extends Controller
             'sales_amount' => 'nullable|numeric|min:0',
         ]);
 
-        // Update or create expedition goods
+        // Update or create expedition goods (header)
         $expeditionGoods = $expedition->expeditionGoods()->updateOrCreate(
             ['expedition_id' => $expedition->id],
             [
@@ -677,9 +718,14 @@ class ExpeditionController extends Controller
             $quantity = (float) $good['quantity'];
             $type = $good['type'];
             
-            
-            // Use the higher value between calculated volume and quantity
-            $finalVolume = max($volume, $quantity);
+            // Calculate volume based on selected type
+            if ($type === 'volume') {
+                $ratioCost = (float) ($expedition->route->ratio_cost ?? 1);
+                $calculatedVolume = ($height * $width * $length) / ($ratioCost ?: 1);
+                $finalVolume = $calculatedVolume;
+            } else { // quantity
+                $finalVolume = $quantity;
+            }
             
             $expeditionGoods->goodDetails()->create([
                 'name' => $good['name'],

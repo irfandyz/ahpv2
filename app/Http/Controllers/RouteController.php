@@ -19,7 +19,7 @@ class RouteController extends Controller
         $routes = Route::withCount(['expeditions' => function ($query) {
             $query->where('expedition_type', 'vendor');
         }])
-            ->orderBy('type')->orderBy('name')
+            ->orderBy('moda')->orderBy('name')
             ->paginate($perPage);
         
         return Inertia::render('MasterData/Routes/Index', [
@@ -42,11 +42,13 @@ class RouteController extends Controller
     {
         $request->validate([
             'code' => 'required|string|max:50|unique:routes|regex:/^[A-Z_]+$/',
+            'moda' => 'required|string|in:LAND,SEA,AIR,IMPORT SEA,IMPORT AIR,EXPORT SEA,EXPORT AIR,WAREHOUSE / STORAGE',
             'name' => 'required|string|max:255|unique:routes',
             'description' => 'required|string|max:500',
             'ratio_cost' => 'nullable|numeric|min:0|max:999999',
         ], [
             'code.regex' => 'Code must contain only uppercase letters and underscores.',
+            'moda.in' => 'Transportation mode must be one of the allowed values.',
             'ratio_cost.numeric' => 'Ratio cost must be a number.',
             'ratio_cost.min' => 'Ratio cost must be at least 0.',
             'ratio_cost.max' => 'Ratio cost cannot exceed 999,999.',
@@ -54,6 +56,7 @@ class RouteController extends Controller
 
         Route::create([
             'code' => $request->code,
+            'moda' => $request->moda,
             'name' => $request->name,
             'description' => $request->description,
             'ratio_cost' => $request->ratio_cost,
@@ -80,11 +83,13 @@ class RouteController extends Controller
     {
         $request->validate([
             'code' => 'required|string|max:50|unique:routes,code,' . $route->id . '|regex:/^[A-Z_]+$/',
+            'moda' => 'required|string|in:LAND,SEA,AIR,IMPORT SEA,IMPORT AIR,EXPORT SEA,EXPORT AIR,WAREHOUSE / STORAGE',
             'name' => 'required|string|max:255|unique:routes,name,' . $route->id,
             'description' => 'required|string|max:500',
             'ratio_cost' => 'nullable|numeric|min:0|max:999999',
         ], [
             'code.regex' => 'Code must contain only uppercase letters and underscores.',
+            'moda.in' => 'Transportation mode must be one of the allowed values.',
             'ratio_cost.numeric' => 'Ratio cost must be a number.',
             'ratio_cost.min' => 'Ratio cost must be at least 0.',
             'ratio_cost.max' => 'Ratio cost cannot exceed 999,999.',
@@ -92,6 +97,7 @@ class RouteController extends Controller
 
         $route->update([
             'code' => $request->code,
+            'moda' => $request->moda,
             'name' => $request->name,
             'description' => $request->description,
             'ratio_cost' => $request->ratio_cost,
