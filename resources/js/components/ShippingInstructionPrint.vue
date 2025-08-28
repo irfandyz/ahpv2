@@ -9,7 +9,7 @@
     <div class="print-header">
       <h1 class="document-title">SHIPPING INSTRUCTION</h1>
       <div class="document-number">
-        No: <span class="number-field">{{ expedition?.order_number || '_________' }}</span> /AHP-SI/<span class="year-field">{{ String(new Date().getMonth() + 1).padStart(2, '0') }}/{{ new Date().getFullYear() }}</span>
+        No: <span class="number-field">{{ expedition?.id || '_________' }}</span>/AHP-SI/<span class="year-field">{{ String(new Date().getMonth() + 1).padStart(2, '0') }}/{{ new Date().getFullYear() }}</span>
       </div>
     </div>
 

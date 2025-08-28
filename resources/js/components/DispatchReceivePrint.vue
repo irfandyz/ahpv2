@@ -9,7 +9,7 @@
     <div class="print-header">
       <h1 class="document-title">DISPATCH/RECEIVE</h1>
       <div class="document-number">
-        No: <span class="number-field">DR - {{ expedition?.order_number || '_________' }}</span>
+        No: <span class="number-field">{{ expedition?.id ? String(expedition.id).padStart(8, '0') : '________' }}</span>
       </div>
       <div class="subtitle">DISPATCH TO (dikirim ke) / RECEIVED FROM (terima dari)</div>
       <div class="subtitle small">Strike through irrelevant sections (coret yang tidak perlu)</div>

@@ -28,7 +28,7 @@
       <div class="flex-1">
         <h1 class="text-xl font-bold text-gray-900 mb-4 text-center" style="font-size: 14px;">
           CONSIGNMENT NOTE / SURAT JALAN (CN) <br>
-            NO: CN - {{ expedition?.order_number || '________________' }}
+            NO: CN-{{ expedition?.id ? String((expedition.id*8)+2).padStart(8, '0') : '________' }}
         </h1>
         
         <!-- Shipper and Consignee -->
