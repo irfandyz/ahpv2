@@ -42,7 +42,7 @@
       </div>
 
       <!-- Summary Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
         <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-blue-100 rounded-lg">
@@ -94,11 +94,32 @@
             </div>
           </div>
         </div>
+
+        <!-- Status Breakdown Card -->
+        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div class="flex items-center">
+            <div class="p-2 bg-purple-100 rounded-lg">
+              <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div class="ml-4">
+              <p class="text-sm font-medium text-gray-600">Status Breakdown</p>
+              <div class="flex items-center space-x-2 mt-1">
+                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">{{ getStatusCount('pending') }}</span>
+                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">{{ getStatusCount('in_progress') }}</span>
+                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">{{ getStatusCount('completed') }}</span>
+                <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">{{ getStatusCount('cancelled') }}</span>
+                <span class="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded-full">{{ getStatusCount('on_hold') }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Search and Filters -->
       <div class="bg-white rounded-xl p-6">
-        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <!-- Search -->
           <div class="lg:col-span-2">
             <label class="block text-sm font-medium text-gray-700 mb-2">Search Expeditions</label>
@@ -123,6 +144,22 @@
               <option value="">All Types</option>
               <option value="vendor">Vendor</option>
               <option value="fleet">Fleet</option>
+            </select>
+          </div>
+          
+          <!-- Status Filter -->
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+            <select
+              v-model="filterStatus"
+              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+            >
+              <option value="">All Status</option>
+              <option value="pending">⏳ Pending</option>
+              <option value="in_progress">🔄 In Progress</option>
+              <option value="completed">✅ Completed</option>
+              <option value="cancelled">❌ Cancelled</option>
+              <option value="on_hold">⏸️ On Hold</option>
             </select>
           </div>
           
@@ -798,6 +835,7 @@ const showDispatchReceiveModal = ref(false)
 const selectedExpedition = ref<Expedition | null>(null)
 const searchQuery = ref('')
 const filterType = ref('')
+const filterStatus = ref('')
 const filterDate = ref('')
 
 // Pagination states
@@ -834,6 +872,13 @@ const filteredExpeditions = computed(() => {
   if (filterType.value) {
     filtered = filtered.filter((expedition: Expedition) => 
       expedition.expedition_type === filterType.value
+    )
+  }
+
+  // Status filter
+  if (filterStatus.value) {
+    filtered = filtered.filter((expedition: Expedition) => 
+      expedition.status === filterStatus.value
     )
   }
 
@@ -876,7 +921,7 @@ const resetPagination = () => {
 }
 
 // Watch for filter changes
-watch([searchQuery, filterType, filterDate], () => {
+watch([searchQuery, filterType, filterStatus, filterDate], () => {
   resetPagination()
 })
 
@@ -994,6 +1039,10 @@ const getVendorCount = () => {
 
 const getFleetCount = () => {
   return props.expeditions.filter((expedition: Expedition) => expedition.expedition_type === 'fleet').length
+}
+
+const getStatusCount = (status: string) => {
+  return props.expeditions.filter((expedition: Expedition) => expedition.status === status).length
 }
 
 const getTotalSales = () => {

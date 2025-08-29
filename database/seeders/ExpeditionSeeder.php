@@ -4,7 +4,18 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
+use App\Models\Expedition;
+use App\Models\ExpeditionCostVendor;
+use App\Models\ExpeditionCostFleet;
+use App\Models\ExpeditionGood;
+use App\Models\ExpeditionGoodDetail;
+use App\Models\Customer;
+use App\Models\Vendor;
+use App\Models\Fleet;
+use App\Models\Route;
+use App\Models\IndustrySector;
+use App\Models\Consignee;
+use App\Models\Driver;
 use Carbon\Carbon;
 
 class ExpeditionSeeder extends Seeder
@@ -14,517 +25,339 @@ class ExpeditionSeeder extends Seeder
      */
     public function run(): void
     {
-        // Get existing IDs for relationships
-        $customerIds = DB::table('customers')->pluck('id')->toArray();
-        $consigneeIds = DB::table('consignees')->pluck('id')->toArray();
-        $industrySectorIds = DB::table('industry_sectors')->pluck('id')->toArray();
-        $routeIds = DB::table('routes')->pluck('id')->toArray();
-        $vendorIds = DB::table('vendors')->pluck('id')->toArray();
-        $fleetIds = DB::table('fleets')->pluck('id')->toArray();
-        $driverIds = DB::table('drivers')->pluck('id')->toArray();
-        $userIds = DB::table('users')->pluck('id')->toArray();
-
-        // Sample expedition data - 20 records
-        $expeditions = [
-            [
-                'order_number' => 'EXP-2024-001',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Jakarta',
-                'destination' => 'Bandung',
-                'distance' => rand(150, 200),
-                'description' => 'Pengiriman barang elektronik dari Jakarta ke Bandung',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'PP (Pulang Pergi)',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(2, 5))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-002',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Surabaya',
-                'destination' => 'Malang',
-                'distance' => rand(80, 120),
-                'description' => 'Pengiriman bahan makanan dari Surabaya ke Malang',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'One Way',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(1, 3))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-003',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Medan',
-                'destination' => 'Pekanbaru',
-                'distance' => rand(300, 400),
-                'description' => 'Pengiriman kendaraan dari Medan ke Pekanbaru',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Roro',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(3, 7))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-004',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Semarang',
-                'destination' => 'Yogyakarta',
-                'distance' => rand(100, 150),
-                'description' => 'Pengiriman furniture dari Semarang ke Yogyakarta',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Daily',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(1, 2))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-005',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Makassar',
-                'destination' => 'Manado',
-                'distance' => rand(500, 600),
-                'description' => 'Pengiriman hasil laut dari Makassar ke Manado',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Container',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(5, 10))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-006',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Palembang',
-                'destination' => 'Lampung',
-                'distance' => rand(250, 350),
-                'description' => 'Pengiriman kertas dan pulp dari Palembang ke Lampung',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Bulk Cargo',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-007',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Balikpapan',
-                'destination' => 'Samarinda',
-                'distance' => rand(120, 180),
-                'description' => 'Pengiriman peralatan tambang dari Balikpapan ke Samarinda',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Heavy Equipment',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(1, 3))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-008',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Denpasar',
-                'destination' => 'Mataram',
-                'distance' => rand(80, 120),
-                'description' => 'Pengiriman produk kerajinan dari Denpasar ke Mataram',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Express',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(1, 2))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-009',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Padang',
-                'destination' => 'Bukittinggi',
-                'distance' => rand(90, 130),
-                'description' => 'Pengiriman produk makanan dari Padang ke Bukittinggi',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Chilled',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(1, 2))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-010',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Manado',
-                'destination' => 'Gorontalo',
-                'distance' => rand(200, 280),
-                'description' => 'Pengiriman hasil pertanian dari Manado ke Gorontalo',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Agricultural',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-011',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Pontianak',
-                'destination' => 'Singkawang',
-                'distance' => rand(140, 200),
-                'description' => 'Pengiriman produk kayu dari Pontianak ke Singkawang',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Timber',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(1, 3))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-012',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Banjarmasin',
-                'destination' => 'Palangkaraya',
-                'distance' => rand(180, 250),
-                'description' => 'Pengiriman batu bara dari Banjarmasin ke Palangkaraya',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Mining',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 5))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-013',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Tanjung Pinang',
-                'destination' => 'Batam',
-                'distance' => rand(60, 100),
-                'description' => 'Pengiriman produk elektronik dari Tanjung Pinang ke Batam',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Electronics',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(1, 2))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-014',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Kupang',
-                'destination' => 'Ende',
-                'distance' => rand(120, 180),
-                'description' => 'Pengiriman hasil laut dari Kupang ke Ende',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Seafood',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-015',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Jayapura',
-                'destination' => 'Biak',
-                'distance' => rand(300, 400),
-                'description' => 'Pengiriman peralatan medis dari Jayapura ke Biak',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Medical',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(3, 6))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-016',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Ambon',
-                'destination' => 'Tual',
-                'distance' => rand(200, 280),
-                'description' => 'Pengiriman rempah-rempah dari Ambon ke Tual',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Spices',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-017',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Ternate',
-                'destination' => 'Tidore',
-                'distance' => rand(40, 80),
-                'description' => 'Pengiriman produk cengkeh dari Ternate ke Tidore',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Clove',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(1, 2))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-018',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Sorong',
-                'destination' => 'Manokwari',
-                'distance' => rand(250, 350),
-                'description' => 'Pengiriman hasil hutan dari Sorong ke Manokwari',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Forestry',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(3, 5))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-019',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Merauke',
-                'destination' => 'Boven Digoel',
-                'distance' => rand(180, 250),
-                'description' => 'Pengiriman peralatan pertanian dari Merauke ke Boven Digoel',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Agricultural Equipment',
-                'expedition_type' => 'vendor',
-                'vendor_id' => $vendorIds[array_rand($vendorIds)] ?? 1,
-                'fleet_id' => null,
-                'driver_id' => null,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-            [
-                'order_number' => 'EXP-2024-020',
-                'customer_id' => $customerIds[array_rand($customerIds)] ?? 1,
-                'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
-                'input_date' => Carbon::now()->subDays(rand(1, 30))->format('Y-m-d'),
-                'etd' => Carbon::now()->addDays(rand(1, 14))->format('Y-m-d'),
-                'origin' => 'Fakfak',
-                'destination' => 'Kaimana',
-                'distance' => rand(150, 220),
-                'description' => 'Pengiriman produk kelapa dari Fakfak ke Kaimana',
-                'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)] ?? 1,
-                'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
-                'detail_route' => 'Coconut',
-                'expedition_type' => 'fleet',
-                'vendor_id' => null,
-                'fleet_id' => $fleetIds[array_rand($fleetIds)] ?? 1,
-                'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
-                'eta' => Carbon::now()->addDays(rand(2, 4))->format('Y-m-d'),
-                'user_id' => $userIds[array_rand($userIds)] ?? 1,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ],
-        ];
-
-        // Insert expeditions
-        foreach ($expeditions as $expedition) {
-            $expeditionId = DB::table('expeditions')->insertGetId($expedition);
-
-            // Create cost records based on expedition type
-            if ($expedition['expedition_type'] === 'vendor') {
-                // Create vendor cost record
-                $vendorCost = rand(2000000, 8000000);
-                $depositCost = rand(500000, 2000000);
-                $otherCost = rand(100000, 500000);
-                $totalCost = $vendorCost + $depositCost + $otherCost;
-                
-                DB::table('expedition_cost_vendors')->insert([
-                    'expedition_id' => $expeditionId,
-                    'sales_amount' => rand(5000000, 15000000),
-                    'tax_percentage' => 10,
-                    'vendor_cost' => $vendorCost,
-                    'deposit_cost' => $depositCost,
-                    'other_cost' => $otherCost,
-                    'deposit_date' => Carbon::now()->addDays(rand(1, 7))->format('Y-m-d'),
-                    'description' => 'Vendor expedition cost record',
-                    'total_cost' => $totalCost,
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
-                ]);
-            } else {
-                // Create fleet cost record
-                $transportationCost = rand(1000000, 5000000);
-                $fuelCost = rand(500000, 2000000);
-                $tollingCost = rand(100000, 500000);
-                $portCost = rand(0, 1000000);
-                $insuranceCost = rand(200000, 800000);
-                $driverCost = rand(300000, 1200000);
-                $otherCost = rand(100000, 400000);
-                $totalCost = $transportationCost + $fuelCost + $tollingCost + $portCost + $insuranceCost + $driverCost + $otherCost;
-                
-                DB::table('expedition_cost_fleets')->insert([
-                    'expedition_id' => $expeditionId,
-                    'sales_amount' => rand(3000000, 12000000),
-                    'tax_percentage' => 10,
-                    'transportation_cost' => $transportationCost,
-                    'fuel_cost' => $fuelCost,
-                    'tolling_cost' => $tollingCost,
-                    'port_cost' => $portCost,
-                    'insurance_cost' => $insuranceCost,
-                    'driver_cost' => $driverCost,
-                    'other_cost' => $otherCost,
-                    'deposit_cost' => rand(500000, 2000000),
-                    'deposit_date' => Carbon::now()->addDays(rand(1, 7))->format('Y-m-d'),
-                    'description' => 'Fleet expedition cost record',
-                    'total_cost' => $totalCost,
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
-                ]);
-            }
+        // Check if data already exists
+        if (Expedition::count() > 0) {
+            $this->command->info('Expedition data already exists. Skipping seeder.');
+            return;
         }
 
-        $this->command->info('Expedition seeder completed successfully!');
+        // Get existing master data IDs
+        $customerIds = Customer::pluck('id')->toArray();
+        $vendorIds = Vendor::pluck('id')->toArray();
+        $fleetIds = Fleet::pluck('id')->toArray();
+        $routeIds = Route::pluck('id')->toArray();
+        $industrySectorIds = IndustrySector::pluck('id')->toArray();
+        $consigneeIds = Consignee::pluck('id')->toArray();
+        $driverIds = Driver::pluck('id')->toArray();
+
+        // Ensure we have master data
+        if (empty($customerIds) || empty($vendorIds) || empty($fleetIds)) {
+            $this->command->error('Required master data not found. Please run other seeders first.');
+            return;
+        }
+
+        $this->command->info('Creating expedition data from January 2024 to September 2025...');
+
+        // Generate expeditions for each month from Jan 2024 to Sep 2025
+        $startDate = Carbon::create(2024, 1, 1);
+        $endDate = Carbon::create(2025, 9, 30);
+        $currentDate = $startDate->copy();
+
+        $expeditionCount = 0;
+        $orderNumberCounter = 1001;
+
+        while ($currentDate <= $endDate) {
+            // Generate 3-8 expeditions per month for more realistic distribution
+            $expeditionsPerMonth = rand(3, 8);
+            
+            for ($i = 0; $i < $expeditionsPerMonth; $i++) {
+                // Random date within the month
+                $expeditionDate = $currentDate->copy()->addDays(rand(0, $currentDate->daysInMonth - 1));
+                $etd = $expeditionDate->copy();
+                $eta = $expeditionDate->copy()->addDays(rand(1, 7));
+                
+                // Create expedition
+                $expedition = Expedition::create([
+                    'order_number' => 'EXP-' . $orderNumberCounter++,
+                    'input_date' => $expeditionDate->format('Y-m-d'),
+                    'etd' => $etd->format('Y-m-d'),
+                    'eta' => $eta->format('Y-m-d'),
+                    'origin' => $this->getRandomCity(),
+                    'destination' => $this->getRandomCity(),
+                    'distance' => rand(50, 1000),
+                    'description' => $this->getRandomDescription(),
+                    'industry_sector_id' => $industrySectorIds[array_rand($industrySectorIds)],
+                    'route_id' => $routeIds[array_rand($routeIds)] ?? 1,
+                    'detail_route' => $this->getRandomRoute(),
+                    'expedition_type' => rand(0, 1) ? 'vendor' : 'fleet',
+                    'vendor_id' => $vendorIds[array_rand($vendorIds)],
+                    'fleet_id' => $fleetIds[array_rand($fleetIds)],
+                    'driver_id' => $driverIds[array_rand($driverIds)] ?? 1,
+                    'customer_id' => $customerIds[array_rand($customerIds)],
+                    'consignee_id' => $consigneeIds[array_rand($consigneeIds)] ?? 1,
+                    'status' => 'completed',
+                    'created_at' => $expeditionDate,
+                    'updated_at' => $expeditionDate,
+                ]);
+
+                // Create expedition goods
+                $this->createExpeditionGoods($expedition);
+
+                // Create cost records
+                $this->createCostRecords($expedition);
+
+                $expeditionCount++;
+            }
+
+            // Move to next month
+            $currentDate->addMonth();
+        }
+
+        $this->command->info("Successfully created {$expeditionCount} expeditions with complete data.");
+    }
+
+    private function createExpeditionGoods($expedition)
+    {
+        // Create 1-3 goods per expedition
+        $goodsCount = rand(1, 3);
+        
+        for ($i = 0; $i < $goodsCount; $i++) {
+            $good = ExpeditionGood::create([
+                'expedition_id' => $expedition->id,
+                'good_description' => $this->getRandomGoodDescription(),
+                'remark_dispatch' => $this->getRandomRemark(),
+                'remark_receive' => $this->getRandomRemark(),
+                'date_dispatch' => $expedition->etd,
+                'date_receive' => $expedition->eta,
+                'total_goods' => rand(1, 100) . ' ' . $this->getRandomUnit(),
+                'gross_weight' => rand(100, 5000), // 100 to 5000 kg
+                'dimension_total' => rand(100, 1000), // 100 to 1000 cm³
+                'packaging' => $this->getRandomPackaging(),
+                'special_instruction' => $this->getRandomSpecialInstruction(),
+                'ratio_cost' => rand(10, 50), // 10% to 50%
+                'created_at' => $expedition->created_at,
+                'updated_at' => $expedition->created_at,
+            ]);
+
+            // Create good details
+            $this->createGoodDetails($good);
+        }
+    }
+
+    private function createGoodDetails($good)
+    {
+        // Create 1-2 details per good
+        $detailsCount = rand(1, 2);
+        
+        for ($i = 0; $i < $detailsCount; $i++) {
+            ExpeditionGoodDetail::create([
+                'expedition_good_id' => $good->id,
+                'name' => $this->getRandomGoodName(),
+                'quantity' => (string)rand(1, 50),
+                'unit' => $this->getRandomUnit(),
+                'length' => rand(10, 200), // 10 to 200 cm
+                'width' => rand(10, 200),  // 10 to 200 cm
+                'height' => rand(10, 200), // 10 to 200 cm
+                'remark' => $this->getRandomRemark(),
+                'total_volume' => rand(1000, 8000000), // 1000 to 8M cm³
+                'type' => rand(0, 1) ? 'quantity' : 'volume',
+                'created_at' => $good->created_at,
+                'updated_at' => $good->created_at,
+            ]);
+        }
+    }
+
+    private function createCostRecords($expedition)
+    {
+        // Generate realistic sales and cost amounts
+        $baseAmount = rand(500000, 5000000); // 500K to 5M IDR
+        $salesAmount = $baseAmount + rand(100000, 1000000); // Sales > Cost
+        
+        if ($expedition->expedition_type === 'vendor') {
+            // Create vendor cost record
+            ExpeditionCostVendor::create([
+                'expedition_id' => $expedition->id,
+                'sales_amount' => $salesAmount,
+                'tax_percentage' => rand(10, 15), // 10-15%
+                'vendor_cost' => $baseAmount * rand(60, 90) / 100, // 60-90% of base
+                'deposit_cost' => rand(0, 500000),
+                'deposit_date' => $expedition->etd,
+                'other_cost' => rand(0, 200000),
+                'description' => 'Vendor transportation cost for ' . $expedition->order_number,
+                'total_cost' => $baseAmount,
+                'created_at' => $expedition->created_at,
+                'updated_at' => $expedition->created_at,
+            ]);
+        } else {
+            // Create fleet cost record
+            ExpeditionCostFleet::create([
+                'expedition_id' => $expedition->id,
+                'sales_amount' => $salesAmount,
+                'tax_percentage' => rand(10, 15), // 10-15%
+                'deposit_cost' => rand(0, 500000),
+                'deposit_date' => $expedition->etd,
+                'transportation_cost' => $baseAmount * rand(40, 70) / 100, // 40-70% of base
+                'fuel_cost' => $baseAmount * rand(15, 30) / 100, // 15-30% of base
+                'tolling_cost' => rand(50000, 200000),
+                'port_cost' => rand(0, 300000),
+                'insurance_cost' => rand(50000, 150000),
+                'driver_cost' => rand(100000, 300000),
+                'other_cost' => rand(0, 200000),
+                'description' => 'Fleet operational cost for ' . $expedition->order_number,
+                'total_cost' => $baseAmount,
+                'created_at' => $expedition->created_at,
+                'updated_at' => $expedition->created_at,
+            ]);
+        }
+    }
+
+    private function getRandomCity()
+    {
+        $cities = [
+            'Jakarta', 'Surabaya', 'Bandung', 'Medan', 'Semarang',
+            'Palembang', 'Makassar', 'Tangerang', 'Depok', 'Bekasi',
+            'Bogor', 'Malang', 'Yogyakarta', 'Denpasar', 'Manado',
+            'Balikpapan', 'Samarinda', 'Pontianak', 'Banjarmasin', 'Padang'
+        ];
+        return $cities[array_rand($cities)];
+    }
+
+    private function getRandomDescription()
+    {
+        $descriptions = [
+            'Delivery to customer warehouse',
+            'Special handling required',
+            'Time-sensitive delivery',
+            'Multiple stops delivery',
+            'Heavy equipment transport',
+            'Fragile items - handle with care',
+            'Express delivery service',
+            'Standard delivery service',
+            'Weekend delivery requested',
+            'Early morning delivery',
+            'After hours delivery',
+            'Temperature controlled transport',
+            'Security escort required',
+            'Custom clearance needed',
+            'Documentation attached',
+        ];
+
+        return $descriptions[array_rand($descriptions)];
+    }
+
+    private function getRandomRoute()
+    {
+        $routes = [
+            'Jakarta - Surabaya via toll road',
+            'Bandung - Semarang via Cipali',
+            'Medan - Palembang via ferry',
+            'Makassar - Balikpapan via sea',
+            'Yogyakarta - Solo via highway',
+            'Denpasar - Surabaya via ferry',
+            'Manado - Balikpapan via air',
+            'Pontianak - Banjarmasin via river',
+            'Padang - Medan via mountain road',
+            'Tangerang - Bekasi via outer ring road'
+        ];
+        return $routes[array_rand($routes)];
+    }
+
+    private function getRandomGoodDescription()
+    {
+        $descriptions = [
+            'Industrial Machinery Parts',
+            'Electronics Components',
+            'Construction Materials',
+            'Automotive Spare Parts',
+            'Textile Products',
+            'Chemical Products',
+            'Food & Beverage Items',
+            'Pharmaceutical Products',
+            'Agricultural Products',
+            'Metal Products',
+            'Plastic Products',
+            'Paper Products',
+            'Glass Products',
+            'Rubber Products',
+            'Wood Products',
+        ];
+
+        return $descriptions[array_rand($descriptions)];
+    }
+
+    private function getRandomRemark()
+    {
+        $remarks = [
+            'Goods in good condition',
+            'Minor damage noted',
+            'All items accounted for',
+            'Special handling applied',
+            'Quality check completed',
+            'Packaging intact',
+            'Temperature maintained',
+            'Security seal verified',
+            'Documentation complete',
+            'Ready for delivery',
+        ];
+
+        return $remarks[array_rand($remarks)];
+    }
+
+    private function getRandomUnit()
+    {
+        $units = ['PCS', 'KG', 'TON', 'M3', 'BOX', 'PALLET', 'ROLL', 'SET', 'PAIR', 'UNIT'];
+        return $units[array_rand($units)];
+    }
+
+    private function getRandomPackaging()
+    {
+        $packaging = [
+            'Wooden crate',
+            'Cardboard box',
+            'Plastic container',
+            'Metal container',
+            'Fabric bag',
+            'Paper bag',
+            'Glass container',
+            'Bubble wrap',
+            'Foam padding',
+            'Vacuum sealed'
+        ];
+        return $packaging[array_rand($packaging)];
+    }
+
+    private function getRandomSpecialInstruction()
+    {
+        $instructions = [
+            'Keep dry',
+            'Handle with care',
+            'Do not stack',
+            'Temperature sensitive',
+            'Fragile items',
+            'Heavy equipment',
+            'Keep upright',
+            'Avoid direct sunlight',
+            'Ventilation required',
+            'Security seal intact'
+        ];
+        return $instructions[array_rand($instructions)];
+    }
+
+    private function getRandomGoodName()
+    {
+        $names = [
+            'Steel Plates',
+            'Electronic Circuits',
+            'Concrete Blocks',
+            'Engine Parts',
+            'Cotton Fabric',
+            'Chemical Solutions',
+            'Grain Products',
+            'Medical Supplies',
+            'Fertilizer',
+            'Aluminum Sheets',
+            'PVC Pipes',
+            'Paper Rolls',
+            'Glass Panels',
+            'Rubber Mats',
+            'Timber Logs'
+        ];
+        return $names[array_rand($names)];
+    }
+
+    private function getRandomGoodType()
+    {
+        $types = ['raw_material', 'finished_goods', 'semi_finished', 'packaging', 'spare_parts'];
+        return $types[array_rand($types)];
     }
 }

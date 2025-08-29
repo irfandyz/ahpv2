@@ -74,11 +74,16 @@ class FleetController extends Controller
     public function show(Fleet $fleet)
     {
         $fleet->load(['fleetType', 'expeditions' => function ($query) {
-            $query->latest()->limit(10);
+            $query->with(['fleetCosts'])
+                  ->latest();
         }]);
+
+        // Calculate analytics data
+        $analytics = $this->calculateFleetAnalytics($fleet);
 
         return Inertia::render('MasterData/Fleets/Show', [
             'fleet' => $fleet,
+            'analytics' => $analytics,
         ]);
     }
 
@@ -127,5 +132,64 @@ class FleetController extends Controller
 
         return redirect()->route('fleets.index')
             ->with('success', 'Fleet vehicle deleted successfully.');
+    }
+
+    /**
+     * Calculate fleet analytics based on expeditions
+     */
+    private function calculateFleetAnalytics(Fleet $fleet): array
+    {
+        $expeditions = $fleet->expeditions;
+        
+        $completedExpeditions = $expeditions->where('status', 'completed');
+        $otherExpeditions = $expeditions->where('status', '!=', 'completed');
+        
+        $completedSales = 0;
+        $completedCosts = 0;
+        $otherSales = 0;
+        $otherCosts = 0;
+        
+        foreach ($expeditions as $expedition) {
+            $salesAmount = 0;
+            $totalCost = 0;
+            
+            if ($expedition->fleetCosts) {
+                $salesAmount = $expedition->fleetCosts->sales_amount ?? 0;
+                $totalCost = $expedition->fleetCosts->total_cost ?? 0;
+            }
+            
+            if ($expedition->status === 'completed') {
+                $completedSales += $salesAmount;
+                $completedCosts += $totalCost;
+            } else {
+                $otherSales += $salesAmount;
+                $otherCosts += $totalCost;
+            }
+        }
+        
+        return [
+            'completed' => [
+                'count' => $completedExpeditions->count(),
+                'sales' => $completedSales,
+                'costs' => $completedCosts,
+                'profit' => $completedSales - $completedCosts,
+                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
+            ],
+            'other' => [
+                'count' => $otherExpeditions->count(),
+                'sales' => $otherSales,
+                'costs' => $otherCosts,
+                'profit' => $otherSales - $otherCosts,
+                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
+            ],
+            'total' => [
+                'count' => $expeditions->count(),
+                'sales' => $completedSales + $otherSales,
+                'costs' => $completedCosts + $otherCosts,
+                'profit' => ($completedSales + $otherSales) - ($completedCosts + $otherCosts),
+                'profit_margin' => ($completedSales + $otherSales) > 0 ? 
+                    ((($completedSales + $otherSales) - ($completedCosts + $otherCosts)) / ($completedSales + $otherSales)) * 100 : 0,
+            ]
+        ];
     }
 }

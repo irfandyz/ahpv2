@@ -62,77 +62,242 @@
         </CardContent>
       </Card>
 
-      <!-- Associated Expeditions -->
-      <Card v-if="fleet.expeditions && fleet.expeditions.length > 0">
+      <!-- Analytics Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Completed Expeditions Analytics -->
+        <Card>
+          <CardHeader>
+            <CardTitle class="flex items-center">
+              <Icon name="trending-up" class="h-5 w-5 mr-2 text-green-600" />
+              Completed Expeditions
+              <Badge variant="secondary" class="ml-2">{{ props.analytics.completed.count }}</Badge>
+            </CardTitle>
+            <CardDescription>
+              Financial performance for completed expeditions
+            </CardDescription>
+          </CardHeader>
+          <CardContent class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Sales</Label>
+                <p class="text-lg font-semibold text-green-600">{{ formatCurrency(props.analytics.completed.sales) }}</p>
+              </div>
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Costs</Label>
+                <p class="text-lg font-semibold text-red-600">{{ formatCurrency(props.analytics.completed.costs) }}</p>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-gray-200">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Profit</Label>
+                  <p class="text-lg font-semibold" :class="props.analytics.completed.profit >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ formatCurrency(props.analytics.completed.profit) }}
+                  </p>
+                </div>
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Margin</Label>
+                  <p class="text-lg font-semibold" :class="props.analytics.completed.profit_margin >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ props.analytics.completed.profit_margin.toFixed(1) }}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <!-- Other Status Expeditions Analytics -->
+        <Card>
+          <CardHeader>
+            <CardTitle class="flex items-center">
+              <Icon name="trending-down" class="h-5 w-5 mr-2 text-orange-600" />
+              Other Status
+              <Badge variant="secondary" class="ml-2">{{ props.analytics.other.count }}</Badge>
+            </CardTitle>
+            <CardDescription>
+              Financial performance for pending/in-progress expeditions
+            </CardDescription>
+          </CardHeader>
+          <CardContent class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Sales</Label>
+                <p class="text-lg font-semibold text-orange-600">{{ formatCurrency(analytics.other.sales) }}</p>
+              </div>
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Costs</Label>
+                <p class="text-lg font-semibold text-red-600">{{ formatCurrency(analytics.other.costs) }}</p>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-gray-200">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Profit</Label>
+                  <p class="text-lg font-semibold" :class="analytics.other.profit >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ formatCurrency(analytics.other.profit) }}
+                  </p>
+                </div>
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Margin</Label>
+                  <p class="text-lg font-semibold" :class="analytics.other.profit_margin >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ analytics.other.profit_margin.toFixed(1) }}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <!-- Total Performance -->
+        <Card>
+          <CardHeader>
+            <CardTitle class="flex items-center">
+              <Icon name="calculator" class="h-5 w-5 mr-2 text-blue-600" />
+              Total Performance
+              <Badge variant="secondary" class="ml-2">{{ analytics.total.count }}</Badge>
+            </CardTitle>
+            <CardDescription>
+              Overall financial performance summary
+            </CardDescription>
+          </CardHeader>
+          <CardContent class="space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Total Sales</Label>
+                <p class="text-lg font-semibold text-blue-600">{{ formatCurrency(analytics.total.sales) }}</p>
+              </div>
+              <div>
+                <Label class="text-sm font-medium text-gray-500">Total Costs</Label>
+                <p class="text-lg font-semibold text-red-600">{{ formatCurrency(analytics.total.costs) }}</p>
+              </div>
+            </div>
+            <div class="pt-4 border-t border-gray-200">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Total Profit</Label>
+                  <p class="text-lg font-semibold" :class="analytics.total.profit >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ formatCurrency(analytics.total.profit) }}
+                  </p>
+                </div>
+                <div>
+                  <Label class="text-sm font-medium text-gray-500">Total Margin</Label>
+                  <p class="text-lg font-semibold" :class="analytics.total.profit_margin >= 0 ? 'text-green-600' : 'text-red-600'">
+                    {{ analytics.total.profit_margin.toFixed(1) }}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <!-- Expedition History Section -->
+      <Card>
         <CardHeader>
-          <CardTitle>Recent Expeditions</CardTitle>
+          <CardTitle class="flex items-center">
+            <Icon name="history" class="h-5 w-5 mr-2 text-orange-600" />
+            Expedition History
+            <Badge variant="secondary" class="ml-2">{{ fleet.expeditions?.length || 0 }}</Badge>
+          </CardTitle>
           <CardDescription>
-            Latest expedition assignments for this vehicle
+            Complete history of expeditions associated with this fleet with financial details
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b">
-                  <th class="text-left font-medium p-2">Order Number</th>
-                  <th class="text-left font-medium p-2">Origin</th>
-                  <th class="text-left font-medium p-2">Destination</th>
-                  <th class="text-left font-medium p-2">Status</th>
-                  <th class="text-left font-medium p-2">Assigned Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="expedition in fleet.expeditions" :key="expedition.id" class="border-b hover:bg-gray-50">
-                  <td class="p-2 font-medium">{{ expedition.order_number }}</td>
-                  <td class="p-2 text-gray-600">{{ expedition.origin }}</td>
-                  <td class="p-2 text-gray-600">{{ expedition.destination }}</td>
-                  <td class="p-2">
-                    <Badge :variant="getStatusVariant(expedition.status)">
-                      {{ expedition.status || 'Unknown' }}
-                    </Badge>
-                  </td>
-                  <td class="p-2 text-gray-500">{{ formatDate(expedition.created_at) }}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div v-if="fleet.expeditions && fleet.expeditions.length > 0" class="space-y-4">
+            <!-- Display expeditions based on current page -->
+            <div v-for="expedition in displayedExpeditions" :key="expedition.id" 
+                 class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
+              <div class="flex items-center space-x-4">
+                <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                  <Icon name="package" class="h-5 w-5 text-blue-600" />
+                </div>
+                <div>
+                  <h4 class="font-medium text-gray-900">{{ getExpeditionTitle(expedition) }}</h4>
+                  <p v-if="expedition.description" class="text-sm text-gray-600">
+                    {{ expedition.description }}
+                  </p>
+                  <div class="flex items-center space-x-4 mt-2">
+                    <div class="flex items-center space-x-2">
+                      <Icon name="calendar" class="h-3 w-3 text-gray-400" />
+                      <span class="text-xs text-gray-500">
+                        {{ formatDate(expedition.created_at) }}
+                      </span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                      <span class="text-xs text-gray-500">
+                        Sales: {{ formatCurrency(getExpeditionSales(expedition)) }}
+                      </span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                      <span class="text-xs text-gray-500">
+                        Cost: {{ formatCurrency(getExpeditionCost(expedition)) }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col items-end space-y-2">
+                <Badge variant="outline">{{ expedition.status || 'Unknown' }}</Badge>
+                <Badge variant="secondary" class="text-xs">{{ expedition.expedition_type || 'N/A' }}</Badge>
+              </div>
+            </div>
+            
+            <!-- Load More Button -->
+            <div v-if="hasMoreExpeditions" class="text-center pt-4">
+              <Button 
+                variant="outline" 
+                @click="loadMoreExpeditions"
+                class="w-full"
+              >
+                <Icon name="chevron-down" class="mr-2 h-4 w-4" />
+                Show {{ Math.min(10, remainingExpeditions) }} More
+              </Button>
+            </div>
+            
+            <!-- Show All Button -->
+            <div v-if="!hasMoreExpeditions && fleet.expeditions && fleet.expeditions.length > 10" class="text-center pt-4">
+              <Button 
+                variant="outline" 
+                @click="showAllExpeditions"
+                class="w-full"
+              >
+                <Icon name="eye" class="mr-2 h-4 w-4" />
+                Show All Expeditions
+              </Button>
+            </div>
+          </div>
+          <div v-else class="text-center py-8">
+            <Icon name="package" class="h-12 w-12 text-gray-400 mx-auto mb-4" />
+            <h3 class="text-lg font-medium text-gray-900 mb-2">No Expeditions Yet</h3>
+            <p class="text-gray-500">This fleet hasn't been associated with any expeditions yet.</p>
           </div>
         </CardContent>
       </Card>
 
-      <!-- No Expeditions Message -->
-      <Card v-else>
-        <CardContent class="text-center py-8">
-          <Icon name="truck" class="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <h3 class="text-lg font-medium text-gray-900 mb-2">No Expeditions Yet</h3>
-          <p class="text-gray-500">This vehicle hasn't been assigned to any expedition operations yet.</p>
-        </CardContent>
-      </Card>
 
-      <!-- Actions -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="flex space-x-3">
-            <Button variant="outline" as-child>
-              <Link :href="route('fleets.edit', fleet.id)">
-                <Icon name="edit" class="mr-2 h-4 w-4" />
-                Edit Vehicle
-              </Link>
-            </Button>
-            <Button 
-              variant="destructive" 
-              @click="deleteVehicle"
-              class="text-red-600 hover:text-red-700"
-            >
-              <Icon name="trash" class="mr-2 h-4 w-4" />
-              Delete Vehicle
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+
+             <!-- Additional Information -->
+       <Card>
+         <CardHeader>
+           <CardTitle class="flex items-center">
+             <Icon name="file-text" class="h-5 w-5 mr-2 text-gray-600" />
+             Additional Information
+           </CardTitle>
+         </CardHeader>
+         <CardContent>
+           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+             <div>
+               <h4 class="font-medium text-gray-900 mb-2">Created</h4>
+               <p class="text-sm text-gray-600">{{ formatDate(fleet.created_at) }}</p>
+             </div>
+             <div>
+               <h4 class="font-medium text-gray-900 mb-2">Last Updated</h4>
+               <p class="text-sm text-gray-600">{{ formatDate(fleet.updated_at) }}</p>
+             </div>
+           </div>
+         </CardContent>
+       </Card>
     </div>
 
     <!-- Delete Confirmation Dialog -->
@@ -163,7 +328,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
@@ -187,8 +352,38 @@ interface Expedition {
   order_number: string
   origin: string
   destination: string
+  expedition_type?: string
+  description?: string
   status?: string
   created_at: string
+  fleet_costs?: {
+    sales_amount: number
+    total_cost: number
+  }
+}
+
+interface FleetAnalytics {
+  completed: {
+    count: number
+    sales: number
+    costs: number
+    profit: number
+    profit_margin: number
+  }
+  other: {
+    count: number
+    sales: number
+    costs: number
+    profit: number
+    profit_margin: number
+  }
+  total: {
+    count: number
+    sales: number
+    costs: number
+    profit: number
+    profit_margin: number
+  }
 }
 
 interface FleetType {
@@ -208,11 +403,17 @@ interface Fleet {
 
 interface Props {
   fleet: Fleet
+  analytics: FleetAnalytics
 }
 
 const props = defineProps<Props>()
 const showDeleteDialog = ref(false)
 const isDeleting = ref(false)
+
+// Pagination state
+const expeditionsPerPage = ref(10)
+const currentPage = ref(1)
+const showAll = ref(false)
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString)
@@ -222,6 +423,55 @@ const formatDate = (dateString: string) => {
   const year = date.getFullYear()
   return `${day}-${month}-${year}`
 }
+
+const formatCurrency = (amount: number | undefined) => {
+  if (amount === undefined || amount === null) {
+    return 'Rp 0'
+  }
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
+const getExpeditionTitle = (expedition: Expedition) => {
+  return `${expedition.order_number} - ${expedition.origin} → ${expedition.destination}`;
+};
+
+const getExpeditionSales = (expedition: Expedition) => {
+  if (expedition.fleet_costs?.sales_amount) {
+    return expedition.fleet_costs.sales_amount;
+  }
+  return 0;
+};
+
+const getExpeditionCost = (expedition: Expedition) => {
+  if (expedition.fleet_costs?.total_cost) {
+    return expedition.fleet_costs.total_cost;
+  }
+  return 0;
+};
+
+// Computed properties for pagination
+const displayedExpeditions = computed(() => {
+  if (!props.fleet.expeditions) return []
+  if (showAll.value) return props.fleet.expeditions
+  return props.fleet.expeditions.slice(0, currentPage.value * expeditionsPerPage.value)
+})
+
+const hasMoreExpeditions = computed(() => {
+  if (!props.fleet.expeditions) return false
+  if (showAll.value) return false
+  return currentPage.value * expeditionsPerPage.value < props.fleet.expeditions.length
+})
+
+const remainingExpeditions = computed(() => {
+  if (!props.fleet.expeditions) return 0
+  if (showAll.value) return 0
+  return props.fleet.expeditions.length - (currentPage.value * expeditionsPerPage.value)
+})
 
 const getStatusVariant = (status: string | undefined) => {
   switch (status?.toLowerCase()) {
@@ -235,6 +485,15 @@ const getStatusVariant = (status: string | undefined) => {
     default:
       return 'outline'
   }
+}
+
+// Pagination methods
+const loadMoreExpeditions = () => {
+  currentPage.value++
+}
+
+const showAllExpeditions = () => {
+  showAll.value = true
 }
 
 const deleteVehicle = () => {

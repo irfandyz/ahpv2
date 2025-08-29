@@ -111,9 +111,14 @@ const sidebarSections: SidebarSection[] = [
                 href: '/reports/order-report',
                 icon: FileText,
             },
+        ],
+    },
+    {
+        title: 'Analytics',
+        items: [
             {
                 title: 'Cost & Sales Analytics',
-                href: '/reports/cost-and-sales-analytics',
+                href: '/analytics',
                 icon: BarChart3,
             }
         ],

@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('expeditions', function (Blueprint $table) {
             $table->id();
             $table->string('order_number')->unique();
-            $table->string('input_date');
+            $table->date('input_date')->default(now());
             $table->date('etd');
             $table->string('origin');
             $table->string('destination');

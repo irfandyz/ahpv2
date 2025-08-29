@@ -11,6 +11,15 @@ Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index
     ->middleware(['auth'])
     ->name('dashboard');
 
+// Analytics Routes
+Route::prefix('analytics')->middleware(['auth'])->group(function () {
+    Route::get('/', [App\Http\Controllers\AnalyticsController::class, 'index'])->name('analytics.index');
+    Route::get('/cost-vs-sales', [App\Http\Controllers\AnalyticsController::class, 'getCostVsSales'])->name('analytics.cost-vs-sales');
+    Route::get('/vendor-fleet-comparison', [App\Http\Controllers\AnalyticsController::class, 'getVendorFleetComparison'])->name('analytics.vendor-fleet-comparison');
+    Route::get('/customer-sales-ranking', [App\Http\Controllers\AnalyticsController::class, 'getCustomerSalesRanking'])->name('analytics.customer-sales-ranking');
+    Route::get('/trend-data', [App\Http\Controllers\AnalyticsController::class, 'getTrendData'])->name('analytics.trend-data');
+});
+
 // Temporary test route for debugging dashboard
 Route::get('/test-dashboard', function () {
     $controller = new App\Http\Controllers\DashboardController();
