@@ -104,6 +104,14 @@ return new class extends Migration
             $table->enum('type', ['quantity', 'volume'])->default('volume');
             $table->timestamps();
         });
+
+        Schema::create('charge_expedition', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
+            $table->string('amount');
+            $table->string('description');
+            $table->timestamps();
+        });
     }
 
     /**
@@ -111,6 +119,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('charge_expedition');
         Schema::dropIfExists('expedition_good_details');
         Schema::dropIfExists('expedition_goods');
         Schema::dropIfExists('expedition_cost_vendors');

@@ -193,6 +193,7 @@
                 <th class="text-left font-semibold text-gray-700 p-4">Tax</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Cost</th>
                 <th class="text-left font-semibold text-gray-700 p-4">Profit</th>
+                <th class="text-left font-semibold text-gray-700 p-4">Charges</th>
                 <th class="text-left font-semibold text-gray-700 p-4">
                   <div class="flex items-center gap-2">
                     <span>Goods</span>
@@ -326,6 +327,15 @@
                     ]">
                       {{ getProfitPercentage(expedition) }}
                     </span>
+                  </div>
+                </td>
+                <td class="p-4">
+                  <div class="text-gray-900 font-medium">
+                    <div v-if="expedition.charges && expedition.charges.length > 0" class="space-y-1">
+                      <div class="text-red-600 font-semibold">{{ formatCurrency(getTotalCharges(expedition)) }}</div>
+                      <div class="text-xs text-gray-500">{{ expedition.charges.length }} charge(s)</div>
+                    </div>
+                    <div v-else class="text-gray-400">-</div>
                   </div>
                 </td>
                 <td class="p-4">
@@ -750,6 +760,15 @@ interface ExpeditionCostVendor {
   calculateTotalCost(): number
 }
 
+interface Charge {
+  id: number
+  expedition_id: number
+  amount: string
+  description: string
+  created_at: string
+  updated_at: string
+}
+
 interface Expedition {
   id: number
   order_number: string
@@ -779,6 +798,7 @@ interface Expedition {
   // Cost relationships
   fleet_costs?: ExpeditionCostFleet
   vendor_costs?: ExpeditionCostVendor
+  charges?: Charge[]
   // Accessor methods from the Expedition model
   sales_amount?: number
   total_cost?: number
@@ -1087,6 +1107,14 @@ const getProfitPercentage = (expedition: Expedition) => {
   } else {
     return `${percentage.toFixed(1)}%`
   }
+}
+
+// Calculate total charges for an expedition
+const getTotalCharges = (expedition: Expedition) => {
+  if (!expedition.charges || expedition.charges.length === 0) return 0
+  return expedition.charges.reduce((total, charge) => {
+    return total + parseFloat(charge.amount)
+  }, 0)
 }
 
 // Get current tax percentage from configuration

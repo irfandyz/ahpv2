@@ -69,11 +69,16 @@ class DriverController extends Controller
     public function show(Driver $driver)
     {
         $driver->load(['expeditions' => function ($query) {
-            $query->latest()->limit(10);
+            $query->with(['fleetCosts', 'vendorCosts'])
+                  ->latest();
         }]);
+
+        // Calculate analytics data
+        $analytics = $this->calculateDriverAnalytics($driver);
 
         return Inertia::render('MasterData/Drivers/Show', [
             'driver' => $driver,
+            'analytics' => $analytics,
         ]);
     }
 
@@ -120,5 +125,70 @@ class DriverController extends Controller
 
         return redirect()->route('drivers.index')
             ->with('success', 'Driver deleted successfully.');
+    }
+
+    /**
+     * Calculate driver analytics based on expeditions
+     */
+    private function calculateDriverAnalytics(Driver $driver): array
+    {
+        $expeditions = $driver->expeditions;
+        
+        $completedExpeditions = $expeditions->where('status', 'completed');
+        $otherExpeditions = $expeditions->where('status', '!=', 'completed');
+        
+        $completedSales = 0;
+        $completedCosts = 0;
+        $otherSales = 0;
+        $otherCosts = 0;
+        
+        foreach ($expeditions as $expedition) {
+            $salesAmount = 0;
+            $totalCost = 0;
+            
+            // Get costs from fleet costs if this is a fleet expedition
+            if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
+                $salesAmount = $expedition->fleetCosts->sales_amount ?? 0;
+                $totalCost = $expedition->fleetCosts->total_cost ?? 0;
+            }
+            // Get costs from vendor costs if this is a vendor expedition
+            elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
+                $salesAmount = $expedition->vendorCosts->sales_amount ?? 0;
+                $totalCost = $expedition->vendorCosts->total_cost ?? 0;
+            }
+            
+            if ($expedition->status === 'completed') {
+                $completedSales += $salesAmount;
+                $completedCosts += $totalCost;
+            } else {
+                $otherSales += $salesAmount;
+                $otherCosts += $totalCost;
+            }
+        }
+        
+        return [
+            'completed' => [
+                'count' => $completedExpeditions->count(),
+                'sales' => $completedSales,
+                'costs' => $completedCosts,
+                'profit' => $completedSales - $completedCosts,
+                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
+            ],
+            'other' => [
+                'count' => $otherExpeditions->count(),
+                'sales' => $otherSales,
+                'costs' => $otherCosts,
+                'profit' => $otherSales - $otherCosts,
+                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
+            ],
+            'total' => [
+                'count' => $expeditions->count(),
+                'sales' => $completedSales + $otherSales,
+                'costs' => $completedCosts + $otherCosts,
+                'profit' => ($completedSales + $otherSales) - ($completedCosts + $otherCosts),
+                'profit_margin' => ($completedSales + $otherSales) > 0 ? 
+                    ((($completedSales + $otherSales) - ($completedCosts + $otherCosts)) / ($completedSales + $otherSales)) * 100 : 0,
+            ]
+        ];
     }
 }

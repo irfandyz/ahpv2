@@ -419,6 +419,56 @@
         </CardContent>
       </Card>
 
+      <!-- Charges Information -->
+      <Card>
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <CardTitle class="flex items-center space-x-2">
+              <Icon name="credit-card" class="h-5 w-5 text-red-600" />
+              <span>Additional Charges</span>
+            </CardTitle>
+            <Button @click="showAddChargeModal = true" size="sm" class="bg-red-600 hover:bg-red-700 text-white">
+              <Icon name="plus" class="h-4 w-4 mr-2" />
+              Add Charge
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div v-if="expedition.charges && expedition.charges.length > 0" class="space-y-4">
+            <div v-for="charge in expedition.charges" :key="charge.id" class="border border-gray-200 rounded-lg p-4">
+              <div class="flex items-center justify-between">
+                <div class="flex-1">
+                  <p class="font-medium text-gray-900">{{ charge.description }}</p>
+                  <p class="text-sm text-gray-500 mt-1">{{ formatDate(charge.created_at) }}</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                  <span class="text-lg font-semibold text-red-600">{{ formatCurrency(charge.amount) }}</span>
+                  <div class="flex space-x-2">
+                    <Button @click="editCharge(charge)" variant="outline" size="sm">
+                      <Icon name="edit" class="h-4 w-4" />
+                    </Button>
+                    <Button @click="deleteCharge(charge.id)" variant="outline" size="sm" class="text-red-600 hover:text-red-700">
+                      <Icon name="trash" class="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="border-t pt-4">
+              <div class="flex justify-between items-center">
+                <span class="font-semibold text-gray-900">Total Additional Charges:</span>
+                <span class="text-lg font-bold text-red-600">{{ formatCurrency(getTotalCharges()) }}</span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="text-center py-8 text-gray-500">
+            <Icon name="credit-card" class="h-12 w-12 mx-auto text-gray-300 mb-4" />
+            <p class="text-lg font-medium">No additional charges</p>
+            <p class="text-sm">Add charges for penalties, fees, or other costs</p>
+          </div>
+        </CardContent>
+      </Card>
+
       <!-- Goods Information -->
       <Card v-if="expedition.expedition_goods">
         <CardHeader>
@@ -599,13 +649,59 @@
           </div>
         </CardContent>
       </Card>
+
+      <!-- Add/Edit Charge Modal -->
+      <div v-if="showAddChargeModal || showEditChargeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+          <h3 class="text-lg font-semibold mb-4">
+            {{ showAddChargeModal ? 'Add New Charge' : 'Edit Charge' }}
+          </h3>
+          
+          <form @submit.prevent="submitCharge">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                <input
+                  v-model="chargeForm.description"
+                  type="text"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter charge description"
+                />
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+                <input
+                  v-model="chargeForm.amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+            
+            <div class="flex justify-end space-x-3 mt-6">
+              <Button @click="closeChargeModal" type="button" variant="outline">
+                Cancel
+              </Button>
+              <Button type="submit" :disabled="isSubmittingCharge" class="bg-red-600 hover:bg-red-700 text-white">
+                {{ isSubmittingCharge ? 'Saving...' : (showAddChargeModal ? 'Add Charge' : 'Update Charge') }}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3'
-import { computed } from 'vue'
+import { Link, router } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
 import Button from '@/components/ui/button/Button.vue'
@@ -688,6 +784,15 @@ interface ExpeditionCostVendor {
   tax_percentage?: number
 }
 
+interface Charge {
+  id: number
+  expedition_id: number
+  amount: string
+  description: string
+  created_at: string
+  updated_at: string
+}
+
 interface Expedition {
   id: number
   order_number: string
@@ -717,6 +822,7 @@ interface Expedition {
   // Cost relationships
   fleet_costs?: ExpeditionCostFleet
   vendor_costs?: ExpeditionCostVendor
+  charges?: Charge[]
   // Accessor methods from the Expedition model
   sales_amount?: number
   total_cost?: number
@@ -768,6 +874,19 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+// Charge management
+
+const showAddChargeModal = ref(false)
+const showEditChargeModal = ref(false)
+const isSubmittingCharge = ref(false)
+const editingCharge = ref<Charge | null>(null)
+
+const chargeForm = ref({
+  description: '',
+  amount: ''
+})
+
 const displayVolume = (good: any) => {
   const ratio = props.expedition.route?.ratio_cost || 1
   const l = parseFloat(good.length) || 0
@@ -920,6 +1039,62 @@ const getTaxAmount = (expedition: Expedition) => {
     ? expedition.fleet_costs?.tax_percentage || 11
     : expedition.vendor_costs?.tax_percentage || 11
   return (salesAmount * taxPercentage) / 100
+}
+
+// Charge management functions
+const getTotalCharges = () => {
+  if (!props.expedition.charges || props.expedition.charges.length === 0) return 0
+  return props.expedition.charges.reduce((total, charge) => {
+    return total + parseFloat(charge.amount)
+  }, 0)
+}
+
+const editCharge = (charge: Charge) => {
+  editingCharge.value = charge
+  chargeForm.value = {
+    description: charge.description,
+    amount: charge.amount
+  }
+  showEditChargeModal.value = true
+}
+
+const deleteCharge = (chargeId: number) => {
+  if (confirm('Are you sure you want to delete this charge?')) {
+    router.delete(route('expeditions.charges.delete', { expedition: props.expedition.id, charge: chargeId }))
+  }
+}
+
+const submitCharge = () => {
+  isSubmittingCharge.value = true
+  
+  if (showAddChargeModal.value) {
+    router.post(route('expeditions.charges.add', props.expedition.id), chargeForm.value, {
+      onFinish: () => {
+        isSubmittingCharge.value = false
+        closeChargeModal()
+      }
+    })
+  } else if (showEditChargeModal.value && editingCharge.value) {
+    router.put(route('expeditions.charges.update', { 
+      expedition: props.expedition.id, 
+      charge: editingCharge.value.id 
+    }), chargeForm.value, {
+      onFinish: () => {
+        isSubmittingCharge.value = false
+        closeChargeModal()
+      }
+    })
+  }
+}
+
+const closeChargeModal = () => {
+  showAddChargeModal.value = false
+  showEditChargeModal.value = false
+  editingCharge.value = null
+  chargeForm.value = {
+    description: '',
+    amount: ''
+  }
 }
 </script>
 

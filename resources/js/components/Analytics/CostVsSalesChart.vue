@@ -105,22 +105,53 @@ let chart: Chart | null = null
 const chartData = computed(() => {
   if (!props.data) return []
   
+  console.log('CostVsSalesChart - Raw data:', props.data)
+  console.log('CostVsSalesChart - Period:', props.period)
+  
   const sortedData = Object.entries(props.data).sort(([a], [b]) => a.localeCompare(b))
   
-  return sortedData.map(([period, data]) => ({
-    period: formatPeriod(period),
-    sales: data.sales,
-    cost: data.cost
-  }))
+  return sortedData.map(([period, data]) => {
+    const formattedPeriod = formatPeriod(period)
+    console.log('CostVsSalesChart - Formatting period:', period, '->', formattedPeriod)
+    
+    return {
+      period: formattedPeriod,
+      sales: data.sales,
+      cost: data.cost
+    }
+  })
 })
 
 const formatPeriod = (period: string) => {
-  if (props.period === 'month') {
-    const [year, month] = period.split('-')
-    const date = new Date(parseInt(year), parseInt(month) - 1)
-    return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+  if (!period) return 'Unknown'
+  
+  try {
+    if (props.period === 'month' || props.period === 'select_month') {
+      // Handle format like "2025-01" or "2025-1"
+      const parts = period.split('-')
+      if (parts.length === 2) {
+        const year = parseInt(parts[0])
+        const month = parseInt(parts[1])
+        
+        if (!isNaN(year) && !isNaN(month) && month >= 1 && month <= 12) {
+          const date = new Date(year, month - 1)
+          return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+        }
+      }
+    }
+    
+    // Fallback: try to parse as regular date
+    const date = new Date(period)
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+    }
+    
+    // If all else fails, return the original period
+    return period
+  } catch (error) {
+    console.warn('Error formatting period:', period, error)
+    return period
   }
-  return period
 }
 
 const createChart = () => {

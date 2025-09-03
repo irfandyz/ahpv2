@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Expedition extends Model
@@ -142,5 +143,13 @@ class Expedition extends Model
     public function expeditionGoods(): HasOne
     {
         return $this->hasOne(ExpeditionGood::class);
+    }
+
+    /**
+     * Get the charges for this expedition.
+     */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(ChargeExpedition::class);
     }
 }

@@ -98,7 +98,6 @@
             <table class="w-full text-sm">
               <thead>
                 <tr class="border-b">
-                  <th class="text-left font-medium p-4">Code</th>
                   <th class="text-left font-medium p-4">Moda</th>
                   <th class="text-left font-medium p-4">Name</th>
                   <th class="text-left font-medium p-4">Description</th>
@@ -109,9 +108,6 @@
               </thead>
               <tbody>
                 <tr v-for="routeItem in filteredRoutes" :key="routeItem.id" class="border-b hover:bg-gray-50 transition-colors">
-                  <td class="p-4">
-                    <span class="font-mono text-sm bg-gray-100 px-2 py-1 rounded">{{ routeItem.code }}</span>
-                  </td>
                   <td class="p-4">
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                       {{ routeItem.moda }}

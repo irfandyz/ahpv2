@@ -111,21 +111,52 @@ let chart: Chart | null = null
 const chartData = computed(() => {
   if (!props.data) return []
   
-  return props.data.map(item => ({
-    period: formatPeriod(item.period),
-    sales: item.sales,
-    cost: item.cost,
-    profit: item.profit
-  }))
+  console.log('TrendChart - Raw data:', props.data)
+  console.log('TrendChart - Period:', props.period)
+  
+  return props.data.map(item => {
+    const formattedPeriod = formatPeriod(item.period)
+    console.log('TrendChart - Formatting period:', item.period, '->', formattedPeriod)
+    
+    return {
+      period: formattedPeriod,
+      sales: item.sales,
+      cost: item.cost,
+      profit: item.profit
+    }
+  })
 })
 
 const formatPeriod = (period: string) => {
-  if (props.period === 'month') {
-    const [year, month] = period.split('-')
-    const date = new Date(parseInt(year), parseInt(month) - 1)
-    return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+  if (!period) return 'Unknown'
+  
+  try {
+    if (props.period === 'month' || props.period === 'select_month') {
+      // Handle format like "2025-01" or "2025-1"
+      const parts = period.split('-')
+      if (parts.length === 2) {
+        const year = parseInt(parts[0])
+        const month = parseInt(parts[1])
+        
+        if (!isNaN(year) && !isNaN(month) && month >= 1 && month <= 12) {
+          const date = new Date(year, month - 1)
+          return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+        }
+      }
+    }
+    
+    // Fallback: try to parse as regular date
+    const date = new Date(period)
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+    }
+    
+    // If all else fails, return the original period
+    return period
+  } catch (error) {
+    console.warn('Error formatting period:', period, error)
+    return period
   }
-  return period
 }
 
 const createChart = () => {
@@ -142,16 +173,7 @@ const createChart = () => {
   chart = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: chartData.value.map(item => {
-        // Use period_label if available, otherwise format period
-        if (item.period_label) {
-          return item.period_label
-        }
-        // Fallback: format period to readable month name
-        const [year, month] = item.period.split('-')
-        const date = new Date(parseInt(year), parseInt(month) - 1)
-        return date.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
-      }),
+      labels: chartData.value.map(item => item.period),
       datasets: [
         {
           label: 'Sales',
@@ -271,7 +293,7 @@ const createChart = () => {
             font: {
               family: 'Inter, sans-serif',
               size: 14,
-              weight: '600'
+              weight: 600
             },
             color: '#374151',
             padding: { top: 10 }
@@ -301,17 +323,17 @@ const createChart = () => {
               }).format(value as number)
             }
           },
-          title: {
-            display: true,
-            text: 'Amount (IDR)',
-            font: {
-              family: 'Inter, sans-serif',
-              size: 14,
-              weight: '600'
-            },
-            color: '#374151',
-            padding: { bottom: 10 }
-          }
+                      title: {
+              display: true,
+              text: 'Amount (IDR)',
+              font: {
+                family: 'Inter, sans-serif',
+                size: 14,
+                weight: 600
+              },
+              color: '#374151',
+              padding: { bottom: 10 }
+            }
         }
       },
       plugins: {
@@ -324,7 +346,7 @@ const createChart = () => {
             font: {
               family: 'Inter, sans-serif',
               size: 13,
-              weight: '500'
+              weight: 500
             },
             color: '#374151'
           }
@@ -340,7 +362,7 @@ const createChart = () => {
           titleFont: {
             family: 'Inter, sans-serif',
             size: 14,
-            weight: '600'
+            weight: 600
           },
           bodyFont: {
             family: 'Inter, sans-serif',

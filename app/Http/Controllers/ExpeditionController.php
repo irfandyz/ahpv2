@@ -27,7 +27,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,moda',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -35,7 +35,8 @@ class ExpeditionController extends Controller
             'vendorCosts',
             'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
             'consignee:id,company,address,phone,email',
-            'expeditionGoods.goodDetails'
+            'expeditionGoods.goodDetails',
+            'charges'
         ])
         ->orderBy('created_at', 'desc')->get();
         
@@ -53,7 +54,7 @@ class ExpeditionController extends Controller
         $expeditions = Expedition::with([
             'user:id,name',
             'industrySector:id,name,description',
-            'route:id,name,description,moda',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company',
             'fleet.fleetType:id,name',
             'driver:id,name',
@@ -213,6 +214,54 @@ class ExpeditionController extends Controller
         return back()->with('success', 'Expedition status updated successfully!');
     }
 
+    /**
+     * Add a charge to the expedition.
+     */
+    public function addCharge(Request $request, Expedition $expedition)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'description' => 'required|string|max:255',
+        ]);
+
+        $charge = $expedition->charges()->create([
+            'amount' => $validated['amount'],
+            'description' => $validated['description'],
+        ]);
+
+        return back()->with('success', 'Charge added successfully!');
+    }
+
+    /**
+     * Update a charge.
+     */
+    public function updateCharge(Request $request, Expedition $expedition, $chargeId)
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'description' => 'required|string|max:255',
+        ]);
+
+        $charge = $expedition->charges()->findOrFail($chargeId);
+        $charge->update([
+            'amount' => $validated['amount'],
+            'description' => $validated['description'],
+        ]);
+
+        return back()->with('success', 'Charge updated successfully!');
+    }
+
+    /**
+     * Delete a charge.
+     */
+    public function deleteCharge(Expedition $expedition, $chargeId)
+    {
+        $charge = $expedition->charges()->findOrFail($chargeId);
+        $charge->delete();
+
+        return back()->with('success', 'Charge deleted successfully!');
+    }
+
 
 
     /**
@@ -223,7 +272,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name,signature',
             'industrySector:id,name,description',
-            'route:id,name,description,ratio_cost,type',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'driver:id,name,phone,email,address',
             'fleet.fleetType:id,name,description',
@@ -231,7 +280,8 @@ class ExpeditionController extends Controller
             'vendorCosts',
             'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
             'consignee:id,company,address,phone,email',
-            'expeditionGoods.goodDetails'
+            'expeditionGoods.goodDetails',
+            'charges'
         ]);
 
         return Inertia::render('Expeditions/Show', [
@@ -433,7 +483,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name,signature',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'fleet.fleetType:id,name',
             'driver:id,name,phone,email',
@@ -454,7 +504,7 @@ class ExpeditionController extends Controller
         $expedition->load([
             'user:id,name,signature',
             'industrySector:id,name,description',
-            'route:id,name,description',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company,address,city,pic,title_pic,phone,moda,fleet,area_service_coverage',
             'fleet.fleetType:id,name',
             'driver:id,name,phone,email',
@@ -474,7 +524,7 @@ class ExpeditionController extends Controller
     {
         $expedition->load([
             'user:id,name,signature',
-            'route:id,name,description',
+            'route:id,name,description,ratio_cost,moda',
             'vendor:id,company,address,pic',
             'fleet:id,plate_number,description,fleet_type_id',
             'fleet.fleetType:id,name',
@@ -499,7 +549,7 @@ class ExpeditionController extends Controller
             'user:id,name',
             'customer:id,name',
             'consignee:id,company',
-            'route:id,name,ratio_cost',
+            'route:id,name,description,ratio_cost,moda',
             'fleetCosts',
             'vendorCosts'
         ]);
@@ -518,7 +568,7 @@ class ExpeditionController extends Controller
             'user:id,name',
             'customer:id,name',
             'consignee:id,company',
-            'route:id,name,ratio_cost',
+            'route:id,name,description,ratio_cost,moda',
             'expeditionGoods.goodDetails',
             'fleetCosts',
             'vendorCosts'
@@ -539,7 +589,7 @@ class ExpeditionController extends Controller
             'user:id,name',
             'customer:id,name',
             'consignee:id,company',
-            'route:id,name,ratio_cost',
+            'route:id,name,description,ratio_cost,moda',
             'fleetCosts',
             'vendorCosts'
         ]);

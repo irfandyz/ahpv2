@@ -182,6 +182,14 @@ Route::middleware(['auth'])->group(function () {
 Route::patch('expeditions/{expedition}/status', [App\Http\Controllers\ExpeditionController::class, 'updateStatus'])
     ->name('expeditions.update-status');
 
+// Expedition charges
+Route::post('expeditions/{expedition}/charges', [App\Http\Controllers\ExpeditionController::class, 'addCharge'])
+    ->name('expeditions.charges.add');
+Route::put('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\ExpeditionController::class, 'updateCharge'])
+    ->name('expeditions.charges.update');
+Route::delete('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\ExpeditionController::class, 'deleteCharge'])
+    ->name('expeditions.charges.delete');
+
 // Terminology routes
 Route::resource('terminology', App\Http\Controllers\TerminologyController::class);
 Route::get('terminology/search', [App\Http\Controllers\TerminologyController::class, 'search'])->name('terminology.search');
