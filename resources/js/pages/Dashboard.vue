@@ -37,17 +37,20 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface DashboardProps {
     kpis: {
         totalExpeditions: number;
+        totalCancelledCharge: number;
         totalRevenue: number;
         totalCost: number;
         profitMargin: number;
+        completedExpeditions: number;
         onTimeDelivery: number;
         fleetUtilization: number;
     };
     expeditionStatus: {
-        inProgress: number;
+        pending: number;
+        in_progress: number;
         completed: number;
-        delayed: number;
         cancelled: number;
+        on_hold: number;
     };
     monthlyRevenue: Array<{
         month: string;
@@ -117,11 +120,19 @@ const dashboardData = ref({
 
 // Computed properties for better data handling
 const totalExpeditions = computed(() => dashboardData.value.kpis.totalExpeditions);
+const totalCancelledCharge = computed(() => dashboardData.value.kpis.totalCancelledCharge);
 const totalRevenue = computed(() => dashboardData.value.kpis.totalRevenue);
 const totalCost = computed(() => dashboardData.value.kpis.totalCost);
 const profitMargin = computed(() => dashboardData.value.kpis.profitMargin);
+const completedExpeditions = computed(() => dashboardData.value.kpis.completedExpeditions);
 const onTimeDelivery = computed(() => dashboardData.value.kpis.onTimeDelivery);
 const fleetUtilization = computed(() => dashboardData.value.kpis.fleetUtilization);
+
+// Total status count for percentage calculation
+const totalStatusCount = computed(() => {
+    const status = dashboardData.value.expeditionStatus;
+    return status.pending + status.in_progress + status.completed + status.cancelled + status.on_hold;
+});
 
 // Chart data
 const chartData = computed(() => {
@@ -153,12 +164,24 @@ const formatPercentage = (num: number) => {
 
 const getStatusColor = (status: string) => {
     const colors = {
-        inProgress: 'bg-blue-100 text-blue-800 border-blue-200',
+        pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+        in_progress: 'bg-blue-100 text-blue-800 border-blue-200',
         completed: 'bg-green-100 text-green-800 border-green-200',
-        delayed: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        cancelled: 'bg-red-100 text-red-800 border-red-200'
+        cancelled: 'bg-red-100 text-red-800 border-red-200',
+        on_hold: 'bg-orange-100 text-orange-800 border-orange-200'
     };
-    return colors[status as keyof typeof colors] || colors.inProgress;
+    return colors[status as keyof typeof colors] || colors.pending;
+};
+
+const getStatusDisplayName = (status: string) => {
+    const displayNames = {
+        pending: 'Pending',
+        in_progress: 'In Progress',
+        completed: 'Completed',
+        cancelled: 'Cancelled',
+        on_hold: 'On Hold'
+    };
+    return displayNames[status as keyof typeof displayNames] || status;
 };
 
 const getAlertIcon = (type: string) => {
@@ -223,9 +246,9 @@ const getTrendColor = (current: number, previous: number) => {
                 </div>
             </div>
 
-            <!-- KPI Cards Grid - 2 Rows with 3 Cards Each -->
+            <!-- KPI Cards Grid - 6 Cards in 2 Rows -->
             <div class="space-y-6">
-                <!-- Row 1: Financial Metrics -->
+                <!-- Row 1: Core Metrics -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <!-- Total Expeditions -->
                     <div class="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/30 rounded-2xl border border-blue-200 dark:border-blue-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
@@ -233,7 +256,7 @@ const getTrendColor = (current: number, previous: number) => {
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide mb-2">Total Expeditions</p>
                                 <p class="text-3xl lg:text-4xl font-bold text-blue-900 dark:text-blue-100">{{ formatNumber(totalExpeditions) }}</p>
-                                <p class="text-sm text-blue-600 dark:text-blue-400 mt-2">Active shipments</p>
+                                <p class="text-sm text-blue-600 dark:text-blue-400 mt-2">All shipments</p>
                             </div>
                             <div class="flex-shrink-0 p-4 bg-blue-500 rounded-2xl shadow-lg">
                                 <Package class="w-8 h-8 text-white" />
@@ -247,56 +270,56 @@ const getTrendColor = (current: number, previous: number) => {
                         </div>
                     </div>
 
-                    <!-- Total Revenue -->
-                    <div class="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/30 rounded-2xl border border-green-200 dark:border-green-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-green-700 dark:text-green-300 uppercase tracking-wide mb-2">Total Revenue</p>
-                                <p class="text-3xl lg:text-4xl font-bold text-green-900 dark:text-green-100">{{ formatCurrency(totalRevenue) }}</p>
-                                <p class="text-sm text-green-600 dark:text-green-400 mt-2">This month</p>
-                            </div>
-                            <div class="flex-shrink-0 p-4 bg-green-500 rounded-2xl shadow-lg">
-                                <DollarSign class="w-8 h-8 text-white" />
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-green-600 dark:text-green-400">Growing</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Total Cost -->
+                    <!-- Total Cancelled Charge -->
                     <div class="bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/30 rounded-2xl border border-red-200 dark:border-red-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                         <div class="flex items-start justify-between mb-4">
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-red-700 dark:text-red-300 uppercase tracking-wide mb-2">Total Cost</p>
-                                <p class="text-3xl lg:text-4xl font-bold text-red-900 dark:text-red-100">{{ formatCurrency(totalCost) }}</p>
-                                <p class="text-sm text-red-600 dark:text-red-400 mt-2">Operational expenses</p>
+                                <p class="text-sm font-semibold text-red-700 dark:text-red-300 uppercase tracking-wide mb-2">Total Cancelled Charge</p>
+                                <p class="text-3xl lg:text-4xl font-bold text-red-900 dark:text-red-100">{{ formatCurrency(totalCancelledCharge) }}</p>
+                                <p class="text-sm text-red-600 dark:text-red-400 mt-2">Cancelled expedition charges</p>
                             </div>
                             <div class="flex-shrink-0 p-4 bg-red-500 rounded-2xl shadow-lg">
-                                <TrendingDown class="w-8 h-8 text-white" />
+                                <XCircle class="w-8 h-8 text-white" />
                             </div>
                         </div>
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-red-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-red-600 dark:text-red-400">Controlled</span>
+                                <span class="text-xs text-red-600 dark:text-red-400">Cancelled</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Total Cost -->
+                    <div class="bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/30 rounded-2xl border border-orange-200 dark:border-orange-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-orange-700 dark:text-orange-300 uppercase tracking-wide mb-2">Total Cost</p>
+                                <p class="text-3xl lg:text-4xl font-bold text-orange-900 dark:text-orange-100">{{ formatCurrency(totalCost) }}</p>
+                                <p class="text-sm text-orange-600 dark:text-orange-400 mt-2">Operational expenses</p>
+                            </div>
+                            <div class="flex-shrink-0 p-4 bg-orange-500 rounded-2xl shadow-lg">
+                                <TrendingDown class="w-8 h-8 text-white" />
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-2 h-2 bg-orange-400 rounded-full animate-pulse"></div>
+                                <span class="text-xs text-orange-600 dark:text-orange-400">Controlled</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Row 2: Performance Metrics -->
+                <!-- Row 2: Revenue & Performance Metrics -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Profit Margin -->
+                    <!-- Total Revenue -->
                     <div class="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/30 rounded-2xl border border-emerald-200 dark:border-emerald-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                         <div class="flex items-start justify-between mb-4">
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide mb-2">Profit Margin</p>
-                                <p class="text-3xl lg:text-4xl font-bold text-emerald-900 dark:text-emerald-100">{{ formatPercentage(profitMargin) }}</p>
-                                <p class="text-sm text-emerald-600 dark:text-emerald-400 mt-2">Net profit ratio</p>
+                                <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide mb-2">Total Revenue</p>
+                                <p class="text-3xl lg:text-4xl font-bold text-emerald-900 dark:text-emerald-100">{{ formatCurrency(totalRevenue) }}</p>
+                                <p class="text-sm text-emerald-600 dark:text-emerald-400 mt-2">This month</p>
                             </div>
                             <div class="flex-shrink-0 p-4 bg-emerald-500 rounded-2xl shadow-lg">
                                 <TrendingUp class="w-8 h-8 text-white" />
@@ -305,18 +328,38 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-emerald-600 dark:text-emerald-400">Healthy</span>
+                                <span class="text-xs text-emerald-600 dark:text-emerald-400">Revenue</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- On-Time Delivery -->
+                    <!-- Profit Margin -->
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/30 rounded-2xl border border-purple-200 dark:border-purple-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-semibold text-purple-700 dark:text-purple-300 uppercase tracking-wide mb-2">Profit Margin</p>
+                                <p class="text-3xl lg:text-4xl font-bold text-purple-900 dark:text-purple-100">{{ formatPercentage(profitMargin) }}</p>
+                                <p class="text-sm text-purple-600 dark:text-purple-400 mt-2">Net profit ratio</p>
+                            </div>
+                            <div class="flex-shrink-0 p-4 bg-purple-500 rounded-2xl shadow-lg">
+                                <BarChart3 class="w-8 h-8 text-white" />
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
+                                <span class="text-xs text-purple-600 dark:text-purple-400">Healthy</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Completed Expeditions -->
                     <div class="bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/30 rounded-2xl border border-indigo-200 dark:border-indigo-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
                         <div class="flex items-start justify-between mb-4">
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide mb-2">On-Time Delivery</p>
-                                <p class="text-3xl lg:text-4xl font-bold text-indigo-900 dark:text-indigo-100">{{ formatPercentage(onTimeDelivery) }}</p>
-                                <p class="text-sm text-indigo-600 dark:text-indigo-400 mt-2">Performance rate</p>
+                                <p class="text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide mb-2">Completed Expeditions</p>
+                                <p class="text-3xl lg:text-4xl font-bold text-indigo-900 dark:text-indigo-100">{{ formatNumber(completedExpeditions) }}</p>
+                                <p class="text-sm text-indigo-600 dark:text-indigo-400 mt-2">Successfully delivered</p>
                             </div>
                             <div class="flex-shrink-0 p-4 bg-indigo-500 rounded-2xl shadow-lg">
                                 <CheckCircle class="w-8 h-8 text-white" />
@@ -325,27 +368,7 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-indigo-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-indigo-600 dark:text-indigo-400">Excellent</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Fleet Utilization -->
-                    <div class="bg-gradient-to-br from-violet-50 to-violet-100 dark:from-violet-900/20 dark:to-violet-800/30 rounded-2xl border border-violet-200 dark:border-violet-700 p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105">
-                        <div class="flex items-start justify-between mb-4">
-                            <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-violet-700 dark:text-violet-300 uppercase tracking-wide mb-2">Fleet Utilization</p>
-                                <p class="text-3xl lg:text-4xl font-bold text-violet-900 dark:text-violet-100">{{ formatPercentage(fleetUtilization) }}</p>
-                                <p class="text-sm text-violet-600 dark:text-violet-400 mt-2">Efficiency rate</p>
-                            </div>
-                            <div class="flex-shrink-0 p-4 bg-violet-500 rounded-2xl shadow-lg">
-                                <Truck class="w-8 h-8 text-white" />
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <div class="w-2 h-2 bg-violet-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-violet-600 dark:text-violet-400">Optimized</span>
+                                <span class="text-xs text-indigo-600 dark:text-indigo-400">Completed</span>
                             </div>
                         </div>
                     </div>
@@ -389,11 +412,11 @@ const getTrendColor = (current: number, previous: number) => {
                         <div v-for="(value, key) in dashboardData.expeditionStatus" :key="key" class="flex items-center justify-between gap-3">
                             <div class="flex items-center gap-2 lg:gap-3 min-w-0">
                                 <div class="w-2 h-2 lg:w-3 lg:h-3 rounded-full flex-shrink-0" :class="getStatusColor(key).replace('bg-', 'bg-').replace('text-', 'text-').replace('border-', 'border-')"></div>
-                                <span class="text-xs lg:text-sm font-medium text-gray-600 dark:text-gray-400 capitalize truncate">{{ key.replace(/([A-Z])/g, ' $1').trim() }}</span>
+                                <span class="text-xs lg:text-sm font-medium text-gray-600 dark:text-gray-400 capitalize truncate">{{ getStatusDisplayName(key) }}</span>
                             </div>
                             <div class="flex items-center gap-1 lg:gap-2 flex-shrink-0">
                                 <span class="text-sm lg:text-lg font-semibold text-gray-900 dark:text-white">{{ value }}</span>
-                                <span class="text-xs lg:text-sm text-gray-500 whitespace-nowrap">({{ totalExpeditions > 0 ? ((value / totalExpeditions) * 100).toFixed(1) : 0 }}%)</span>
+                                <span class="text-xs lg:text-sm text-gray-500 whitespace-nowrap">({{ totalStatusCount > 0 ? ((value / totalStatusCount) * 100).toFixed(1) : 0 }}%)</span>
                             </div>
                         </div>
                     </div>

@@ -3,7 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Expedition;
-use App\Models\ChargeExpedition;
+use App\Models\ExpeditionCharge;
 
 class ExpeditionObserver
 {
@@ -67,7 +67,7 @@ class ExpeditionObserver
     public function createCancellationCharge(Expedition $expedition): void
     {
         // Check if there's already a cancellation charge to avoid duplicates
-        $existingCharge = ChargeExpedition::where('expedition_id', $expedition->id)
+        $existingCharge = ExpeditionCharge::where('expedition_id', $expedition->id)
             ->where(function ($query) {
                 $query->where('description', 'like', '%cancellation%')
                       ->orWhere('description', 'like', '%cancel%');
@@ -75,7 +75,7 @@ class ExpeditionObserver
             ->first();
 
         if (!$existingCharge) {
-            ChargeExpedition::create([
+            ExpeditionCharge::create([
                 'expedition_id' => $expedition->id,
                 'amount' => '0.00', // Default amount, can be modified by admin
                 'description' => 'Cancellation charge - Expedition cancelled'
@@ -88,7 +88,7 @@ class ExpeditionObserver
      */
     public function removeCancellationCharges(Expedition $expedition): void
     {
-        ChargeExpedition::where('expedition_id', $expedition->id)
+        ExpeditionCharge::where('expedition_id', $expedition->id)
             ->where(function ($query) {
                 $query->where('description', 'like', '%cancellation%')
                       ->orWhere('description', 'like', '%cancel%');

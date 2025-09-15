@@ -5,14 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class ChargeExpedition extends Model
+class ExpeditionOtherCost extends Model
 {
     /**
      * The table associated with the model.
      *
      * @var string
      */
-    protected $table = 'charge_expedition';
+    protected $table = 'expedition_other_costs';
 
     /**
      * The attributes that are mass assignable.
@@ -21,6 +21,7 @@ class ChargeExpedition extends Model
      */
     protected $fillable = [
         'expedition_id',
+        'name',
         'amount',
         'description',
     ];
@@ -31,11 +32,11 @@ class ChargeExpedition extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount' => 'integer',
     ];
 
     /**
-     * Get the expedition that owns the charge.
+     * Get the expedition that owns the other cost.
      */
     public function expedition(): BelongsTo
     {

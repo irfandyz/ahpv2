@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('Welcome');
+    return redirect()->route('login');
 })->name('home');
 
 Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
@@ -189,6 +189,14 @@ Route::put('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\Ex
     ->name('expeditions.charges.update');
 Route::delete('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\ExpeditionController::class, 'deleteCharge'])
     ->name('expeditions.charges.delete');
+
+// Expedition documents
+Route::post('expeditions/{expedition}/documents', [App\Http\Controllers\ExpeditionController::class, 'storeDocument'])
+    ->name('expeditions.documents.store');
+Route::get('expeditions/{expedition}/documents/{document}/download', [App\Http\Controllers\ExpeditionController::class, 'downloadDocument'])
+    ->name('expeditions.documents.download');
+Route::delete('expeditions/{expedition}/documents/{document}', [App\Http\Controllers\ExpeditionController::class, 'deleteDocument'])
+    ->name('expeditions.documents.delete');
 
 // Terminology routes
 Route::resource('terminology', App\Http\Controllers\TerminologyController::class);

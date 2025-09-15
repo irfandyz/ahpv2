@@ -344,6 +344,33 @@
                 <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.vendor_costs.deposit_date) }}</p>
               </div>
             </div>
+            
+            <!-- Custom Other Costs Section -->
+            <div v-if="expedition.other_costs && expedition.other_costs.length > 0" class="mt-6">
+              <div class="bg-gray-50 rounded-lg p-4">
+                <h4 class="text-sm font-medium text-gray-600 mb-3 flex items-center">
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                  Additional Costs
+                </h4>
+                <div class="space-y-1">
+                  <div v-for="cost in expedition.other_costs" :key="cost.id" class="flex justify-between items-center py-1.5">
+                    <div class="flex-1">
+                      <span class="text-sm text-gray-800">{{ cost.name }}</span>
+                      <span v-if="cost.description" class="text-xs text-gray-500 ml-2">• {{ cost.description }}</span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">{{ formatCurrency(cost.amount) }}</span>
+                  </div>
+                  <div class="border-t border-gray-200 pt-2 mt-2">
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm font-semibold text-gray-700">Total</span>
+                      <span class="text-sm font-semibold text-gray-900">{{ formatCurrency(getTotalCustomOtherCosts(expedition)) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           
           <div v-else-if="expedition.expedition_type === 'fleet' && expedition.fleet_costs" class="space-y-4">
@@ -410,6 +437,33 @@
                 <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.fleet_costs.deposit_date) }}</p>
               </div>
             </div>
+            
+            <!-- Custom Other Costs Section -->
+            <div v-if="expedition.other_costs && expedition.other_costs.length > 0" class="mt-6">
+              <div class="bg-gray-50 rounded-lg p-4">
+                <h4 class="text-sm font-medium text-gray-600 mb-3 flex items-center">
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                  </svg>
+                  Additional Costs
+                </h4>
+                <div class="space-y-1">
+                  <div v-for="cost in expedition.other_costs" :key="cost.id" class="flex justify-between items-center py-1.5">
+                    <div class="flex-1">
+                      <span class="text-sm text-gray-800">{{ cost.name }}</span>
+                      <span v-if="cost.description" class="text-xs text-gray-500 ml-2">• {{ cost.description }}</span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">{{ formatCurrency(cost.amount) }}</span>
+                  </div>
+                  <div class="border-t border-gray-200 pt-2 mt-2">
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm font-semibold text-gray-700">Total</span>
+                      <span class="text-sm font-semibold text-gray-900">{{ formatCurrency(getTotalCustomOtherCosts(expedition)) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           
           <div v-else class="text-center py-8 text-gray-500">
@@ -419,15 +473,20 @@
         </CardContent>
       </Card>
 
-      <!-- Charges Information -->
-      <Card>
+      <!-- Charges Information - Only show when expedition status is cancelled -->
+      <Card v-if="expedition.status === 'cancelled'">
         <CardHeader>
           <div class="flex items-center justify-between">
             <CardTitle class="flex items-center space-x-2">
               <Icon name="credit-card" class="h-5 w-5 text-red-600" />
               <span>Additional Charges</span>
             </CardTitle>
-            <Button @click="showAddChargeModal = true" size="sm" class="bg-red-600 hover:bg-red-700 text-white">
+            <Button 
+              v-if="!hasExistingCharge" 
+              @click="showAddChargeModal = true" 
+              size="sm" 
+              class="bg-red-600 hover:bg-red-700 text-white"
+            >
               <Icon name="plus" class="h-4 w-4 mr-2" />
               Add Charge
             </Button>
@@ -442,22 +501,13 @@
                   <p class="text-sm text-gray-500 mt-1">{{ formatDate(charge.created_at) }}</p>
                 </div>
                 <div class="flex items-center space-x-4">
-                  <span class="text-lg font-semibold text-red-600">{{ formatCurrency(charge.amount) }}</span>
+                  <span class="text-lg font-semibold text-red-600">{{ formatCurrency(parseFloat(charge.amount)) }}</span>
                   <div class="flex space-x-2">
                     <Button @click="editCharge(charge)" variant="outline" size="sm">
                       <Icon name="edit" class="h-4 w-4" />
                     </Button>
-                    <Button @click="deleteCharge(charge.id)" variant="outline" size="sm" class="text-red-600 hover:text-red-700">
-                      <Icon name="trash" class="h-4 w-4" />
-                    </Button>
                   </div>
                 </div>
-              </div>
-            </div>
-            <div class="border-t pt-4">
-              <div class="flex justify-between items-center">
-                <span class="font-semibold text-gray-900">Total Additional Charges:</span>
-                <span class="text-lg font-bold text-red-600">{{ formatCurrency(getTotalCharges()) }}</span>
               </div>
             </div>
           </div>
@@ -465,6 +515,49 @@
             <Icon name="credit-card" class="h-12 w-12 mx-auto text-gray-300 mb-4" />
             <p class="text-lg font-medium">No additional charges</p>
             <p class="text-sm">Add charges for penalties, fees, or other costs</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <!-- Documents Section -->
+      <Card>
+        <CardHeader>
+          <div class="flex items-center justify-between">
+            <CardTitle class="flex items-center space-x-2">
+              <Icon name="file-text" class="h-5 w-5 text-blue-600" />
+              <span>Documents</span>
+            </CardTitle>
+            <Button @click="showUploadModal = true" size="sm" class="bg-blue-600 hover:bg-blue-700 text-white">
+              <Icon name="upload" class="h-4 w-4 mr-2" />
+              Upload Document
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div v-if="expedition.documents && expedition.documents.length > 0" class="space-y-4">
+            <div v-for="document in expedition.documents" :key="document.id" class="border border-gray-200 rounded-lg p-4">
+              <div class="flex items-center justify-between">
+                <div class="flex-1">
+                  <p class="font-medium text-gray-900">{{ document.title }}</p>
+                  <p v-if="document.description" class="text-sm text-gray-500 mt-1">{{ document.description }}</p>
+                  <p class="text-sm text-gray-500 mt-1">{{ formatDate(document.created_at) }}</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <Button @click="downloadDocument(document)" variant="outline" size="sm">
+                    <Icon name="download" class="h-4 w-4 mr-2" />
+                    Download
+                  </Button>
+                  <Button @click="deleteDocument(document.id)" variant="outline" size="sm" class="text-red-600 hover:text-red-700">
+                    <Icon name="trash" class="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-else class="text-center py-8 text-gray-500">
+            <Icon name="file-text" class="h-12 w-12 mx-auto text-gray-300 mb-4" />
+            <p class="text-lg font-medium">No documents uploaded</p>
+            <p class="text-sm">Upload documents related to this expedition</p>
           </div>
         </CardContent>
       </Card>
@@ -695,6 +788,60 @@
           </form>
         </div>
       </div>
+
+      <!-- Document Upload Modal -->
+      <div v-if="showUploadModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+          <h3 class="text-lg font-semibold mb-4">Upload Document</h3>
+          
+          <form @submit.prevent="submitDocument" enctype="multipart/form-data">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Document Title</label>
+                <input
+                  v-model="documentForm.title"
+                  type="text"
+                  required
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter document title"
+                />
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Description (Optional)</label>
+                <textarea
+                  v-model="documentForm.description"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  rows="3"
+                  placeholder="Enter document description"
+                ></textarea>
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select File</label>
+                <input
+                  ref="fileInput"
+                  type="file"
+                  required
+                  accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  @change="handleFileSelect"
+                />
+                <p class="text-xs text-gray-500 mt-1">Supported formats: PDF, DOC, DOCX, JPG, PNG, TXT</p>
+              </div>
+            </div>
+            
+            <div class="flex justify-end space-x-3 mt-6">
+              <Button @click="closeUploadModal" type="button" variant="outline">
+                Cancel
+              </Button>
+              <Button type="submit" :disabled="isSubmittingDocument" class="bg-blue-600 hover:bg-blue-700 text-white">
+                {{ isSubmittingDocument ? 'Uploading...' : 'Upload Document' }}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   </AppLayout>
 </template>
@@ -793,6 +940,26 @@ interface Charge {
   updated_at: string
 }
 
+interface ExpeditionDocument {
+  id: number
+  expedition_id: number
+  title: string
+  description?: string
+  path: string
+  created_at: string
+  updated_at: string
+}
+
+interface OtherCost {
+  id: number
+  expedition_id: number
+  name: string
+  amount: number
+  description?: string
+  created_at: string
+  updated_at: string
+}
+
 interface Expedition {
   id: number
   order_number: string
@@ -811,6 +978,7 @@ interface Expedition {
   driver_id?: number
   eta: string
   user_id: number
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'on_hold'
   created_at: string
   updated_at: string
   user?: User
@@ -823,6 +991,8 @@ interface Expedition {
   fleet_costs?: ExpeditionCostFleet
   vendor_costs?: ExpeditionCostVendor
   charges?: Charge[]
+  documents?: ExpeditionDocument[]
+  other_costs?: OtherCost[]
   // Accessor methods from the Expedition model
   sales_amount?: number
   total_cost?: number
@@ -876,7 +1046,6 @@ interface Props {
 const props = defineProps<Props>()
 
 // Charge management
-
 const showAddChargeModal = ref(false)
 const showEditChargeModal = ref(false)
 const isSubmittingCharge = ref(false)
@@ -885,6 +1054,22 @@ const editingCharge = ref<Charge | null>(null)
 const chargeForm = ref({
   description: '',
   amount: ''
+})
+
+// Check if there's already an existing charge (only 1 charge allowed)
+const hasExistingCharge = computed(() => {
+  return props.expedition.charges && props.expedition.charges.length > 0
+})
+
+// Document management
+const showUploadModal = ref(false)
+const isSubmittingDocument = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const selectedFile = ref<File | null>(null)
+
+const documentForm = ref({
+  title: '',
+  description: ''
 })
 
 const displayVolume = (good: any) => {
@@ -963,7 +1148,8 @@ const calculateVendorTotalCost = (expedition: Expedition) => {
     const vendorCost = parseFloat(vendor_costs.vendor_cost?.toString() || '0')
     const depositCost = parseFloat(vendor_costs.deposit_cost?.toString() || '0')
     const otherCost = parseFloat(vendor_costs.other_cost?.toString() || '0')
-    const total = vendorCost + depositCost + otherCost
+    const customOtherCosts = getTotalCustomOtherCosts(expedition)
+    const total = vendorCost + depositCost + otherCost + customOtherCosts
     
     return total
   }
@@ -985,7 +1171,8 @@ const calculateFleetTotalCost = (expedition: Expedition) => {
     const driverCost = parseFloat(fleet_costs.driver_cost?.toString() || '0')
     const depositCost = parseFloat(fleet_costs.deposit_cost?.toString() || '0')
     const otherCost = parseFloat(fleet_costs.other_cost?.toString() || '0')
-    const total = transportationCost + fuelCost + tollingCost + portCost + insuranceCost + driverCost + depositCost + otherCost
+    const customOtherCosts = getTotalCustomOtherCosts(expedition)
+    const total = transportationCost + fuelCost + tollingCost + portCost + insuranceCost + driverCost + depositCost + otherCost + customOtherCosts
     
     return total
   }
@@ -1026,6 +1213,14 @@ const getCostDescription = (expedition: Expedition) => {
   return null
 }
 
+// Calculate total custom other costs
+const getTotalCustomOtherCosts = (expedition: Expedition) => {
+  if (!expedition.other_costs || expedition.other_costs.length === 0) return 0
+  return expedition.other_costs.reduce((total, cost) => {
+    return total + (cost.amount || 0)
+  }, 0)
+}
+
 // Get current tax percentage from configuration
 const getCurrentTaxPercentage = () => {
   const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
@@ -1058,11 +1253,6 @@ const editCharge = (charge: Charge) => {
   showEditChargeModal.value = true
 }
 
-const deleteCharge = (chargeId: number) => {
-  if (confirm('Are you sure you want to delete this charge?')) {
-    router.delete(route('expeditions.charges.delete', { expedition: props.expedition.id, charge: chargeId }))
-  }
-}
 
 const submitCharge = () => {
   isSubmittingCharge.value = true
@@ -1094,6 +1284,60 @@ const closeChargeModal = () => {
   chargeForm.value = {
     description: '',
     amount: ''
+  }
+}
+
+// Document management functions
+const handleFileSelect = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files[0]) {
+    selectedFile.value = target.files[0]
+  }
+}
+
+const submitDocument = () => {
+  if (!selectedFile.value) return
+  
+  isSubmittingDocument.value = true
+  
+  const formData = new FormData()
+  formData.append('title', documentForm.value.title)
+  formData.append('description', documentForm.value.description || '')
+  formData.append('document', selectedFile.value)
+  
+  router.post(route('expeditions.documents.store', props.expedition.id), formData, {
+    onFinish: () => {
+      isSubmittingDocument.value = false
+      closeUploadModal()
+    }
+  })
+}
+
+const closeUploadModal = () => {
+  showUploadModal.value = false
+  documentForm.value = {
+    title: '',
+    description: ''
+  }
+  selectedFile.value = null
+  if (fileInput.value) {
+    fileInput.value.value = ''
+  }
+}
+
+const downloadDocument = (document: ExpeditionDocument) => {
+  window.open(route('expeditions.documents.download', { 
+    expedition: props.expedition.id, 
+    document: document.id 
+  }), '_blank')
+}
+
+const deleteDocument = (documentId: number) => {
+  if (confirm('Are you sure you want to delete this document?')) {
+    router.delete(route('expeditions.documents.delete', { 
+      expedition: props.expedition.id, 
+      document: documentId 
+    }))
   }
 }
 </script>

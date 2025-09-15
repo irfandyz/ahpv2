@@ -10,6 +10,7 @@ use App\Models\Fleet;
 use App\Models\Driver;
 use App\Models\ExpeditionCostFleet;
 use App\Models\ExpeditionCostVendor;
+use App\Models\ExpeditionOtherCost;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -134,6 +135,11 @@ class ExpeditionController extends Controller
             // Description fields
             'vendor_description' => 'nullable|string|max:1000',
             'fleet_description' => 'nullable|string|max:1000',
+            // Other costs
+            'other_costs' => 'nullable|array',
+            'other_costs.*.name' => 'required_with:other_costs|string|max:255',
+            'other_costs.*.amount' => 'required_with:other_costs|integer|min:0',
+            'other_costs.*.description' => 'nullable|string|max:1000',
         ]);
 
         // Ensure proper field combinations based on expedition type
@@ -177,7 +183,7 @@ class ExpeditionController extends Controller
                 'driver_cost' => $validated['driver_cost'] ?? null,
                 'other_cost' => $validated['other_cost'] ?? null,
                 'description' => $validated['fleet_description'] ?? null,
-                'total_cost' => ($validated['transportation_cost'] ?? 0) + ($validated['fuel_cost'] ?? 0) + ($validated['tolling_cost'] ?? 0) + ($validated['port_cost'] ?? 0) + ($validated['insurance_cost'] ?? 0) + ($validated['driver_cost'] ?? 0) + ($validated['other_cost'] ?? 0),
+                'total_cost' => ($validated['transportation_cost'] ?? 0) + ($validated['fuel_cost'] ?? 0) + ($validated['tolling_cost'] ?? 0) + ($validated['port_cost'] ?? 0) + ($validated['insurance_cost'] ?? 0) + ($validated['driver_cost'] ?? 0) + ($validated['deposit_cost'] ?? 0) + ($validated['other_cost'] ?? 0),
             ]);
         } elseif ($expedition->expedition_type === 'vendor') {
             // Create vendor cost record
@@ -194,6 +200,18 @@ class ExpeditionController extends Controller
             ]);
         }
 
+        // Create other costs if provided
+        if (!empty($validated['other_costs'])) {
+            foreach ($validated['other_costs'] as $otherCost) {
+                ExpeditionOtherCost::create([
+                    'expedition_id' => $expedition->id,
+                    'name' => $otherCost['name'],
+                    'amount' => $otherCost['amount'],
+                    'description' => $otherCost['description'] ?? null,
+                ]);
+            }
+        }
+
         return redirect()->route('expeditions.index')
             ->with('success', 'Expedition created successfully!');
     }
@@ -205,11 +223,26 @@ class ExpeditionController extends Controller
     {
         $validated = $request->validate([
             'status' => 'required|in:pending,in_progress,completed,cancelled,on_hold',
+            'charge_amount' => 'nullable|numeric|min:0',
+            'charge_description' => 'nullable|string|max:255',
         ]);
 
         $expedition->update([
             'status' => $validated['status']
         ]);
+
+        // If status is cancelled and charge data is provided, create a charge
+        if ($validated['status'] === 'cancelled') {
+            if ($expedition->charges()->count() > 0) {
+                $expedition->charges()->delete();
+            }
+            $expedition->charges()->create([
+                'amount' => $validated['charge_amount']??0,
+                'description' => $validated['charge_description'] ?? 'Cancellation charge',
+            ]);
+        }else{
+            $expedition->charges()->delete();
+        }
 
         return back()->with('success', 'Expedition status updated successfully!');
     }
@@ -219,6 +252,16 @@ class ExpeditionController extends Controller
      */
     public function addCharge(Request $request, Expedition $expedition)
     {
+        // Only allow charges for cancelled expeditions
+        if ($expedition->status !== 'cancelled') {
+            return back()->with('error', 'Charges can only be added to cancelled expeditions.');
+        }
+
+        // Only allow one charge per expedition
+        if ($expedition->charges()->count() > 0) {
+            return back()->with('error', 'Only one charge is allowed per expedition.');
+        }
+
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'description' => 'required|string|max:255',
@@ -237,6 +280,11 @@ class ExpeditionController extends Controller
      */
     public function updateCharge(Request $request, Expedition $expedition, $chargeId)
     {
+        // Only allow charge updates for cancelled expeditions
+        if ($expedition->status !== 'cancelled') {
+            return back()->with('error', 'Charges can only be updated for cancelled expeditions.');
+        }
+
         $validated = $request->validate([
             'amount' => 'required|numeric|min:0',
             'description' => 'required|string|max:255',
@@ -256,6 +304,11 @@ class ExpeditionController extends Controller
      */
     public function deleteCharge(Expedition $expedition, $chargeId)
     {
+        // Only allow charge deletion for cancelled expeditions
+        if ($expedition->status !== 'cancelled') {
+            return back()->with('error', 'Charges can only be deleted for cancelled expeditions.');
+        }
+
         $charge = $expedition->charges()->findOrFail($chargeId);
         $charge->delete();
 
@@ -281,7 +334,9 @@ class ExpeditionController extends Controller
             'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
             'consignee:id,company,address,phone,email',
             'expeditionGoods.goodDetails',
-            'charges'
+            'charges',
+            'documents',
+            'otherCosts'
         ]);
 
         return Inertia::render('Expeditions/Show', [
@@ -305,7 +360,8 @@ class ExpeditionController extends Controller
             'vendorCosts',
             'customer:id,name,address,phone,email,npwp,pic_name,pic_phone',
             'consignee:id,company,address,phone,email',
-            'expeditionGoods.goodDetails'
+            'expeditionGoods.goodDetails',
+            'otherCosts'
         ]);
 
         // Merge cost data into expedition object for easier access in the form
@@ -389,6 +445,11 @@ class ExpeditionController extends Controller
             // Description fields
             'vendor_description' => 'nullable|string|max:1000',
             'fleet_description' => 'nullable|string|max:1000',
+            // Other costs
+            'other_costs' => 'nullable|array',
+            'other_costs.*.name' => 'required_with:other_costs|string|max:255',
+            'other_costs.*.amount' => 'required_with:other_costs|integer|min:0',
+            'other_costs.*.description' => 'nullable|string|max:1000',
         ]);
 
         // Ensure proper field combinations based on expedition type
@@ -469,6 +530,19 @@ class ExpeditionController extends Controller
 
             // Delete fleet cost record if it exists
             $expedition->fleetCosts()->delete();
+        }
+
+        // Update other costs - delete existing and create new ones
+        $expedition->otherCosts()->delete();
+        if (!empty($validated['other_costs'])) {
+            foreach ($validated['other_costs'] as $otherCost) {
+                ExpeditionOtherCost::create([
+                    'expedition_id' => $expedition->id,
+                    'name' => $otherCost['name'],
+                    'amount' => $otherCost['amount'],
+                    'description' => $otherCost['description'] ?? null,
+                ]);
+            }
         }
 
         return redirect()->route('expeditions.index')
@@ -836,5 +910,65 @@ class ExpeditionController extends Controller
 
         return redirect()->route('expeditions.index')
             ->with('success', 'Expedition deleted successfully!');
+    }
+
+    /**
+     * Store a document for the expedition.
+     */
+    public function storeDocument(Request $request, Expedition $expedition)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string|max:1000',
+            'document' => 'required|file|mimes:pdf,doc,docx,jpg,jpeg,png,txt|max:10240', // 10MB max
+        ]);
+
+        // Store the file
+        $file = $request->file('document');
+        $filename = time() . '_' . $file->getClientOriginalName();
+        $path = $file->storeAs('expedition_documents', $filename, 'public');
+
+        // Create the document record
+        $expedition->documents()->create([
+            'title' => $validated['title'],
+            'description' => $validated['description'],
+            'path' => $path,
+        ]);
+
+        return back()->with('success', 'Document uploaded successfully!');
+    }
+
+    /**
+     * Download a document.
+     */
+    public function downloadDocument(Expedition $expedition, $documentId)
+    {
+        $document = $expedition->documents()->findOrFail($documentId);
+        $filePath = storage_path('app/public/' . $document->path);
+        
+        if (!file_exists($filePath)) {
+            abort(404, 'File not found');
+        }
+
+        return response()->download($filePath, $document->title);
+    }
+
+    /**
+     * Delete a document.
+     */
+    public function deleteDocument(Expedition $expedition, $documentId)
+    {
+        $document = $expedition->documents()->findOrFail($documentId);
+        
+        // Delete the file from storage
+        $filePath = storage_path('app/public/' . $document->path);
+        if (file_exists($filePath)) {
+            unlink($filePath);
+        }
+        
+        // Delete the database record
+        $document->delete();
+
+        return back()->with('success', 'Document deleted successfully!');
     }
 }

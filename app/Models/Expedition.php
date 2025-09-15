@@ -150,6 +150,22 @@ class Expedition extends Model
      */
     public function charges(): HasMany
     {
-        return $this->hasMany(ChargeExpedition::class);
+        return $this->hasMany(ExpeditionCharge::class);
+    }
+
+    /**
+     * Get the documents for this expedition.
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ExpeditionDocument::class);
+    }
+
+    /**
+     * Get the other costs for this expedition.
+     */
+    public function otherCosts(): HasMany
+    {
+        return $this->hasMany(ExpeditionOtherCost::class);
     }
 }

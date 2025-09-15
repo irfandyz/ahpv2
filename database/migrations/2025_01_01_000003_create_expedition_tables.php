@@ -71,6 +71,15 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('expedition_other_costs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
+            $table->string('name')->nullable();
+            $table->integer('amount')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamps();
+        });
+
         // Expedition Goods
         Schema::create('expedition_goods', function (Blueprint $table) {
             $table->id();
@@ -105,11 +114,20 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('charge_expedition', function (Blueprint $table) {
+        Schema::create('expedition_charges', function (Blueprint $table) {
             $table->id();
             $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
             $table->string('amount');
             $table->string('description');
+            $table->timestamps();
+        });
+
+        Schema::create('expedition_documents', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('expedition_id')->constrained('expeditions')->onDelete('cascade');
+            $table->string('title');
+            $table->string('description')->nullable();
+            $table->string('path');
             $table->timestamps();
         });
     }
@@ -119,7 +137,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('charge_expedition');
+        Schema::dropIfExists('expedition_other_costs');
+        Schema::dropIfExists('expedition_documents');
+        Schema::dropIfExists('expedition_charges');
         Schema::dropIfExists('expedition_good_details');
         Schema::dropIfExists('expedition_goods');
         Schema::dropIfExists('expedition_cost_vendors');

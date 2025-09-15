@@ -675,6 +675,50 @@
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    <!-- Cancellation Modal -->
+    <div v-if="showCancelModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <h3 class="text-lg font-semibold mb-4">Cancel Expedition</h3>
+        <p class="text-sm text-gray-600 mb-4">
+          You are about to cancel expedition <strong>{{ expeditionToCancel?.order_number }}</strong>.
+          You can optionally add a cancellation charge.
+        </p>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Charge Amount (Optional)</label>
+            <input
+              v-model="cancelForm.charge_amount"
+              type="number"
+              step="0.01"
+              min="0"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="0.00"
+            />
+          </div>
+          
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Charge Description (Optional)</label>
+            <input
+              v-model="cancelForm.charge_description"
+              type="text"
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Cancellation charge"
+            />
+          </div>
+        </div>
+        
+        <div class="flex justify-end space-x-3 mt-6">
+          <Button @click="closeCancelModal" type="button" variant="outline">
+            Cancel
+          </Button>
+          <Button @click="confirmCancellation" class="bg-red-600 hover:bg-red-700 text-white">
+            Confirm Cancellation
+          </Button>
+        </div>
+      </div>
+    </div>
   </AppLayout>
 </template>
 
@@ -865,6 +909,14 @@ const isLoadingMore = ref(false)
 
 // Status dropdown state
 const openStatusDropdown = ref<number | null>(null)
+
+// Cancellation modal state
+const showCancelModal = ref(false)
+const expeditionToCancel = ref<Expedition | null>(null)
+const cancelForm = ref({
+  charge_amount: '',
+  charge_description: ''
+})
 
 // Available statuses
 const availableStatuses = ['pending', 'in_progress', 'completed', 'cancelled', 'on_hold']
@@ -1246,10 +1298,23 @@ const updateExpeditionStatus = (expeditionId: number, newStatus: string) => {
   // Close dropdown
   openStatusDropdown.value = null
   
-  // Update expedition status via Inertia
-  router.patch(route('expeditions.update-status', expeditionId), {
-    status: newStatus
-  })
+  // If status is cancelled, show modal for charge input
+  if (newStatus === 'cancelled') {
+    const expedition = props.expeditions.find(exp => exp.id === expeditionId)
+    if (expedition) {
+      expeditionToCancel.value = expedition
+      cancelForm.value = {
+        charge_amount: '',
+        charge_description: ''
+      }
+      showCancelModal.value = true
+    }
+  } else {
+    // Update expedition status directly for non-cancelled statuses
+    router.patch(route('expeditions.update-status', expeditionId), {
+      status: newStatus
+    })
+  }
 }
 
 const formatStatus = (status: string) => {
@@ -1296,6 +1361,36 @@ const getStatusDotClasses = (status: string) => {
       return 'bg-gray-500'
     default:
       return 'bg-gray-500'
+  }
+}
+
+// Cancellation modal functions
+const confirmCancellation = () => {
+  if (!expeditionToCancel.value) return
+  
+  const payload: any = {
+    status: 'cancelled'
+  }
+  
+  // Add charge data if provided
+  if (cancelForm.value.charge_amount && parseFloat(cancelForm.value.charge_amount) > 0) {
+    payload.charge_amount = parseFloat(cancelForm.value.charge_amount)
+    payload.charge_description = cancelForm.value.charge_description || 'Cancellation charge'
+  }
+  
+  router.patch(route('expeditions.update-status', expeditionToCancel.value.id), payload, {
+    onFinish: () => {
+      closeCancelModal()
+    }
+  })
+}
+
+const closeCancelModal = () => {
+  showCancelModal.value = false
+  expeditionToCancel.value = null
+  cancelForm.value = {
+    charge_amount: '',
+    charge_description: ''
   }
 }
 </script>

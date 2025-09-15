@@ -593,15 +593,86 @@
                     </div>
                   </div>
                   
-                  <!-- Other Vendor Costs -->
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label for="vendor_cost" class="block text-sm font-medium text-gray-700 mb-1">Vendor Cost</label>
-                      <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter vendor cost" />
+                  <!-- Vendor Cost -->
+                  <div>
+                    <label for="vendor_cost" class="block text-sm font-medium text-gray-700 mb-1">Vendor Cost</label>
+                    <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter vendor cost" />
+                  </div>
+
+                  <!-- Dynamic Other Costs Section -->
+                  <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <div class="flex justify-between items-center mb-3">
+                      <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
+                      <button
+                        type="button"
+                        @click="addOtherCost"
+                        class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add Cost
+                      </button>
                     </div>
-                    <div>
-                      <label for="other_cost_v" class="block text-sm font-medium text-gray-700 mb-1">Other Cost</label>
-                      <input id="other_cost_v" v-model="form.other_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter other cost" />
+                    
+                    <div v-if="otherCosts.length === 0" class="text-sm text-gray-500 text-center py-4">
+                      No additional costs added yet. Click "Add Cost" to add custom cost items.
+                    </div>
+                    
+                    <div v-else class="space-y-3">
+                      <div
+                        v-for="(cost, index) in otherCosts"
+                        :key="cost.id"
+                        class="bg-white p-3 rounded-md border border-blue-200"
+                      >
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
+                            <input
+                              v-model="cost.name"
+                              type="text"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="e.g., Loading Fee"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Amount</label>
+                            <input
+                              v-model="cost.amount"
+                              type="number"
+                              min="0"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="0"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                            <input
+                              v-model="cost.description"
+                              type="text"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="Optional description"
+                            />
+                          </div>
+                          <div class="flex items-end">
+                            <button
+                              type="button"
+                              @click="removeOtherCost(index)"
+                              class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <!-- Total Dynamic Other Costs -->
+                      <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
+                        <div class="flex justify-between items-center">
+                          <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
+                          <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   
@@ -695,9 +766,82 @@
                         <span class="ml-2 text-blue-600">({{ getCurrentDriverCostInfo() }})</span>
                       </div>
                     </div>
-                    <div>
-                      <label for="other_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Other Cost</label>
-                      <input id="other_cost_f" v-model="form.other_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                  </div>
+
+                  <!-- Dynamic Other Costs Section -->
+                  <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                    <div class="flex justify-between items-center mb-3">
+                      <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
+                      <button
+                        type="button"
+                        @click="addOtherCost"
+                        class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add Cost
+                      </button>
+                    </div>
+                    
+                    <div v-if="otherCosts.length === 0" class="text-sm text-gray-500 text-center py-4">
+                      No additional costs added yet. Click "Add Cost" to add custom cost items.
+                    </div>
+                    
+                    <div v-else class="space-y-3">
+                      <div
+                        v-for="(cost, index) in otherCosts"
+                        :key="cost.id"
+                        class="bg-white p-3 rounded-md border border-blue-200"
+                      >
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
+                            <input
+                              v-model="cost.name"
+                              type="text"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="e.g., Loading Fee"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Amount</label>
+                            <input
+                              v-model="cost.amount"
+                              type="number"
+                              min="0"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="0"
+                            />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                            <input
+                              v-model="cost.description"
+                              type="text"
+                              class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              placeholder="Optional description"
+                            />
+                          </div>
+                          <div class="flex items-end">
+                            <button
+                              type="button"
+                              @click="removeOtherCost(index)"
+                              class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <!-- Total Dynamic Other Costs -->
+                      <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
+                        <div class="flex justify-between items-center">
+                          <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
+                          <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                   
@@ -844,6 +988,7 @@ interface Expedition {
   vendor_description?: string
   fleet_description?: string
   created_at: string
+  otherCosts?: OtherCost[]
   updated_at: string
 }
 
@@ -862,6 +1007,14 @@ const props = defineProps<Props>()
 
 // Expedition type state
 const expeditionType = ref<'vendor' | 'fleet'>(props.expedition.expedition_type || 'vendor')
+
+// Other cost type
+interface OtherCost {
+  id: number
+  name: string
+  amount: string
+  description: string
+}
 
 // Watch for expedition type changes and clear appropriate fields
 watch(expeditionType, (newType) => {
@@ -938,6 +1091,21 @@ const form = useForm({
 // Selected vendor for display
 const selectedVendor = ref<Vendor | null>(null)
 
+// Dynamic other costs
+const otherCosts = ref<OtherCost[]>([])
+
+// Initialize other costs from expedition data
+onMounted(() => {
+  if (props.expedition.otherCosts && props.expedition.otherCosts.length > 0) {
+    otherCosts.value = props.expedition.otherCosts.map((cost: any) => ({
+      id: cost.id || Date.now() + Math.random(),
+      name: cost.name || '',
+      amount: cost.amount?.toString() || '',
+      description: cost.description || ''
+    }))
+  }
+})
+
 // Initialize search values with current selections
 onMounted(() => {
   if (props.expedition.customer_id) {
@@ -1010,9 +1178,14 @@ const filterRoutesByModa = () => {
   }
 
   filteredRoutesByModa.value = props.routes.filter(route => route.moda === selectedRouteModa.value)
-  
-  // Reset route selection when moda changes
-  form.route_id = ''
+
+  // Preserve current route if still valid for the selected moda; otherwise clear it
+  if (
+    form.route_id &&
+    !filteredRoutesByModa.value.some(r => r.id.toString() === form.route_id)
+  ) {
+    form.route_id = ''
+  }
 }
 
 // Set initial moda based on current route
@@ -1059,6 +1232,26 @@ const filteredDrivers = computed(() => {
   )
 })
 
+// Other costs management
+const addOtherCost = () => {
+  otherCosts.value.push({
+    id: Date.now(), // Simple unique ID
+    name: '',
+    amount: '',
+    description: ''
+  })
+}
+
+const removeOtherCost = (index: number) => {
+  otherCosts.value.splice(index, 1)
+}
+
+const totalOtherCosts = computed(() => {
+  return otherCosts.value.reduce((total, cost) => {
+    return total + (parseFloat(cost.amount) || 0)
+  }, 0)
+})
+
 // Total fleet cost computation
 const totalFleetCost = computed(() => {
   const transportation = parseFloat(form.transportation_cost) || 0
@@ -1068,16 +1261,16 @@ const totalFleetCost = computed(() => {
   const insurance = parseFloat(form.insurance_cost) || 0
   const driver = parseFloat(form.driver_cost) || 0
   const deposit = parseFloat(form.deposit_cost) || 0
-  const other = parseFloat(form.other_cost) || 0
-  return transportation + fuel + tolling + port + insurance + driver + deposit + other
+  const dynamicOther = totalOtherCosts.value
+  return transportation + fuel + tolling + port + insurance + driver + deposit + dynamicOther
 })
 
 // Total vendor cost computation
 const totalVendorCost = computed(() => {
   const vendorCost = parseFloat(form.vendor_cost) || 0
   const depositCost = parseFloat(form.deposit_cost) || 0
-  const otherCost = parseFloat(form.other_cost) || 0
-  return vendorCost + depositCost + otherCost
+  const dynamicOther = totalOtherCosts.value
+  return vendorCost + depositCost + dynamicOther
 })
 
 // Auto calculation states
@@ -1407,6 +1600,13 @@ const submit = () => {
   const config = JSON.parse(localStorage.getItem('expedition_cost_config') || '{}')
   form.tax_percentage = config.tax_percentage || 11
   
-  form.put(route('expeditions.update', props.expedition.id))
+  // Set other_cost to total of dynamic other costs
+  form.other_cost = totalOtherCosts.value.toString()
+  
+  // Use transform to add other costs data
+  form.transform((data) => ({
+    ...data,
+    other_costs: otherCosts.value
+  })).put(route('expeditions.update', props.expedition.id))
 }
 </script>
