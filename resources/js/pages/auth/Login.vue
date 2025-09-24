@@ -55,7 +55,7 @@ const submit = () => {
                         <div class="relative">
                             <img 
                                 src="/assets/images/logo/logo.png" 
-                                alt="Arkadaya Express Logistics" 
+                                alt="TMS (Transportation Management System)" 
                                 class="h-16 w-auto max-w-xs object-contain filter drop-shadow-lg hover:drop-shadow-xl transition-all duration-300 hover:scale-105"
                             />
                         </div>
@@ -64,7 +64,7 @@ const submit = () => {
                     <!-- Welcome Message -->
                     <div class="space-y-2">
                         <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Welcome back</h1>
-                        <p class="text-slate-600 dark:text-slate-400">Sign in to your Arkadaya Express Logistics account</p>
+                        <p class="text-slate-600 dark:text-slate-400">Sign in to your TMS (Transportation Management System) account</p>
                     </div>
                 </div>
 
@@ -172,7 +172,7 @@ const submit = () => {
                             alt="Arkadaya" 
                             class="h-4 w-4 object-contain"
                         />
-                        <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Arkadaya Express Logistics</span>
+                        <span class="text-xs font-medium text-slate-600 dark:text-slate-400">TMS (Transportation Management System)</span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
                         Secure login powered by modern authentication

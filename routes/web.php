@@ -11,6 +11,11 @@ Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index
     ->middleware(['auth'])
     ->name('dashboard');
 
+// Test route for year filtering
+Route::get('test-year-filter', [App\Http\Controllers\DashboardController::class, 'testYearFilter'])
+    ->middleware(['auth'])
+    ->name('test.year.filter');
+
 // Analytics Routes
 Route::prefix('analytics')->middleware(['auth'])->group(function () {
     Route::get('/', [App\Http\Controllers\AnalyticsController::class, 'index'])->name('analytics.index');

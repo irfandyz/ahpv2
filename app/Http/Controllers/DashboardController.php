@@ -23,28 +23,51 @@ class DashboardController extends Controller
     /**
      * Display the dashboard with real-time data.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
         try {
             // Always try to get real data from database first
             \Log::info('Dashboard: Fetching real data from database');
             
-            // Auto-detect the month and year where we have data
-            $dataInfo = $this->getAvailableDataPeriod();
-            $dataMonth = $dataInfo['month'];
-            $dataYear = $dataInfo['year'];
+            // Get filter parameters with validation
+            $showAllYear = $request->boolean('all_year', true);
+            $selectedYear = $request->integer('year', now()->year);
             
-            \Log::info("Dashboard: Using data from month {$dataMonth}, year {$dataYear}");
+            // Validate year range
+            $currentYear = now()->year;
+            if ($selectedYear < $currentYear - 10 || $selectedYear > $currentYear + 1) {
+                $selectedYear = $currentYear;
+            }
             
-            $kpis = $this->getKPIs($dataMonth, $dataYear);
-            $expeditionStatus = $this->getExpeditionStatus();
-            $monthlyRevenue = $this->getMonthlyRevenue($dataYear);
-            $topRoutes = $this->getTopRoutes($dataMonth, $dataYear);
-            $costBreakdown = $this->getCostBreakdown($dataMonth, $dataYear);
+            \Log::info("Dashboard: Filter parameters", [
+                'showAllYear' => $showAllYear,
+                'selectedYear' => $selectedYear,
+                'request_all_year' => $request->input('all_year'),
+                'request_year' => $request->input('year')
+            ]);
+            
+            // Determine data period based on filters
+            if ($showAllYear) {
+                // Use all-time data
+                $dataMonth = null;
+                $dataYear = null;
+                \Log::info("Dashboard: Using all-time data");
+            } else {
+                // Use specific year data
+                $dataMonth = null; // We'll use year-level aggregation
+                $dataYear = $selectedYear;
+                \Log::info("Dashboard: Using data for year {$dataYear}");
+            }
+            
+            $kpis = $this->getKPIs($dataMonth, $dataYear, $showAllYear);
+            $expeditionStatus = $this->getExpeditionStatus($dataYear, $showAllYear);
+            $monthlyRevenue = $this->getMonthlyRevenue($dataYear, $showAllYear);
+            $topRoutes = $this->getTopRoutes($dataMonth, $dataYear, $showAllYear);
+            $costBreakdown = $this->getCostBreakdown($dataMonth, $dataYear, $showAllYear);
             $recentAlerts = $this->getRecentAlerts();
-            $fleetUtilization = $this->getFleetUtilization();
-            $customerAnalytics = $this->getCustomerAnalytics($dataMonth, $dataYear);
-            $vendorPerformance = $this->getVendorPerformance($dataMonth, $dataYear);
+            $fleetUtilization = $this->getFleetUtilization($dataYear, $showAllYear);
+            $customerAnalytics = $this->getCustomerAnalytics($dataMonth, $dataYear, $showAllYear);
+            $vendorPerformance = $this->getVendorPerformance($dataMonth, $dataYear, $showAllYear);
             
             // Debug logging
             \Log::info('Dashboard: KPIs data', $kpis);
@@ -77,9 +100,14 @@ class DashboardController extends Controller
         \Log::info('Dashboard: Final data being sent to frontend', [
             'kpis_totalExpeditions' => $kpis['totalExpeditions'] ?? 'NOT_SET',
             'kpis_totalRevenue' => $kpis['totalRevenue'] ?? 'NOT_SET',
-            'expeditionStatus_inProgress' => $expeditionStatus['inProgress'] ?? 'NOT_SET',
+            'expeditionStatus_inProgress' => $expeditionStatus['in_progress'] ?? 'NOT_SET',
             'monthlyRevenue_count' => count($monthlyRevenue),
             'topRoutes_count' => count($topRoutes),
+            'filters' => [
+                'showAllYear' => $showAllYear,
+                'selectedYear' => $selectedYear,
+            ],
+            'dataSummary' => $this->getDataSummary($showAllYear, $selectedYear),
         ]);
 
         return Inertia::render('Dashboard', [
@@ -92,65 +120,96 @@ class DashboardController extends Controller
             'fleetUtilization' => $fleetUtilization,
             'customerAnalytics' => $customerAnalytics,
             'vendorPerformance' => $vendorPerformance,
+            'availableYears' => $this->getAvailableYears(),
+            'currentFilters' => [
+                'showAllYear' => $showAllYear,
+                'selectedYear' => $selectedYear,
+            ],
         ]);
     }
 
     /**
-     * Auto-detect the month and year where we have expedition data.
+     * Get available years for filtering.
      */
-    private function getAvailableDataPeriod(): array
+    private function getAvailableYears(): array
     {
-        // Get the most recent expedition to determine available data period
-        $latestExpedition = Expedition::orderBy('created_at', 'desc')->first();
+        // Get years from expeditions data
+        $years = Expedition::selectRaw('YEAR(created_at) as year')
+            ->distinct()
+            ->orderBy('year', 'desc')
+            ->pluck('year')
+            ->toArray();
         
-        if ($latestExpedition) {
-            $month = (int) $latestExpedition->created_at->format('n'); // 1-12
-            $year = (int) $latestExpedition->created_at->format('Y');
-            
-            \Log::info("Dashboard: Detected data available for month {$month}, year {$year}");
-            
-            return [
-                'month' => $month,
-                'year' => $year
-            ];
+        // If no data, return current year and previous 5 years
+        if (empty($years)) {
+            $currentYear = now()->year;
+            return range($currentYear, $currentYear - 5);
         }
         
-        // Fallback to current month/year if no expeditions exist
-        $currentMonth = Carbon::now()->month;
-        $currentYear = Carbon::now()->year;
+        // Add current year if not in the list
+        $currentYear = now()->year;
+        if (!in_array($currentYear, $years)) {
+            array_unshift($years, $currentYear);
+        }
         
-        \Log::info("Dashboard: No expeditions found, using current month {$currentMonth}, year {$currentYear}");
+        // Limit to 6 years maximum
+        return array_slice($years, 0, 6);
+    }
+
+    /**
+     * Get data summary for debugging and monitoring.
+     */
+    private function getDataSummary(bool $showAllYear, int $selectedYear): array
+    {
+        $query = Expedition::query();
+        
+        if (!$showAllYear) {
+            $query->whereYear('created_at', $selectedYear);
+        }
+        
+        $totalExpeditions = $query->count();
+        $completedExpeditions = (clone $query)->where('status', 'completed')->count();
+        $revenue = $this->getRevenue($showAllYear ? null : $selectedYear, $showAllYear);
+        $cost = $this->getCost($showAllYear ? null : $selectedYear, $showAllYear);
         
         return [
-            'month' => $currentMonth,
-            'year' => $currentYear
+            'totalExpeditions' => $totalExpeditions,
+            'completedExpeditions' => $completedExpeditions,
+            'revenue' => $revenue,
+            'cost' => $cost,
+            'profit' => $revenue - $cost,
+            'period' => $showAllYear ? 'All Time' : "Year {$selectedYear}",
         ];
     }
 
     /**
      * Get key performance indicators.
      */
-    private function getKPIs(int $month, int $year): array
+    private function getKPIs(?int $month, ?int $year, bool $showAllYear = true): array
     {
-        \Log::info("Dashboard: getKPIs called with month {$month}, year {$year}");
+        \Log::info("Dashboard: getKPIs called with month {$month}, year {$year}, showAllYear: {$showAllYear}");
         
-        // Get total expeditions for all time first to check if there's any data
-        $totalExpeditionsAllTime = Expedition::count();
-        \Log::info("Dashboard: Total expeditions all time: {$totalExpeditionsAllTime}");
+        // Get total expeditions based on filter
+        $expeditionQuery = Expedition::query();
+        if (!$showAllYear && $year) {
+            $expeditionQuery->whereYear('created_at', $year);
+            \Log::info("Dashboard: Applied year filter: {$year}");
+        } else {
+            \Log::info("Dashboard: Using all-time data for expeditions");
+        }
         
-        if ($totalExpeditionsAllTime == 0) {
+        $totalExpeditions = $expeditionQuery->count();
+        \Log::info("Dashboard: Total expeditions: {$totalExpeditions}");
+        
+        if ($totalExpeditions == 0) {
             \Log::info("Dashboard: No expeditions found, returning empty KPIs");
             return $this->getEmptyKPIs();
         }
         
-        // Use all-time data instead of year-specific data for better results
-        $totalExpeditions = $totalExpeditionsAllTime;
-        \Log::info("Dashboard: Using all-time data for total expeditions: {$totalExpeditions}");
-        
-        // Calculate revenue and costs for all time
-        \Log::info("Dashboard: Fetching all-time revenue...");
-        $totalRevenue = $this->getAllTimeRevenue();
-        $totalCost = $this->getAllTimeCost();
+        // Calculate revenue and costs based on filter
+        \Log::info("Dashboard: Fetching revenue and costs...");
+        $totalRevenue = $this->getRevenue($year, $showAllYear);
+        $totalCost = $this->getCost($year, $showAllYear);
         
         \Log::info("Dashboard: Calculated totals", [
             'totalRevenue' => $totalRevenue,
@@ -160,9 +219,13 @@ class DashboardController extends Controller
         $profitMargin = $totalRevenue > 0 ? (($totalRevenue - $totalCost) / $totalRevenue) * 100 : 0;
         \Log::info("Dashboard: Profit margin calculated: {$profitMargin}%");
         
-        // Calculate on-time delivery rate (all time)
+        // Calculate on-time delivery rate
         \Log::info("Dashboard: Calculating on-time delivery rate...");
-        $onTimeDeliveries = Expedition::where('eta', '>=', DB::raw('DATE(created_at)'))->count();
+        $onTimeQuery = Expedition::where('eta', '>=', DB::raw('DATE(created_at)'));
+        if (!$showAllYear && $year) {
+            $onTimeQuery->whereYear('created_at', $year);
+        }
+        $onTimeDeliveries = $onTimeQuery->count();
         $onTimeDelivery = $totalExpeditions > 0 ? ($onTimeDeliveries / $totalExpeditions) * 100 : 0;
         \Log::info("Dashboard: On-time delivery calculated", [
             'onTimeDeliveries' => $onTimeDeliveries,
@@ -170,9 +233,14 @@ class DashboardController extends Controller
             'percentage' => $onTimeDelivery
         ]);
         
-        // Calculate fleet utilization (all time)
+        // Calculate fleet utilization
         \Log::info("Dashboard: Calculating fleet utilization...");
-        $activeFleets = Fleet::whereHas('expeditions')->count();
+        $activeFleetsQuery = Fleet::whereHas('expeditions', function($query) use ($year, $showAllYear) {
+            if (!$showAllYear && $year) {
+                $query->whereYear('expeditions.created_at', $year);
+            }
+        });
+        $activeFleets = $activeFleetsQuery->count();
         $totalFleets = Fleet::count();
         $fleetUtilization = $totalFleets > 0 ? ($activeFleets / $totalFleets) * 100 : 0;
         \Log::info("Dashboard: Fleet utilization calculated", [
@@ -181,13 +249,20 @@ class DashboardController extends Controller
             'utilization' => $fleetUtilization
         ]);
 
-        // Calculate total cancelled charges (all time)
-        $totalCancelledCharge = Expedition::where('status', 'cancelled')
-            ->join('expedition_charges', 'expeditions.id', '=', 'expedition_charges.expedition_id')
-            ->sum(DB::raw('CAST(expedition_charges.amount AS UNSIGNED)'));
+        // Calculate total cancelled charges
+        $cancelledQuery = Expedition::where('status', 'cancelled')
+            ->join('expedition_charges', 'expeditions.id', '=', 'expedition_charges.expedition_id');
+        if (!$showAllYear && $year) {
+            $cancelledQuery->whereYear('expeditions.created_at', $year);
+        }
+        $totalCancelledCharge = $cancelledQuery->sum(DB::raw('CAST(expedition_charges.amount AS UNSIGNED)'));
         
-        // Calculate completed expeditions (all time)
-        $completedExpeditions = Expedition::where('status', 'completed')->count();
+        // Calculate completed expeditions
+        $completedQuery = Expedition::where('status', 'completed');
+        if (!$showAllYear && $year) {
+            $completedQuery->whereYear('created_at', $year);
+        }
+        $completedExpeditions = $completedQuery->count();
 
         $result = [
             'totalExpeditions' => $totalExpeditions,
@@ -206,45 +281,80 @@ class DashboardController extends Controller
     }
 
     /**
-     * Get all-time revenue (both fleet and vendor) - completed expeditions only.
+     * Get revenue (both fleet and vendor) - completed expeditions only.
      */
-    private function getAllTimeRevenue(): int
+    private function getRevenue(?int $year, bool $showAllYear = true): int
     {
+        \Log::info("Dashboard: getRevenue called", [
+            'year' => $year,
+            'showAllYear' => $showAllYear
+        ]);
+        
         // Fleet expeditions revenue (completed only)
-        $fleetRevenue = Expedition::select('expeditions.id')
+        $fleetQuery = Expedition::select('expeditions.id')
             ->where('expedition_type', 'fleet')
             ->where('status', 'completed')
-            ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
-            ->sum('expedition_cost_fleets.sales_amount');
+            ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id');
+        
+        if (!$showAllYear && $year) {
+            $fleetQuery->whereYear('expeditions.created_at', $year);
+            \Log::info("Dashboard: Applied year filter to fleet revenue: {$year}");
+        }
+        
+        $fleetRevenue = $fleetQuery->sum('expedition_cost_fleets.sales_amount');
         
         // Vendor expeditions revenue (completed only)
-        $vendorRevenue = Expedition::select('expeditions.id')
+        $vendorQuery = Expedition::select('expeditions.id')
             ->where('expedition_type', 'vendor')
             ->where('status', 'completed')
-            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
-            ->sum('expedition_cost_vendors.sales_amount');
+            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id');
         
-        return $fleetRevenue + $vendorRevenue;
+        if (!$showAllYear && $year) {
+            $vendorQuery->whereYear('expeditions.created_at', $year);
+            \Log::info("Dashboard: Applied year filter to vendor revenue: {$year}");
+        }
+        
+        $vendorRevenue = $vendorQuery->sum('expedition_cost_vendors.sales_amount');
+        
+        $totalRevenue = $fleetRevenue + $vendorRevenue;
+        
+        \Log::info("Dashboard: Revenue calculated", [
+            'fleetRevenue' => $fleetRevenue,
+            'vendorRevenue' => $vendorRevenue,
+            'totalRevenue' => $totalRevenue
+        ]);
+        
+        return $totalRevenue;
     }
 
     /**
-     * Get all-time cost (both fleet and vendor) - completed expeditions only.
+     * Get cost (both fleet and vendor) - completed expeditions only.
      */
-    private function getAllTimeCost(): int
+    private function getCost(?int $year, bool $showAllYear = true): int
     {
         // Fleet expeditions cost (completed only)
-        $fleetCost = Expedition::select('expeditions.id')
+        $fleetQuery = Expedition::select('expeditions.id')
             ->where('expedition_type', 'fleet')
             ->where('status', 'completed')
-            ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
-            ->sum('expedition_cost_fleets.total_cost');
+            ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id');
+        
+        if (!$showAllYear && $year) {
+            $fleetQuery->whereYear('expeditions.created_at', $year);
+        }
+        
+        $fleetCost = $fleetQuery->sum('expedition_cost_fleets.total_cost');
         
         // Vendor expeditions cost (completed only)
-        $vendorCost = Expedition::select('expeditions.id')
+        $vendorQuery = Expedition::select('expeditions.id')
             ->where('expedition_type', 'vendor')
             ->where('status', 'completed')
-            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
-            ->sum('expedition_cost_vendors.total_cost');
+            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id');
+        
+        if (!$showAllYear && $year) {
+            $vendorQuery->whereYear('expeditions.created_at', $year);
+        }
+        
+        $vendorCost = $vendorQuery->sum('expedition_cost_vendors.total_cost');
         
         return $fleetCost + $vendorCost;
     }
@@ -252,13 +362,24 @@ class DashboardController extends Controller
     /**
      * Get expedition status counts.
      */
-    private function getExpeditionStatus(): array
+    private function getExpeditionStatus(?int $year, bool $showAllYear = true): array
     {
-        $pending = Expedition::where('status', 'pending')->count();
-        $inProgress = Expedition::where('status', 'in_progress')->count();
-        $completed = Expedition::where('status', 'completed')->count();
-        $cancelled = Expedition::where('status', 'cancelled')->count();
-        $onHold = Expedition::where('status', 'on_hold')->count();
+        \Log::info("Dashboard: getExpeditionStatus called", [
+            'year' => $year,
+            'showAllYear' => $showAllYear
+        ]);
+        
+        $baseQuery = Expedition::query();
+        if (!$showAllYear && $year) {
+            $baseQuery->whereYear('created_at', $year);
+            \Log::info("Dashboard: Applied year filter to expedition status: {$year}");
+        }
+
+        $pending = (clone $baseQuery)->where('status', 'pending')->count();
+        $inProgress = (clone $baseQuery)->where('status', 'in_progress')->count();
+        $completed = (clone $baseQuery)->where('status', 'completed')->count();
+        $cancelled = (clone $baseQuery)->where('status', 'cancelled')->count();
+        $onHold = (clone $baseQuery)->where('status', 'on_hold')->count();
 
         return [
             'pending' => $pending,
@@ -272,14 +393,83 @@ class DashboardController extends Controller
     /**
      * Get monthly revenue data for the year (both fleet and vendor).
      */
-    private function getMonthlyRevenue(int $year): array
+    private function getMonthlyRevenue(?int $year, bool $showAllYear = true): array
     {
+        \Log::info("Dashboard: getMonthlyRevenue called", [
+            'year' => $year,
+            'showAllYear' => $showAllYear
+        ]);
+        
         $months = [];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
                       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         
+        if ($showAllYear) {
+            \Log::info("Dashboard: Processing all year data for monthly revenue");
+            // For all year, show data for the last 12 months
+            $startDate = Carbon::now()->subMonths(11)->startOfMonth();
+            
+            for ($i = 0; $i < 12; $i++) {
+                $currentMonth = $startDate->copy()->addMonths($i);
+                $monthName = $currentMonth->format('M');
+                
+                // Fleet expeditions revenue (completed only)
+                $fleetRevenue = Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', $currentMonth->month)
+                    ->whereYear('expeditions.created_at', $currentMonth->year)
+                    ->where('expedition_type', 'fleet')
+                    ->where('status', 'completed')
+                    ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
+                    ->sum('expedition_cost_fleets.sales_amount');
+                
+                // Vendor expeditions revenue (completed only)
+                $vendorRevenue = Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', $currentMonth->month)
+                    ->whereYear('expeditions.created_at', $currentMonth->year)
+                    ->where('expedition_type', 'vendor')
+                    ->where('status', 'completed')
+                    ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
+                    ->sum('expedition_cost_vendors.sales_amount');
+                
+                $totalRevenue = $fleetRevenue + $vendorRevenue;
+                
+                // Fleet expeditions cost (completed only)
+                $fleetCost = Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', $currentMonth->month)
+                    ->whereYear('expeditions.created_at', $currentMonth->year)
+                    ->where('expedition_type', 'fleet')
+                    ->where('status', 'completed')
+                    ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
+                    ->sum('expedition_cost_fleets.total_cost');
+                
+                // Vendor expeditions cost (completed only)
+                $vendorCost = Expedition::select('expeditions.id')
+                    ->whereMonth('expeditions.created_at', $currentMonth->month)
+                    ->whereYear('expeditions.created_at', $currentMonth->year)
+                    ->where('expedition_type', 'vendor')
+                    ->where('status', 'completed')
+                    ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
+                    ->sum('expedition_cost_vendors.total_cost');
+                
+                $totalCost = $fleetCost + $vendorCost;
+                
+                $months[] = [
+                    'month' => $monthName,
+                    'revenue' => $totalRevenue,
+                    'cost' => $totalCost,
+                ];
+            }
+            
+            return $months;
+        }
+        
         // Check if there are any expeditions for this year
         $hasDataForYear = Expedition::whereYear('created_at', $year)->exists();
+        
+        \Log::info("Dashboard: Processing year-specific data", [
+            'year' => $year,
+            'hasDataForYear' => $hasDataForYear
+        ]);
         
         if (!$hasDataForYear) {
             \Log::info("Dashboard: No data for year {$year}, returning empty monthly data");
@@ -348,7 +538,7 @@ class DashboardController extends Controller
     /**
      * Get top performing routes (both fleet and vendor).
      */
-    private function getTopRoutes(int $month, int $year): array
+    private function getTopRoutes(?int $month, ?int $year, bool $showAllYear = true): array
     {
         // Get all routes with their performance data (completed expeditions only)
         $routes = Route::select('routes.id', 'routes.name')
@@ -358,23 +548,40 @@ class DashboardController extends Controller
             ->selectRaw('SUM(CASE WHEN expedition_cost_fleets.total_cost IS NOT NULL THEN expedition_cost_fleets.total_cost ELSE 0 END) as fleet_cost')
             ->selectRaw('SUM(CASE WHEN expedition_cost_vendors.total_cost IS NOT NULL THEN expedition_cost_vendors.total_cost ELSE 0 END) as vendor_cost')
             ->leftJoin('expeditions', 'routes.id', '=', 'expeditions.route_id')
-            ->leftJoin('expedition_cost_fleets', function($join) use ($month, $year) {
+            ->leftJoin('expedition_cost_fleets', function($join) use ($month, $year, $showAllYear) {
                 $join->on('expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
                      ->where('expeditions.expedition_type', '=', 'fleet')
-                     ->where('expeditions.status', '=', 'completed')
-                     ->whereMonth('expeditions.created_at', $month)
-                     ->whereYear('expeditions.created_at', $year);
+                     ->where('expeditions.status', '=', 'completed');
+                
+                if (!$showAllYear && $year) {
+                    $join->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $join->whereMonth('expeditions.created_at', $month);
+                }
             })
-            ->leftJoin('expedition_cost_vendors', function($join) use ($month, $year) {
+            ->leftJoin('expedition_cost_vendors', function($join) use ($month, $year, $showAllYear) {
                 $join->on('expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
                      ->where('expeditions.expedition_type', '=', 'vendor')
-                     ->where('expeditions.status', '=', 'completed')
-                     ->whereMonth('expeditions.created_at', $month)
-                     ->whereYear('expeditions.created_at', $year);
-            })
-            ->whereMonth('expeditions.created_at', $month)
-            ->whereYear('expeditions.created_at', $year)
-            ->where('expeditions.status', 'completed')
+                     ->where('expeditions.status', '=', 'completed');
+                
+                if (!$showAllYear && $year) {
+                    $join->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $join->whereMonth('expeditions.created_at', $month);
+                }
+            });
+        
+        // Apply year filter to main query
+        if (!$showAllYear && $year) {
+            $routes->whereYear('expeditions.created_at', $year);
+        }
+        if ($month) {
+            $routes->whereMonth('expeditions.created_at', $month);
+        }
+        
+        $routes = $routes->where('expeditions.status', 'completed')
             ->groupBy('routes.id', 'routes.name')
             ->having('total_expeditions', '>', 0)
             ->get()
@@ -401,25 +608,37 @@ class DashboardController extends Controller
     /**
      * Get cost breakdown by category (both fleet and vendor).
      */
-    private function getCostBreakdown(int $month, int $year): array
+    private function getCostBreakdown(?int $month, ?int $year, bool $showAllYear = true): array
     {
         $breakdown = [];
         
         // Fleet costs
-        $fleetTotalCost = ExpeditionCostFleet::select('expedition_cost_fleets.total_cost')
+        $fleetQuery = ExpeditionCostFleet::select('expedition_cost_fleets.total_cost')
             ->join('expeditions', 'expedition_cost_fleets.expedition_id', '=', 'expeditions.id')
-            ->whereMonth('expeditions.created_at', $month)
-            ->whereYear('expeditions.created_at', $year)
-            ->where('expeditions.expedition_type', 'fleet')
-            ->sum('expedition_cost_fleets.total_cost');
+            ->where('expeditions.expedition_type', 'fleet');
+        
+        if (!$showAllYear && $year) {
+            $fleetQuery->whereYear('expeditions.created_at', $year);
+        }
+        if ($month) {
+            $fleetQuery->whereMonth('expeditions.created_at', $month);
+        }
+        
+        $fleetTotalCost = $fleetQuery->sum('expedition_cost_fleets.total_cost');
         
         // Vendor costs
-        $vendorTotalCost = ExpeditionCostVendor::select('expedition_cost_vendors.total_cost')
+        $vendorQuery = ExpeditionCostVendor::select('expedition_cost_vendors.total_cost')
             ->join('expeditions', 'expedition_cost_vendors.expedition_id', '=', 'expeditions.id')
-            ->whereMonth('expeditions.created_at', $month)
-            ->whereYear('expeditions.created_at', $year)
-            ->where('expeditions.expedition_type', 'vendor')
-            ->sum('expedition_cost_vendors.total_cost');
+            ->where('expeditions.expedition_type', 'vendor');
+        
+        if (!$showAllYear && $year) {
+            $vendorQuery->whereYear('expeditions.created_at', $year);
+        }
+        if ($month) {
+            $vendorQuery->whereMonth('expeditions.created_at', $month);
+        }
+        
+        $vendorTotalCost = $vendorQuery->sum('expedition_cost_vendors.total_cost');
         
         $totalCost = $fleetTotalCost + $vendorTotalCost;
         
@@ -439,12 +658,18 @@ class DashboardController extends Controller
             ];
             
             foreach ($fleetCategories as $name => $field) {
-                $amount = ExpeditionCostFleet::select('expedition_cost_fleets.id')
+                $amountQuery = ExpeditionCostFleet::select('expedition_cost_fleets.id')
                     ->join('expeditions', 'expedition_cost_fleets.expedition_id', '=', 'expeditions.id')
-                    ->whereMonth('expeditions.created_at', $month)
-                    ->whereYear('expeditions.created_at', $year)
-                    ->where('expeditions.expedition_type', 'fleet')
-                    ->sum($field);
+                    ->where('expeditions.expedition_type', 'fleet');
+                
+                if (!$showAllYear && $year) {
+                    $amountQuery->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $amountQuery->whereMonth('expeditions.created_at', $month);
+                }
+                
+                $amount = $amountQuery->sum($field);
                 
                 if ($amount > 0) {
                     $percentage = ($amount / $totalCost) * 100;
@@ -466,12 +691,18 @@ class DashboardController extends Controller
             ];
             
             foreach ($vendorCategories as $name => $field) {
-                $amount = ExpeditionCostVendor::select('expedition_cost_vendors.id')
+                $amountQuery = ExpeditionCostVendor::select('expedition_cost_vendors.id')
                     ->join('expeditions', 'expedition_cost_vendors.expedition_id', '=', 'expeditions.id')
-                    ->whereMonth('expeditions.created_at', $month)
-                    ->whereYear('expeditions.created_at', $year)
-                    ->where('expeditions.expedition_type', 'vendor')
-                    ->sum($field);
+                    ->where('expeditions.expedition_type', 'vendor');
+                
+                if (!$showAllYear && $year) {
+                    $amountQuery->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $amountQuery->whereMonth('expeditions.created_at', $month);
+                }
+                
+                $amount = $amountQuery->sum($field);
                 
                 if ($amount > 0) {
                     $percentage = ($amount / $totalCost) * 100;
@@ -684,18 +915,31 @@ class DashboardController extends Controller
     /**
      * Get fleet utilization data.
      */
-    private function getFleetUtilization(): array
+    private function getFleetUtilization(?int $year, bool $showAllYear = true): array
     {
         $totalFleets = Fleet::count();
-        $activeFleets = Fleet::whereHas('expeditions', function($query) {
-            $query->where('expeditions.created_at', '>=', Carbon::now()->subDays(30));
-        })->count();
         
-        $fleetTypes = FleetType::withCount(['fleets' => function($query) {
-            $query->whereHas('expeditions', function($subQuery) {
-                $subQuery->where('expeditions.created_at', '>=', Carbon::now()->subDays(30));
+        $activeFleetsQuery = Fleet::whereHas('expeditions', function($query) use ($year, $showAllYear) {
+            if (!$showAllYear && $year) {
+                $query->whereYear('expeditions.created_at', $year);
+            } else {
+                $query->where('expeditions.created_at', '>=', Carbon::now()->subDays(30));
+            }
+        });
+        
+        $activeFleets = $activeFleetsQuery->count();
+        
+        $fleetTypesQuery = FleetType::withCount(['fleets' => function($query) use ($year, $showAllYear) {
+            $query->whereHas('expeditions', function($subQuery) use ($year, $showAllYear) {
+                if (!$showAllYear && $year) {
+                    $subQuery->whereYear('expeditions.created_at', $year);
+                } else {
+                    $subQuery->where('expeditions.created_at', '>=', Carbon::now()->subDays(30));
+                }
             });
-        }])->get();
+        }]);
+        
+        $fleetTypes = $fleetTypesQuery->get();
         
         return [
             'total' => $totalFleets,
@@ -708,7 +952,7 @@ class DashboardController extends Controller
     /**
      * Get customer analytics (both fleet and vendor expeditions).
      */
-    private function getCustomerAnalytics(int $month, int $year): array
+    private function getCustomerAnalytics(?int $month, ?int $year, bool $showAllYear = true): array
     {
         // Get all customers with their expedition data
         $customers = Customer::select('customers.id', 'customers.name')
@@ -716,21 +960,38 @@ class DashboardController extends Controller
             ->selectRaw('SUM(CASE WHEN expedition_cost_fleets.sales_amount IS NOT NULL THEN expedition_cost_fleets.sales_amount ELSE 0 END) as fleet_revenue')
             ->selectRaw('SUM(CASE WHEN expedition_cost_vendors.sales_amount IS NOT NULL THEN expedition_cost_vendors.sales_amount ELSE 0 END) as vendor_revenue')
             ->leftJoin('expeditions', 'customers.id', '=', 'expeditions.customer_id')
-            ->leftJoin('expedition_cost_fleets', function($join) use ($month, $year) {
+            ->leftJoin('expedition_cost_fleets', function($join) use ($month, $year, $showAllYear) {
                 $join->on('expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
-                     ->where('expeditions.expedition_type', '=', 'fleet')
-                     ->whereMonth('expeditions.created_at', $month)
-                     ->whereYear('expeditions.created_at', $year);
+                     ->where('expeditions.expedition_type', '=', 'fleet');
+                
+                if (!$showAllYear && $year) {
+                    $join->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $join->whereMonth('expeditions.created_at', $month);
+                }
             })
-            ->leftJoin('expedition_cost_vendors', function($join) use ($month, $year) {
+            ->leftJoin('expedition_cost_vendors', function($join) use ($month, $year, $showAllYear) {
                 $join->on('expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
-                     ->where('expeditions.expedition_type', '=', 'vendor')
-                     ->whereMonth('expeditions.created_at', $month)
-                     ->whereYear('expeditions.created_at', $year);
-            })
-            ->whereMonth('expeditions.created_at', $month)
-            ->whereYear('expeditions.created_at', $year)
-            ->groupBy('customers.id', 'customers.name')
+                     ->where('expeditions.expedition_type', '=', 'vendor');
+                
+                if (!$showAllYear && $year) {
+                    $join->whereYear('expeditions.created_at', $year);
+                }
+                if ($month) {
+                    $join->whereMonth('expeditions.created_at', $month);
+                }
+            });
+        
+        // Apply year filter to main query
+        if (!$showAllYear && $year) {
+            $customers->whereYear('expeditions.created_at', $year);
+        }
+        if ($month) {
+            $customers->whereMonth('expeditions.created_at', $month);
+        }
+        
+        $customers = $customers->groupBy('customers.id', 'customers.name')
             ->having('total_expeditions', '>', 0)
             ->get()
             ->map(function($customer) {
@@ -747,38 +1008,87 @@ class DashboardController extends Controller
             ->values()
             ->toArray();
             
+        // Get active customers count
+        $activeCustomersQuery = Customer::whereHas('expeditions', function($query) use ($month, $year, $showAllYear) {
+            if (!$showAllYear && $year) {
+                $query->whereYear('expeditions.created_at', $year);
+            }
+            if ($month) {
+                $query->whereMonth('expeditions.created_at', $month);
+            }
+        });
+        
         return [
             'topCustomers' => $customers,
             'totalCustomers' => Customer::count(),
-            'activeCustomers' => Customer::whereHas('expeditions', function($query) use ($month, $year) {
-                $query->whereMonth('expeditions.created_at', $month)->whereYear('expeditions.created_at', $year);
-            })->count(),
+            'activeCustomers' => $activeCustomersQuery->count(),
         ];
     }
 
     /**
      * Get vendor performance data.
      */
-    private function getVendorPerformance(int $month, int $year): array
+    private function getVendorPerformance(?int $month, ?int $year, bool $showAllYear = true): array
     {
-        $vendorStats = Vendor::select('vendors.company')
+        $vendorStatsQuery = Vendor::select('vendors.company')
             ->selectRaw('COUNT(expeditions.id) as expedition_count')
             ->selectRaw('AVG(expedition_cost_vendors.vendor_cost) as avg_cost')
             ->join('expeditions', 'vendors.id', '=', 'expeditions.vendor_id')
-            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
-            ->whereMonth('expeditions.created_at', $month)
-            ->whereYear('expeditions.created_at', $year)
-            ->groupBy('vendors.id', 'vendors.company')
+            ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id');
+        
+        if (!$showAllYear && $year) {
+            $vendorStatsQuery->whereYear('expeditions.created_at', $year);
+        }
+        if ($month) {
+            $vendorStatsQuery->whereMonth('expeditions.created_at', $month);
+        }
+        
+        $vendorStats = $vendorStatsQuery->groupBy('vendors.id', 'vendors.company')
             ->orderByDesc('expedition_count')
             ->limit(5)
             ->get();
+        
+        // Get active vendors count
+        $activeVendorsQuery = Vendor::whereHas('expeditions', function($query) use ($month, $year, $showAllYear) {
+            if (!$showAllYear && $year) {
+                $query->whereYear('expeditions.created_at', $year);
+            }
+            if ($month) {
+                $query->whereMonth('expeditions.created_at', $month);
+            }
+        });
             
         return [
             'vendorStats' => $vendorStats,
             'totalVendors' => Vendor::count(),
-            'activeVendors' => Vendor::whereHas('expeditions', function($query) use ($month, $year) {
-                $query->whereMonth('expeditions.created_at', $month)->whereYear('expeditions.created_at', $year);
-            })->count(),
+            'activeVendors' => $activeVendorsQuery->count(),
         ];
+    }
+
+    /**
+     * Test method to verify year filtering is working
+     */
+    public function testYearFilter(Request $request)
+    {
+        $year = $request->integer('year', 2024);
+        $showAllYear = $request->boolean('all_year', false);
+        
+        // Test expedition counts
+        $allTimeCount = Expedition::count();
+        $yearCount = Expedition::whereYear('created_at', $year)->count();
+        
+        // Test revenue
+        $allTimeRevenue = $this->getRevenue(null, true);
+        $yearRevenue = $this->getRevenue($year, false);
+        
+        return response()->json([
+            'year' => $year,
+            'showAllYear' => $showAllYear,
+            'allTimeExpeditions' => $allTimeCount,
+            'yearExpeditions' => $yearCount,
+            'allTimeRevenue' => $allTimeRevenue,
+            'yearRevenue' => $yearRevenue,
+            'expeditions_in_year' => Expedition::whereYear('created_at', $year)->get(['id', 'created_at', 'status'])->toArray()
+        ]);
     }
 }

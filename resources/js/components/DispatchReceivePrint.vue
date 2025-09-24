@@ -2,7 +2,7 @@
   <div class="dispatch-receive-print">
     <!-- Logo -->
     <div class="logo-section">
-      <img src="/assets/images/logo/logo.png" alt="AHP LOGISTICS" class="header-logo" />
+      <img src="/assets/images/logo/logo.png" alt="TMS (Transportation Management System)" class="header-logo" />
     </div>
 
     <!-- Title and Number -->

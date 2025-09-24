@@ -2,7 +2,7 @@
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import { 
     TrendingUp, 
     TrendingDown, 
@@ -23,8 +23,12 @@ import {
     ArrowUpRight,
     ArrowDownRight,
     Eye,
-    EyeOff
+    EyeOff,
+    Filter,
+    ChevronDown,
+    Loader2
 } from 'lucide-vue-next';
+import { router } from '@inertiajs/vue3';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -101,9 +105,20 @@ interface DashboardProps {
         totalVendors: number;
         activeVendors: number;
     };
+    availableYears: number[];
+    currentFilters: {
+        showAllYear: boolean;
+        selectedYear: number;
+    };
 }
 
 const props = defineProps<DashboardProps>();
+
+// Time filter state
+const showAllYear = ref(props.currentFilters.showAllYear);
+const selectedYear = ref(props.currentFilters.selectedYear);
+const isLoading = ref(false);
+const availableYears = ref<number[]>(props.availableYears);
 
 // Use props data
 const dashboardData = ref({
@@ -228,6 +243,77 @@ const getTrendColor = (current: number, previous: number) => {
     if (current < previous) return 'text-red-600';
     return 'text-gray-600';
 };
+
+
+// Fetch dashboard data with filters
+const fetchDashboardData = async () => {
+    isLoading.value = true;
+    try {
+        const params = showAllYear.value 
+            ? { all_year: true }
+            : { all_year: false, year: selectedYear.value };
+        
+        console.log('Fetching dashboard data with params:', params);
+            
+        router.get('/dashboard', params, {
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: (page) => {
+                // Update dashboard data with new data from server
+                if (page.props.kpis) {
+                    dashboardData.value.kpis = page.props.kpis as typeof dashboardData.value.kpis;
+                }
+                if (page.props.expeditionStatus) {
+                    dashboardData.value.expeditionStatus = page.props.expeditionStatus as typeof dashboardData.value.expeditionStatus;
+                }
+                if (page.props.monthlyRevenue) {
+                    dashboardData.value.monthlyRevenue = page.props.monthlyRevenue as typeof dashboardData.value.monthlyRevenue;
+                }
+                if (page.props.topRoutes) {
+                    dashboardData.value.topRoutes = page.props.topRoutes as typeof dashboardData.value.topRoutes;
+                }
+                if (page.props.costBreakdown) {
+                    dashboardData.value.costBreakdown = page.props.costBreakdown as typeof dashboardData.value.costBreakdown;
+                }
+                if (page.props.recentAlerts) {
+                    dashboardData.value.recentAlerts = page.props.recentAlerts as typeof dashboardData.value.recentAlerts;
+                }
+                if (page.props.fleetUtilization) {
+                    dashboardData.value.fleetUtilization = page.props.fleetUtilization as typeof dashboardData.value.fleetUtilization;
+                }
+                if (page.props.customerAnalytics) {
+                    dashboardData.value.customerAnalytics = page.props.customerAnalytics as typeof dashboardData.value.customerAnalytics;
+                }
+                if (page.props.vendorPerformance) {
+                    dashboardData.value.vendorPerformance = page.props.vendorPerformance as typeof dashboardData.value.vendorPerformance;
+                }
+            },
+            onError: (errors) => {
+                console.error('Error fetching dashboard data:', errors);
+            },
+            onFinish: () => {
+                isLoading.value = false;
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+        isLoading.value = false;
+    }
+};
+
+// Watch for filter changes (only after initial load)
+const isInitialLoad = ref(true);
+
+watch([showAllYear, selectedYear], () => {
+    if (!isInitialLoad.value) {
+        fetchDashboardData();
+    }
+});
+
+// Mark initial load as complete after component is mounted
+onMounted(() => {
+    isInitialLoad.value = false;
+});
 </script>
 
 <template>
@@ -246,8 +332,79 @@ const getTrendColor = (current: number, previous: number) => {
                 </div>
             </div>
 
+            <!-- Integrated Time Filter Section -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700 rounded-2xl border border-blue-200 dark:border-gray-600 p-6 shadow-lg hover:shadow-xl transition-all duration-300 backdrop-blur-sm">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <!-- Left Side - Title and Description -->
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 p-3 bg-blue-100 dark:bg-blue-900/30 rounded-xl">
+                            <Calendar class="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">Time Period Analysis</h3>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">
+                                {{ showAllYear ? 'Viewing comprehensive data across all time periods' : `Analyzing data for ${selectedYear}` }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Right Side - Filter Controls -->
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <!-- All Year Toggle with Enhanced Design -->
+                        <div class="flex items-center gap-3">
+                            <div class="flex items-center gap-2">
+                                <label class="relative inline-flex items-center cursor-pointer group">
+                                    <input 
+                                        type="checkbox" 
+                                        v-model="showAllYear"
+                                        class="sr-only peer"
+                                    />
+                                    <div class="w-12 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-gradient-to-r peer-checked:from-blue-500 peer-checked:to-indigo-600 shadow-lg"></div>
+                                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                                        All Time
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Year Selector with Enhanced Design -->
+                        <div class="flex items-center gap-3" v-if="!showAllYear">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Select Year:</span>
+                                <div class="relative">
+                                    <select 
+                                        v-model="selectedYear"
+                                        class="appearance-none bg-white dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-600 rounded-xl px-4 py-2.5 pr-10 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm hover:shadow-md transition-all duration-200 min-w-[120px]"
+                                        :disabled="isLoading"
+                                    >
+                                        <option v-for="year in availableYears" :key="year" :value="year">
+                                            {{ year }}
+                                        </option>
+                                    </select>
+                                    <ChevronDown class="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Loading Indicator with Enhanced Design -->
+                        <div v-if="isLoading" class="flex items-center gap-2 px-4 py-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <Loader2 class="w-4 h-4 animate-spin text-blue-600 dark:text-blue-400" />
+                            <span class="text-sm font-medium text-blue-700 dark:text-blue-300">Updating data...</span>
+                        </div>
+
+                        <!-- Data Summary Badge -->
+                        <div v-if="!isLoading" class="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600 shadow-sm">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                {{ showAllYear ? 'All periods' : `${selectedYear} data` }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- KPI Cards Grid - 6 Cards in 2 Rows -->
-            <div class="space-y-6">
+            <div class="space-y-6" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
                 <!-- Row 1: Core Metrics -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <!-- Total Expeditions -->
@@ -265,7 +422,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-blue-600 dark:text-blue-400">Live tracking</span>
+                                <span class="text-xs text-blue-600 dark:text-blue-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -285,7 +444,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-red-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-red-600 dark:text-red-400">Cancelled</span>
+                                <span class="text-xs text-red-600 dark:text-red-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -305,7 +466,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-orange-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-orange-600 dark:text-orange-400">Controlled</span>
+                                <span class="text-xs text-orange-600 dark:text-orange-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -328,7 +491,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-emerald-600 dark:text-emerald-400">Revenue</span>
+                                <span class="text-xs text-emerald-600 dark:text-emerald-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -348,7 +513,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-purple-600 dark:text-purple-400">Healthy</span>
+                                <span class="text-xs text-purple-600 dark:text-purple-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -368,7 +535,9 @@ const getTrendColor = (current: number, previous: number) => {
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-2">
                                 <div class="w-2 h-2 bg-indigo-400 rounded-full animate-pulse"></div>
-                                <span class="text-xs text-indigo-600 dark:text-indigo-400">Completed</span>
+                                <span class="text-xs text-indigo-600 dark:text-indigo-400">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -376,11 +545,18 @@ const getTrendColor = (current: number, previous: number) => {
             </div>
 
             <!-- Main Analytics Section -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
                 <!-- Revenue vs Cost Chart -->
                 <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 lg:p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4 lg:mb-6">
-                        <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Revenue vs Cost Trend</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Revenue vs Cost Trend</h3>
+                            <div class="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 rounded-full">
+                                <span class="text-xs font-medium text-blue-700 dark:text-blue-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <BarChart3 class="w-4 h-4 lg:w-5 lg:h-5 text-gray-400 flex-shrink-0" />
                     </div>
                     <div class="space-y-3 lg:space-y-4">
@@ -405,7 +581,14 @@ const getTrendColor = (current: number, previous: number) => {
                 <!-- Expedition Status -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 lg:p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4 lg:mb-6">
-                        <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Expedition Status</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Expedition Status</h3>
+                            <div class="px-2 py-1 bg-green-100 dark:bg-green-900/30 rounded-full">
+                                <span class="text-xs font-medium text-green-700 dark:text-green-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <Activity class="w-4 h-4 lg:w-5 lg:h-5 text-gray-400 flex-shrink-0" />
                     </div>
                     <div class="space-y-3 lg:space-y-4">
@@ -424,11 +607,18 @@ const getTrendColor = (current: number, previous: number) => {
             </div>
 
             <!-- Cost Breakdown and Top Routes -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
                 <!-- Cost Breakdown Pie Chart -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 lg:p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4 lg:mb-6">
-                        <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Cost Breakdown</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Cost Breakdown</h3>
+                            <div class="px-2 py-1 bg-orange-100 dark:bg-orange-900/30 rounded-full">
+                                <span class="text-xs font-medium text-orange-700 dark:text-orange-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <PieChart class="w-4 h-4 lg:w-5 lg:h-5 text-gray-400 flex-shrink-0" />
                     </div>
                     <div v-if="dashboardData.costBreakdown.length > 0" class="space-y-2 lg:space-y-3">
@@ -452,7 +642,14 @@ const getTrendColor = (current: number, previous: number) => {
                 <!-- Top Performing Routes -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 lg:p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4 lg:mb-6">
-                        <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Top Performing Routes</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-base lg:text-lg font-semibold text-gray-900 dark:text-white">Top Performing Routes</h3>
+                            <div class="px-2 py-1 bg-purple-100 dark:bg-purple-900/30 rounded-full">
+                                <span class="text-xs font-medium text-purple-700 dark:text-purple-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <Target class="w-4 h-4 lg:w-5 lg:h-5 text-gray-400 flex-shrink-0" />
                     </div>
                     <div v-if="dashboardData.topRoutes.length > 0" class="space-y-3 lg:space-y-4">
@@ -476,11 +673,18 @@ const getTrendColor = (current: number, previous: number) => {
             </div>
 
             <!-- Customer and Vendor Analytics -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
                 <!-- Customer Analytics -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Customer Analytics</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Customer Analytics</h3>
+                            <div class="px-2 py-1 bg-emerald-100 dark:bg-emerald-900/30 rounded-full">
+                                <span class="text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <Users class="w-5 h-5 text-gray-400" />
                     </div>
                     <div class="space-y-4">
@@ -515,7 +719,14 @@ const getTrendColor = (current: number, previous: number) => {
                 <!-- Vendor Performance -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Vendor Performance</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Vendor Performance</h3>
+                            <div class="px-2 py-1 bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                                <span class="text-xs font-medium text-amber-700 dark:text-amber-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <Truck class="w-5 h-5 text-gray-400" />
                     </div>
                     <div class="space-y-4">
@@ -549,11 +760,18 @@ const getTrendColor = (current: number, previous: number) => {
             </div>
 
             <!-- Fleet Utilization and Recent Alerts -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
             <!-- Fleet Utilization Details -->
                 <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
                 <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Fleet Utilization Details</h3>
+                    <div class="flex items-center gap-3">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Fleet Utilization Details</h3>
+                        <div class="px-2 py-1 bg-indigo-100 dark:bg-indigo-900/30 rounded-full">
+                            <span class="text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                                {{ showAllYear ? 'All time' : selectedYear }}
+                            </span>
+                        </div>
+                    </div>
                     <Activity class="w-5 h-5 text-gray-400" />
                 </div>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -589,7 +807,14 @@ const getTrendColor = (current: number, previous: number) => {
                 <!-- Recent Alerts -->
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Alerts</h3>
+                        <div class="flex items-center gap-3">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Recent Alerts</h3>
+                            <div class="px-2 py-1 bg-red-100 dark:bg-red-900/30 rounded-full">
+                                <span class="text-xs font-medium text-red-700 dark:text-red-300">
+                                    {{ showAllYear ? 'All time' : selectedYear }}
+                                </span>
+                            </div>
+                        </div>
                         <AlertCircle class="w-5 h-5 text-gray-400" />
                     </div>
                     <div v-if="dashboardData.recentAlerts.length > 0" class="space-y-3">
@@ -610,7 +835,7 @@ const getTrendColor = (current: number, previous: number) => {
             </div>
 
             <!-- Quick Actions -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm">
+            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm" :class="{ 'opacity-75 transition-opacity duration-300': isLoading }">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-6">Quick Actions</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <a href="/expeditions/create" class="flex items-center gap-3 p-4 text-left rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">

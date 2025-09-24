@@ -18,7 +18,8 @@ import {
     Settings,
     FileText,
     MapPin,
-    UserCheck
+    UserCheck,
+    Newspaper
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
@@ -101,16 +102,6 @@ const sidebarSections: SidebarSection[] = [
                 href: '/terminology',
                 icon: BookOpen,
             }
-        ],
-    },
-    {
-        title: 'Reports',
-        items: [
-            {
-                title: 'Order Report',
-                href: '/reports/order-report',
-                icon: FileText,
-            },
         ],
     },
     {

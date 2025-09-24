@@ -18,23 +18,23 @@ class FleetSeeder extends Seeder
 
         $fleets = [
             [
-                'plate_number' => 'B 9450 scp',
+                'plate_number' => 'B 9450 SCP',
                 'description' => 'Shipping vehicle with plate number B 9450 scp',
             ],
             [
-                'plate_number' => 'B 9464 scp',
+                'plate_number' => 'B 9464 SCP',
                 'description' => 'Shipping vehicle with plate number B 9464 scp',
             ],
             [
-                'plate_number' => 'B 9482 scp',
+                'plate_number' => 'B 9482 SCP',
                 'description' => 'Shipping vehicle with plate number B 9482 scp',
             ],
             [
-                'plate_number' => 'B 9677 scp',
+                'plate_number' => 'B 9677 SCP',
                 'description' => 'Shipping vehicle with plate number B 9677 scp',
             ],
             [
-                'plate_number' => 'B 9673 scp',
+                'plate_number' => 'B 9673 SCP',
                 'description' => 'Shipping vehicle with plate number B 9673 scp',
             ],
         ];

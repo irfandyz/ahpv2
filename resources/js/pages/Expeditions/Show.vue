@@ -4,7 +4,7 @@
       <!-- Header -->
       <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 class="text-2xl font-bold">Expedition Details</h1>
+          <h1 class="text-2xl font-bold text-foreground">Expedition Details</h1>
           <p class="text-muted-foreground">View detailed information for expedition {{ expedition.order_number }}</p>
         </div>
         <div class="flex items-center space-x-3">
@@ -49,8 +49,8 @@
               </CardDescription>
             </div>
             <div class="text-right">
-              <p class="text-sm text-gray-500">Created by</p>
-              <p class="font-medium">{{ expedition.user?.name || 'Unknown' }}</p>
+              <p class="text-sm text-muted-foreground">Created by</p>
+              <p class="font-medium text-foreground">{{ expedition.user?.name || 'Unknown' }}</p>
             </div>
           </div>
         </CardHeader>
@@ -58,67 +58,67 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Basic Information -->
             <div class="space-y-4">
-              <h3 class="text-lg font-semibold text-gray-900 border-b pb-2">Basic Information</h3>
+              <h3 class="text-lg font-semibold text-foreground border-b pb-2">Basic Information</h3>
               
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Input Date</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.input_date) }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Input Date</label>
+                  <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.input_date) }}</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">ETD (Estimated Time of Departure)</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.etd) }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">ETD (Estimated Time of Departure)</label>
+                  <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.etd) }}</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Origin</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.origin }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Origin</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.origin }}</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Destination</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.destination }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Destination</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.destination }}</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Distance</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.distance }} km</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Distance</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.distance }} km</p>
                 </div>
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">ETA (Estimated Time of Arrival)</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.eta) }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">ETA (Estimated Time of Arrival)</label>
+                  <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.eta) }}</p>
                 </div>
               </div>
             </div>
 
             <!-- Route & Sector Information -->
             <div class="space-y-4">
-              <h3 class="text-lg font-semibold text-gray-900 border-b pb-2">Route & Sector</h3>
+              <h3 class="text-lg font-semibold text-foreground border-b pb-2">Route & Sector</h3>
               
               <div class="space-y-3">
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Industry Sector</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.industry_sector?.name || 'Not specified' }}</p>
-                  <p v-if="expedition.industry_sector?.description" class="mt-1 text-xs text-gray-500">
+                  <label class="block text-sm font-medium text-muted-foreground">Industry Sector</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.industry_sector?.name || 'Not specified' }}</p>
+                  <p v-if="expedition.industry_sector?.description" class="mt-1 text-xs text-muted-foreground">
                     {{ expedition.industry_sector.description }}
                   </p>
                 </div>
                 
                 <div>
-                  <label class="block text-sm font-medium text-gray-700">Route</label>
-                  <p class="mt-1 text-sm text-gray-900">
+                  <label class="block text-sm font-medium text-muted-foreground">Route</label>
+                  <p class="mt-1 text-sm text-foreground">
                     <span class="font-bold">{{ expedition.route?.name || 'Not specified' }}</span>
-                    <span class="text-xs text-gray-500"> - {{ expedition.route?.moda || 'Not specified' }}</span>
+                    <span class="text-xs text-muted-foreground"> - {{ expedition.route?.moda || 'Not specified' }}</span>
                   </p>
-                  <p v-if="expedition.route?.description" class="mt-1 text-xs text-gray-500">
+                  <p v-if="expedition.route?.description" class="mt-1 text-xs text-muted-foreground">
                     {{ expedition.route.description }}
                   </p>
                 </div>
                 <div v-if="expedition.route?.ratio_cost">
-                  <label class="block text-sm font-medium text-gray-700">Route Ratio Cost</label>
-                  <p class="mt-1 text-sm text-gray-900">Rp.{{ Number(expedition.route.ratio_cost).toLocaleString('id-ID') }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Route Ratio Cost</label>
+                  <p class="mt-1 text-sm text-foreground">Rp.{{ Number(expedition.route.ratio_cost).toLocaleString('id-ID') }}</p>
                 </div>
                 
                 <div v-if="expedition.detail_route">
-                  <label class="block text-sm font-medium text-gray-700">Detail Route</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.detail_route }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Detail Route</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.detail_route }}</p>
                 </div>
               </div>
             </div>
@@ -139,52 +139,52 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Basic Customer Info -->
             <div class="space-y-4">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Basic Information</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2">Basic Information</h4>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Customer Name</label>
-                <p class="mt-1 text-sm text-gray-900">
+                <label class="block text-sm font-medium text-muted-foreground">Customer Name</label>
+                <p class="mt-1 text-sm text-foreground">
                   <Link 
                     :href="route('customers.show', expedition.customer.id)" 
-                    class="text-indigo-600 hover:text-indigo-800 hover:underline transition-colors font-medium"
+                    class="text-primary hover:underline transition-colors font-medium"
                   >
                     {{ expedition.customer.name }}
                   </Link>
                 </p>
               </div>
               <div v-if="expedition.customer.npwp">
-                <label class="block text-sm font-medium text-gray-700">NPWP</label>
-                <p class="mt-1 text-sm text-gray-900 font-mono">{{ expedition.customer.npwp }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">NPWP</label>
+                <p class="mt-1 text-sm text-foreground font-mono">{{ expedition.customer.npwp }}</p>
               </div>
             </div>
 
             <!-- Contact Information -->
             <div class="space-y-4">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Contact Information</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2">Contact Information</h4>
               <div v-if="expedition.customer.address">
-                <label class="block text-sm font-medium text-gray-700">Address</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.customer.address }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Address</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.customer.address }}</p>
               </div>
               <div v-if="expedition.customer.phone">
-                <label class="block text-sm font-medium text-gray-700">Phone</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.customer.phone }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Phone</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.customer.phone }}</p>
               </div>
               <div v-if="expedition.customer.email">
-                <label class="block text-sm font-medium text-gray-700">Email</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.customer.email }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Email</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.customer.email }}</p>
               </div>
             </div>
 
             <!-- PIC Information -->
             <div class="space-y-4 md:col-span-2">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Person in Charge (PIC)</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2">Person in Charge (PIC)</h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div v-if="expedition.customer.pic_name">
-                  <label class="block text-sm font-medium text-gray-700">PIC Name</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.customer.pic_name }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">PIC Name</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.customer.pic_name }}</p>
                 </div>
                 <div v-if="expedition.customer.pic_phone">
-                  <label class="block text-sm font-medium text-gray-700">PIC Phone</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.customer.pic_phone }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">PIC Phone</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.customer.pic_phone }}</p>
                 </div>
               </div>
             </div>
@@ -204,13 +204,13 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Basic Consignee Info -->
             <div class="space-y-4">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Basic Information</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2">Basic Information</h4>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Company Name</label>
-                <p class="mt-1 text-sm text-gray-900">
+                <label class="block text-sm font-medium text-muted-foreground">Company Name</label>
+                <p class="mt-1 text-sm text-foreground">
                   <Link 
                     :href="route('consignees.show', expedition.consignee.id)" 
-                    class="text-purple-600 hover:text-purple-800 hover:underline transition-colors font-medium"
+                    class="text-primary hover:underline transition-colors font-medium"
                   >
                     {{ expedition.consignee.company }}
                   </Link>
@@ -220,18 +220,18 @@
 
             <!-- Contact Information -->
             <div class="space-y-4">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Contact Information</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2">Contact Information</h4>
               <div v-if="expedition.consignee.address">
-                <label class="block text-sm font-medium text-gray-700">Address</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.consignee.address }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Address</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.consignee.address }}</p>
               </div>
               <div v-if="expedition.consignee.phone">
-                <label class="block text-sm font-medium text-gray-700">Phone</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.consignee.phone }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Phone</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.consignee.phone }}</p>
               </div>
               <div v-if="expedition.consignee.email">
-                <label class="block text-sm font-medium text-gray-700">Email</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.consignee.email }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Email</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.consignee.email }}</p>
               </div>
             </div>
           </div>
@@ -250,20 +250,20 @@
           <div v-if="expedition.expedition_type === 'vendor'" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700">Vendor Company</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.vendor?.company || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Vendor Company</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.vendor?.company || 'Not specified' }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Vendor Address</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.vendor?.address || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Vendor Address</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.vendor?.address || 'Not specified' }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Vendor City</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.vendor?.city || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Vendor City</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.vendor?.city || 'Not specified' }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">PIC</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.vendor?.pic || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">PIC</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.vendor?.pic || 'Not specified' }}</p>
               </div>
             </div>
           </div>
@@ -271,20 +271,20 @@
           <div v-else-if="expedition.expedition_type === 'fleet'" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700">Fleet Plate Number</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.fleet?.plate_number || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Fleet Plate Number</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.fleet?.plate_number || 'Not specified' }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Fleet Type</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.fleet?.fleet_type?.name || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Fleet Type</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.fleet?.fleet_type?.name || 'Not specified' }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Driver</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.driver?.name || 'Not specified' }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Driver</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.driver?.name || 'Not specified' }}</p>
               </div>
               <div v-if="expedition.driver?.phone">
-                <label class="block text-sm font-medium text-gray-700">Driver Phone</label>
-                <p class="mt-1 text-sm text-gray-900">{{ expedition.driver.phone }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Driver Phone</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.driver.phone }}</p>
               </div>
             </div>
           </div>
@@ -328,20 +328,20 @@
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700">Vendor Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.vendor_costs.vendor_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Vendor Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.vendor_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Deposit Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.vendor_costs.deposit_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Deposit Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.deposit_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Other Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.vendor_costs.other_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Other Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.other_cost || 0) }}</p>
               </div>
               <div v-if="expedition.vendor_costs.deposit_date">
-                <label class="block text-sm font-medium text-gray-700">Deposit Date</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.vendor_costs.deposit_date) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Deposit Date</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.vendor_costs.deposit_date) }}</p>
               </div>
             </div>
             
@@ -401,40 +401,40 @@
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700">Transportation Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.transportation_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Transportation Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.transportation_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Fuel Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.fuel_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Fuel Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.fuel_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Tolling Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.tolling_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Tolling Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.tolling_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Port Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.port_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Port Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.port_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Insurance Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.insurance_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Insurance Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.insurance_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Driver Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.driver_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Driver Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.driver_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Deposit Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.deposit_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Deposit Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.deposit_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700">Other Cost</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatCurrency(expedition.fleet_costs.other_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Other Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.fleet_costs.other_cost || 0) }}</p>
               </div>
               <div v-if="expedition.fleet_costs.deposit_date">
-                <label class="block text-sm font-medium text-gray-700">Deposit Date</label>
-                <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.fleet_costs.deposit_date) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Deposit Date</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.fleet_costs.deposit_date) }}</p>
               </div>
             </div>
             
@@ -575,48 +575,48 @@
             <!-- Goods Summary -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="space-y-4">
-                <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Goods Summary</h4>
+                <h4 class="text-sm font-semibold text-foreground border-b pb-2">Goods Summary</h4>
                 <div class="grid grid-cols-2 gap-4">
                   <div v-if="expedition.expedition_goods.total_goods">
-                    <label class="block text-sm font-medium text-gray-700">Total Goods</label>
-                    <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.total_goods }}</p>
+                    <label class="block text-sm font-medium text-muted-foreground">Total Goods</label>
+                    <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.total_goods }}</p>
                   </div>
                   <div v-if="expedition.expedition_goods.gross_weight">
-                    <label class="block text-sm font-medium text-gray-700">Gross Weight</label>
-                    <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.gross_weight }} kg</p>
+                    <label class="block text-sm font-medium text-muted-foreground">Gross Weight</label>
+                    <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.gross_weight }} kg</p>
                   </div>
                   <div v-if="expedition.expedition_goods.dimension_total">
-                    <label class="block text-sm font-medium text-gray-700">Dimension Total</label>
-                    <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.dimension_total }} m³</p>
+                    <label class="block text-sm font-medium text-muted-foreground">Dimension Total</label>
+                    <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.dimension_total }} m³</p>
                   </div>
                   <div v-if="expedition.expedition_goods.packaging">
-                    <label class="block text-sm font-medium text-gray-700">Packaging</label>
-                    <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.packaging }}</p>
+                    <label class="block text-sm font-medium text-muted-foreground">Packaging</label>
+                    <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.packaging }}</p>
                   </div>
                 </div>
                 <div v-if="expedition.expedition_goods.good_description">
-                  <label class="block text-sm font-medium text-gray-700">Goods Description</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.good_description }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Goods Description</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.good_description }}</p>
                 </div>
                 <div v-if="expedition.expedition_goods.special_instruction">
-                  <label class="block text-sm font-medium text-gray-700">Special Instructions</label>
-                  <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.special_instruction }}</p>
+                  <label class="block text-sm font-medium text-muted-foreground">Special Instructions</label>
+                  <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.special_instruction }}</p>
                 </div>
               </div>
               
               <div class="space-y-4">
-                <h4 class="text-sm font-semibold text-gray-700 border-b pb-2">Additional Details</h4>
+                <h4 class="text-sm font-semibold text-foreground border-b pb-2">Additional Details</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <!-- Dispatch Section -->
                   <div class="space-y-2">
                     <h5 class="text-sm font-medium text-gray-800">Dispatch</h5>
                     <div v-if="expedition.expedition_goods.date_dispatch">
                       <label class="block text-xs font-medium text-gray-700">Date</label>
-                      <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.expedition_goods.date_dispatch) }}</p>
+                      <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.expedition_goods.date_dispatch) }}</p>
                     </div>
                     <div v-if="expedition.expedition_goods.remark_dispatch">
                       <label class="block text-xs font-medium text-gray-700">Remarks</label>
-                      <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.remark_dispatch }}</p>
+                      <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.remark_dispatch }}</p>
                     </div>
                   </div>
                   
@@ -625,11 +625,11 @@
                     <h5 class="text-sm font-medium text-gray-800">Receive</h5>
                     <div v-if="expedition.expedition_goods.date_receive">
                       <label class="block text-xs font-medium text-gray-700">Date</label>
-                      <p class="mt-1 text-sm text-gray-900">{{ formatDate(expedition.expedition_goods.date_receive) }}</p>
+                      <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.expedition_goods.date_receive) }}</p>
                     </div>
                     <div v-if="expedition.expedition_goods.remark_receive">
                       <label class="block text-xs font-medium text-gray-700">Remarks</label>
-                      <p class="mt-1 text-sm text-gray-900">{{ expedition.expedition_goods.remark_receive }}</p>
+                      <p class="mt-1 text-sm text-foreground">{{ expedition.expedition_goods.remark_receive }}</p>
                     </div>
                   </div>
                 </div>
@@ -640,7 +640,7 @@
             
             <!-- Individual Goods Details -->
             <div v-if="expedition.expedition_goods.good_details && expedition.expedition_goods.good_details.length > 0">
-              <h4 class="text-sm font-semibold text-gray-700 border-b pb-2 mb-4">Individual Goods Details</h4>
+              <h4 class="text-sm font-semibold text-foreground border-b pb-2 mb-4">Individual Goods Details</h4>
               <div class="overflow-x-auto">
                 <table class="w-full border border-gray-200 rounded-lg">
                   <thead class="bg-gray-50">

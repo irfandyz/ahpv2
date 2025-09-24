@@ -65,13 +65,13 @@ class ExpeditionSeeder extends Seeder
                 $expeditionDate = $currentDate->copy()->addDays(rand(0, $currentDate->daysInMonth - 1));
                 $etd = $expeditionDate->copy();
                 $eta = $expeditionDate->copy()->addDays(rand(1, 7));
-                
+                $year = [2024, 2025][rand(0, 1)];
                 // Create expedition
                 $expedition = Expedition::create([
                     'order_number' => 'EXP-' . $orderNumberCounter++,
-                    'input_date' => $expeditionDate->format('Y-m-d'),
-                    'etd' => $etd->format('Y-m-d'),
-                    'eta' => $eta->format('Y-m-d'),
+                    'input_date' => $expeditionDate->format('Y-m-d').'-'.$year,
+                    'etd' => $etd->format('Y-m-d').'-'.$year,
+                    'eta' => $eta->format('Y-m-d').'-'.$year,
                     'origin' => $this->getRandomCity(),
                     'destination' => $this->getRandomCity(),
                     'distance' => rand(50, 1000),

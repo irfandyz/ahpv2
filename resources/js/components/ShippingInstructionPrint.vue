@@ -2,14 +2,14 @@
   <div class="shipping-instruction-print">
     <!-- Logo Section -->
     <div class="logo-section">
-      <img src="/assets/images/logo/logo.png" alt="ARKADAYA EXPRESS LOGISTICS" class="header-logo" />
+      <img src="/assets/images/logo/logo.png" alt="TMS (Transportation Management System)" class="header-logo" />
     </div>
 
     <!-- Print Header -->
     <div class="print-header">
       <h1 class="document-title">SHIPPING INSTRUCTION</h1>
       <div class="document-number">
-        No: <span class="number-field">{{ expedition?.id || '_________' }}</span>/AHP-SI/<span class="year-field">{{ String(new Date().getMonth() + 1).padStart(2, '0') }}/{{ new Date().getFullYear() }}</span>
+        No: <span class="number-field">{{ expedition?.id || '_________' }}</span>/TMS-SI/<span class="year-field">{{ String(new Date().getMonth() + 1).padStart(2, '0') }}/{{ new Date().getFullYear() }}</span>
       </div>
     </div>
 
@@ -191,9 +191,9 @@
 
     <!-- Company Footer -->
     <div class="company-footer">
-      <p>PT. ARKADAYA HAKATO PERSADA</p>
+      <p>TMS (Transportation Management System)</p>
       <p>Jl. Raya Mabes Hankam No. 41 RT07/002 Jakarta Timur, DKI Jakarta</p>
-      <p>Email: info@arkadaya.com</p>
+      <p>Email: info@tms.com</p>
     </div>
 
   </div>

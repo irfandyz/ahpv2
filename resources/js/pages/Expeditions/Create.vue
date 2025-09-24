@@ -4,10 +4,10 @@
       <!-- Header -->
       <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 class="text-2xl font-bold">Create Expedition</h1>
+          <h1 class="text-2xl font-bold text-foreground">Create Expedition</h1>
           <p class="text-muted-foreground">Add a new transportation expedition</p>
         </div>
-        <Link :href="route('expeditions.index')" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+        <Link :href="route('expeditions.index')" class="inline-flex items-center px-4 py-2 border rounded-md text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
           <Icon name="arrow-left" class="mr-2 h-4 w-4" />
           Back to List
         </Link>
@@ -25,7 +25,7 @@
           <form @submit.prevent="submit" class="space-y-6">
             <!-- Order Number Field -->
             <div>
-              <label for="order_number" class="block text-sm font-medium text-gray-700 mb-2">
+              <label for="order_number" class="block text-sm font-medium text-muted-foreground mb-2">
                 Order Number <span class="text-red-500">*</span>
               </label>
               <input
@@ -33,7 +33,7 @@
                 v-model="form.order_number"
                 type="text"
                 required
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                 placeholder="Enter unique order number (e.g., EXP-2024-001)"
               />
               <div v-if="form.errors.order_number" class="mt-1 text-sm text-red-600">
@@ -43,7 +43,7 @@
 
             <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
-                <label for="customer_id" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="customer_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Customer <span class="text-red-500">*</span>
                 </label>
                 <div class="relative">
@@ -53,7 +53,7 @@
                     v-model="customerSearch"
                     type="text"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="Search and select customer"
                     @focus="showCustomerDropdown = true"
                     @blur="handleCustomerBlur"
@@ -64,19 +64,19 @@
                   </div>
                   
                   <!-- Customer Dropdown -->
-                  <div v-if="showCustomerDropdown" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                  <div v-if="showCustomerDropdown" class="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-auto">
                     <div v-for="customer in filteredCustomers" :key="customer.id" 
-                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                         class="px-3 py-2 hover:bg-muted cursor-pointer"
                          @click="selectCustomer(customer)">
-                      <div class="font-medium">{{ customer.name }}</div>
-                      <div class="text-sm text-gray-600">{{ customer.address }}</div>
+                      <div class="font-medium text-foreground">{{ customer.name }}</div>
+                      <div class="text-sm text-muted-foreground">{{ customer.address }}</div>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label for="consignee_id" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="consignee_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Consignee <span class="text-red-500">*</span>
                 </label>
                 <div class="relative">
@@ -86,7 +86,7 @@
                     v-model="consigneeSearch"
                     type="text"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="Search and select consignee"
                     @focus="showConsigneeDropdown = true"
                     @blur="handleConsigneeBlur"
@@ -97,19 +97,19 @@
                   </div>
                   
                   <!-- Consignee Dropdown -->
-                  <div v-if="showConsigneeDropdown" class="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                  <div v-if="showConsigneeDropdown" class="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-auto">
                     <div v-for="consignee in filteredConsignees" :key="consignee.id" 
-                         class="px-3 py-2 hover:bg-gray-100 cursor-pointer"
+                         class="px-3 py-2 hover:bg-muted cursor-pointer"
                          @click="selectConsignee(consignee)">
-                      <div class="font-medium">{{ consignee.company }}</div>
-                      <div class="text-sm text-gray-600">{{ consignee.address }}</div>
+                      <div class="font-medium text-foreground">{{ consignee.company }}</div>
+                      <div class="text-sm text-muted-foreground">{{ consignee.address }}</div>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label for="input_date" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="input_date" class="block text-sm font-medium text-muted-foreground mb-2">
                   Input Date <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -118,7 +118,7 @@
                   v-model="form.input_date"
                   type="date"
                   required
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                 />
                 <div v-if="form.errors.input_date" class="mt-1 text-sm text-red-600">
                   {{ form.errors.input_date }}
@@ -127,7 +127,7 @@
 
               <div class="grid grid-cols-3 gap-4">
                 <div>
-                  <label for="etd" class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="etd" class="block text-sm font-medium text-muted-foreground mb-2">
                     ETD (Estimated Time of Departure) <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -136,7 +136,7 @@
                     v-model="form.etd"
                     type="date"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   />
                   <div v-if="form.errors.etd" class="mt-1 text-sm text-red-600">
                     {{ form.errors.etd }}
@@ -144,7 +144,7 @@
                 </div>
 
                 <div>
-                  <label for="eta" class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="eta" class="block text-sm font-medium text-muted-foreground mb-2">
                     ETA (Estimated Time of Arrival) <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -153,7 +153,7 @@
                     v-model="form.eta"
                     type="date"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   />
                   <div v-if="form.errors.eta" class="mt-1 text-sm text-red-600">
                     {{ form.errors.eta }}
@@ -161,7 +161,7 @@
                 </div>
 
                 <div>
-                  <label for="distance" class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="distance" class="block text-sm font-medium text-muted-foreground mb-2">
                     Distance <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -171,7 +171,7 @@
                     type="number"
                     min="0"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="km"
                   />
                   <div v-if="form.errors.distance" class="mt-1 text-sm text-red-600">
@@ -182,7 +182,7 @@
 
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label for="origin" class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="origin" class="block text-sm font-medium text-muted-foreground mb-2">
                     Origin <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -190,7 +190,7 @@
                     v-model="form.origin"
                     type="text"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="Enter origin location"
                   />
                   <div v-if="form.errors.origin" class="mt-1 text-sm text-red-600">
@@ -199,7 +199,7 @@
                 </div>
 
                 <div>
-                  <label for="destination" class="block text-sm font-medium text-gray-700 mb-2">
+                  <label for="destination" class="block text-sm font-medium text-muted-foreground mb-2">
                     Destination <span class="text-red-500">*</span>
                   </label>
                   <input
@@ -207,7 +207,7 @@
                     v-model="form.destination"
                     type="text"
                     required
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     placeholder="Enter destination location"
                   />
                   <div v-if="form.errors.destination" class="mt-1 text-sm text-red-600">
@@ -217,7 +217,7 @@
               </div>
 
               <div>
-                <label for="industry_sector_id" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="industry_sector_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Industry Sector <span class="text-red-500">*</span>
                 </label>
                 <div class="relative">
@@ -226,19 +226,20 @@
                     v-model="industrySectorSearch"
                     type="text"
                     placeholder="Search industry sector..."
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     @focus="showIndustrySectorDropdown = true"
                     @blur="handleIndustrySectorBlur"
                     @input="filterIndustrySectors"
                   />
-                  <div v-if="showIndustrySectorDropdown && filteredIndustrySectors.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                  <div v-if="showIndustrySectorDropdown && filteredIndustrySectors.length > 0" class="absolute z-10 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-y-auto">
                     <div
                       v-for="sector in filteredIndustrySectors"
                       :key="sector.id"
                       @mousedown="selectIndustrySector(sector)"
-                      class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                      class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                     >
-                      {{ sector.name }}
+                      <div class="font-medium text-foreground">{{ sector.name }}</div>
+                      <div class="text-xs text-muted-foreground">{{ sector.description }}</div>
                     </div>
                   </div>
                 </div>
@@ -248,7 +249,7 @@
               </div>
 
               <div>
-                <label for="route_id" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="route_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Route <span class="text-red-500">*</span>
                 </label>
                 
@@ -257,7 +258,7 @@
                   <select
                     v-model="selectedRouteModa"
                     @change="filterRoutesByModa"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   >
                     <option value="">Select moda</option>
                     <option value="LAND">LAND</option>
@@ -277,7 +278,7 @@
                     v-model="form.route_id"
                     :disabled="!selectedRouteModa"
                     :class="[
-                      'w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
+                      'w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary',
                       !selectedRouteModa ? 'bg-gray-100 cursor-not-allowed' : '',
                       form.errors.route_id ? 'border-red-500 focus:border-red-500' : ''
                     ]"
@@ -299,14 +300,14 @@
 
               <!-- Product Details -->
               <div>
-                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="description" class="block text-sm font-medium text-muted-foreground mb-2">
                   Product Details
                 </label>
                 <input
                   id="description"
                   v-model="form.description"
                   type="text"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="Enter product details, specifications, or special requirements"
                 />
                 <div v-if="form.errors.description" class="mt-1 text-sm text-red-600">
@@ -315,14 +316,14 @@
               </div>
 
               <div>
-                <label for="detail_route" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="detail_route" class="block text-sm font-medium text-muted-foreground mb-2">
                   Detail Route
                 </label>
                 <input
                   id="detail_route"
                   v-model="form.detail_route"
                   type="text"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="Enter specific route details, PP, One Way, Daily, Roro, Container, etc."
                 />
                 <div v-if="form.errors.detail_route" class="mt-1 text-sm text-red-600">
@@ -400,7 +401,7 @@
                  
                                    <!-- Vendor Field (shown when expedition type is 'vendor') -->
                   <div v-if="expeditionType === 'vendor'" class="w-full">
-                <label for="vendor_id" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="vendor_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Vendor <span class="text-red-500">*</span>
                 </label>
                 <div class="relative">
@@ -408,17 +409,17 @@
                     v-model="vendorSearch"
                     type="text"
                     placeholder="Search vendor..."
-                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                     @focus="showVendorDropdown = true"
                     @blur="handleVendorBlur"
                     @input="filterVendors"
                   />
-                  <div v-if="showVendorDropdown && filteredVendors.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                  <div v-if="showVendorDropdown && filteredVendors.length > 0" class="absolute z-10 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-y-auto">
                     <div
                       v-for="vendor in filteredVendors"
                       :key="vendor.id"
                       @mousedown="selectVendor(vendor)"
-                      class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                      class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                     >
                       {{ vendor.company }}
                     </div>
@@ -472,7 +473,7 @@
 
                   <!-- Fleet Field (shown when expedition type is 'fleet') -->
                   <div v-if="expeditionType === 'fleet'">
-                    <label for="fleet_id" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="fleet_id" class="block text-sm font-medium text-muted-foreground mb-2">
                       Fleet Vehicle <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
@@ -480,17 +481,17 @@
                         v-model="fleetSearch"
                         type="text"
                         placeholder="Search fleet vehicle..."
-                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                         @focus="showFleetDropdown = true"
                         @blur="handleFleetBlur"
                         @input="filterFleets"
                       />
-                      <div v-if="showFleetDropdown && filteredFleets.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      <div v-if="showFleetDropdown && filteredFleets.length > 0" class="absolute z-10 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-y-auto">
                         <div
                           v-for="fleet in filteredFleets"
                           :key="fleet.id"
                           @mousedown="selectFleet(fleet)"
-                          class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                          class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                         >
                           {{ fleet.plate_number }} - {{ fleet.fleet_type?.name || 'Unknown Type' }}
                         </div>
@@ -503,7 +504,7 @@
 
                   <!-- Driver Field (shown when expedition type is 'fleet') -->
                   <div v-if="expeditionType === 'fleet'">
-                    <label for="driver_id" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="driver_id" class="block text-sm font-medium text-muted-foreground mb-2">
                       Driver <span class="text-red-500">*</span>
                 </label>
                     <div class="relative">
@@ -511,17 +512,17 @@
                         v-model="driverSearch"
                         type="text"
                         placeholder="Search driver..."
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                         @focus="showDriverDropdown = true"
                         @blur="handleDriverBlur"
                         @input="filterDrivers"
                       />
-                      <div v-if="showDriverDropdown && filteredDrivers.length > 0" class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                      <div v-if="showDriverDropdown && filteredDrivers.length > 0" class="absolute z-10 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-60 overflow-y-auto">
                         <div
                           v-for="driver in filteredDrivers"
                           :key="driver.id"
                           @mousedown="selectDriver(driver)"
-                          class="px-3 py-2 hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
+                          class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                         >
                           {{ driver.name }} - {{ driver.phone }}
                         </div>
@@ -543,7 +544,7 @@
 
                   <!-- Sales Amount Field -->
                   <div class="mb-4">
-                    <label for="sales_amount" class="block text-sm font-medium text-gray-700 mb-2">
+                    <label for="sales_amount" class="block text-sm font-medium text-muted-foreground mb-2">
                       Sales Amount <span class="text-red-500">*</span>
                     </label>
                     <input
@@ -552,7 +553,7 @@
                       type="number"
                       min="0"
                       required
-                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                       placeholder="Enter sales amount"
                     />
                     <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
@@ -588,11 +589,11 @@
                       <div class="grid grid-cols-2 gap-4">
                         <div>
                           <label for="deposit_cost_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
-                          <input id="deposit_cost_v" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter deposit cost" />
+                          <input id="deposit_cost_v" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
                         </div>
                         <div>
                           <label for="deposit_date_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
-                          <input id="deposit_date_v" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                          <input id="deposit_date_v" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
                         </div>
                       </div>
                     </div>
@@ -600,7 +601,7 @@
                     <!-- Vendor Cost -->
                       <div>
                         <label for="vendor_cost" class="block text-sm font-medium text-gray-700 mb-1">Vendor Cost</label>
-                        <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter vendor cost" />
+                        <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter vendor cost" />
                       </div>
 
                     <!-- Dynamic Other Costs Section -->
@@ -635,7 +636,7 @@
                               <input
                                 v-model="cost.name"
                                 type="text"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="e.g., Loading Fee"
                               />
                             </div>
@@ -645,7 +646,7 @@
                                 v-model="cost.amount"
                                 type="number"
                                 min="0"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="0"
                               />
                             </div>
@@ -654,7 +655,7 @@
                               <input
                                 v-model="cost.description"
                                 type="text"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="Optional description"
                               />
                             </div>
@@ -695,7 +696,7 @@
                         id="vendor_description"
                         v-model="form.vendor_description"
                         rows="4"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
                         placeholder="Enter additional details, notes, or special requirements for vendor expedition"
                       ></textarea>
                     </div>
@@ -711,11 +712,11 @@
                       <div class="grid grid-cols-2 gap-4">
                         <div>
                           <label for="deposit_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
-                          <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter deposit cost" />
+                          <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
                         </div>
                         <div>
                           <label for="deposit_date_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
-                          <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                          <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
                         </div>
                       </div>
                     </div>
@@ -724,7 +725,7 @@
                     <div class="grid grid-cols-3 gap-4">
                       <div>
                         <label for="transportation_cost" class="block text-sm font-medium text-gray-700 mb-1">Transportation</label>
-                        <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
                       <div>
                         <label for="fuel_cost" class="block text-sm font-medium text-gray-700 mb-1">
@@ -733,7 +734,7 @@
                             Auto Calculate
                           </button>
                         </label>
-                        <input id="fuel_cost" v-model="form.fuel_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="fuel_cost" v-model="form.fuel_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                         <div v-if="fuelCostCalculated" class="mt-1 text-xs text-green-600">
                           ✓ Calculated: {{ formatCurrency(calculatedFuelCost) }}
                         </div>
@@ -744,15 +745,15 @@
                       </div>
                       <div>
                         <label for="tolling_cost" class="block text-sm font-medium text-gray-700 mb-1">Tolling</label>
-                        <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
                       <div>
                         <label for="port_cost" class="block text-sm font-medium text-gray-700 mb-1">Port Cost</label>
-                        <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
                       <div>
                         <label for="insurance_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Insurance</label>
-                        <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
                       <div>
                         <label for="driver_cost" class="block text-sm font-medium text-gray-700 mb-1">
@@ -761,7 +762,7 @@
                             Auto Calculate
                           </button>
                         </label>
-                        <input id="driver_cost" v-model="form.driver_cost" type="number" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter cost" />
+                        <input id="driver_cost" v-model="form.driver_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                         <div v-if="driverCostCalculated" class="mt-1 text-xs text-green-600">
                           ✓ Calculated: {{ formatCurrency(calculatedDriverCost) }}
                         </div>
@@ -804,7 +805,7 @@
                               <input
                                 v-model="cost.name"
                                 type="text"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="e.g., Loading Fee"
                               />
                             </div>
@@ -814,7 +815,7 @@
                                 v-model="cost.amount"
                                 type="number"
                                 min="0"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="0"
                               />
                             </div>
@@ -823,7 +824,7 @@
                               <input
                                 v-model="cost.description"
                                 type="text"
-                                class="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                                 placeholder="Optional description"
                               />
                             </div>
@@ -864,7 +865,7 @@
                         id="fleet_description"
                         v-model="form.fleet_description"
                         rows="4"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
                         placeholder="Enter additional details, notes, or special requirements for fleet expedition"
                       ></textarea>
                     </div>
@@ -996,8 +997,6 @@ watch(expeditionType, (newType) => {
     driverSearch.value = ''
   } else {
     form.vendor_id = ''
-    vendorSearch.value = ''
-    selectedVendor.value = null
   }
 })
 

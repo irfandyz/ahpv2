@@ -4,7 +4,7 @@
       <!-- Header -->
       <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
-          <h1 class="text-2xl font-bold text-gray-900">All Expeditions</h1>
+          <h1 class="text-2xl font-bold text-foreground">All Expeditions</h1>
           <p class="text-muted-foreground">View and manage all transportation expeditions</p>
         </div>
         <div class="flex items-center space-x-3">
@@ -12,18 +12,18 @@
             @click="showConfigModal = true" 
             variant="outline" 
             size="sm" 
-            class="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 hover:border-blue-400 transition-all duration-200 shadow-sm"
+            class="bg-card hover:bg-muted border text-foreground hover:border-primary transition-all duration-200 shadow-sm"
           >
             <Icon name="settings" class="h-4 w-4 mr-2" />
             Cost Configuration
           </Button>
-          <Button as-child variant="outline" size="sm" class="bg-white hover:bg-gray-50 border-gray-300 text-gray-700 hover:border-blue-400 transition-all duration-200 shadow-sm">
+          <Button as-child variant="outline" size="sm" class="bg-card hover:bg-muted border text-foreground hover:border-primary transition-all duration-200 shadow-sm">
             <Link :href="route('expeditions.report')">
               <Icon name="table" class="h-4 w-4 mr-2" />
               Report Book
             </Link>
           </Button>
-          <Button as-child class="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button as-child class="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Link :href="route('expeditions.create')">
               <Icon name="plus" class="h-4 w-4 mr-2" />
               New Expedition
@@ -43,32 +43,32 @@
 
       <!-- Summary Cards -->
       <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-blue-100 rounded-lg">
               <Icon name="truck" class="h-6 w-6 text-blue-600" />
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Total Expeditions</p>
-              <p class="text-2xl font-bold text-gray-900">{{ props.expeditions.length }}</p>
+              <p class="text-sm font-medium text-muted-foreground">Total Expeditions</p>
+              <p class="text-2xl font-bold text-foreground">{{ props.expeditions.length }}</p>
             </div>
           </div>
         </div>
         
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-green-100 rounded-lg">
               <Icon name="building" class="h-6 w-6 text-green-600" />
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Vendor : Own Fleet</p>
-              <p class="text-2xl font-bold text-gray-900">{{ getVendorCount() }} : {{ getFleetCount() }}</p>
+              <p class="text-sm font-medium text-muted-foreground">Vendor : Own Fleet</p>
+              <p class="text-2xl font-bold text-foreground">{{ getVendorCount() }} : {{ getFleetCount() }}</p>
             </div>
           </div>
         </div>
         
         
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-yellow-100 rounded-lg">
               <!-- Simple SVG icon as fallback -->
@@ -77,26 +77,26 @@
               </svg>
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Total Sales</p>
-              <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(getTotalSales()) }}</p>
+              <p class="text-sm font-medium text-muted-foreground">Total Sales</p>
+              <p class="text-2xl font-bold text-foreground">{{ formatCurrency(getTotalSales()) }}</p>
             </div>
           </div>
         </div>
         
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-red-100 rounded-lg">
               <Icon name="percent" class="h-6 w-6 text-red-600" />
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Total Tax</p>
-              <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(getTotalTax()) }}</p>
+              <p class="text-sm font-medium text-muted-foreground">Total Tax</p>
+              <p class="text-2xl font-bold text-foreground">{{ formatCurrency(getTotalTax()) }}</p>
             </div>
           </div>
         </div>
 
         <!-- Status Breakdown Card -->
-        <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+        <div class="bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow">
           <div class="flex items-center">
             <div class="p-2 bg-purple-100 rounded-lg">
               <svg class="h-6 w-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,7 +104,7 @@
               </svg>
             </div>
             <div class="ml-4">
-              <p class="text-sm font-medium text-gray-600">Status Breakdown</p>
+              <p class="text-sm font-medium text-muted-foreground">Status Breakdown</p>
               <div class="flex items-center space-x-2 mt-1">
                 <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">{{ getStatusCount('pending') }}</span>
                 <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">{{ getStatusCount('in_progress') }}</span>
@@ -118,28 +118,28 @@
       </div>
 
       <!-- Search and Filters -->
-      <div class="bg-white rounded-xl p-6">
+      <div class="bg-card rounded-xl p-6">
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <!-- Search -->
           <div class="lg:col-span-2">
-            <label class="block text-sm font-medium text-gray-700 mb-2">Search Expeditions</label>
+            <label class="block text-sm font-medium text-muted-foreground mb-2">Search Expeditions</label>
           <div class="relative">
-            <Icon name="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Icon name="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <input
               v-model="searchQuery"
               type="text"
                 placeholder="Search by order number, origin, destination..."
-                class="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                class="w-full pl-10 pr-4 py-2.5 border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
             />
           </div>
         </div>
         
           <!-- Expedition Type Filter -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Expedition Type</label>
+            <label class="block text-sm font-medium text-muted-foreground mb-2">Expedition Type</label>
             <select
               v-model="filterType"
-              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              class="w-full px-3 py-2.5 border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
             >
               <option value="">All Types</option>
               <option value="vendor">Vendor</option>
@@ -149,10 +149,10 @@
           
           <!-- Status Filter -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+            <label class="block text-sm font-medium text-muted-foreground mb-2">Status</label>
             <select
               v-model="filterStatus"
-              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              class="w-full px-3 py-2.5 border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
             >
               <option value="">All Status</option>
               <option value="pending">⏳ Pending</option>
@@ -165,60 +165,60 @@
           
           <!-- Month/Year Filter -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-2">Travel Date</label>
+            <label class="block text-sm font-medium text-muted-foreground mb-2">Travel Date</label>
             <input
               v-model="filterDate"
               type="month"
-              class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              class="w-full px-3 py-2.5 border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
             />
           </div>
         </div>
       </div>
 
       <!-- Expeditions Table -->
-      <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-card rounded-xl border shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
           <table class="w-full">
-            <thead class="bg-gray-50 border-b border-gray-200">
+            <thead class="bg-muted border-b">
               <tr>
-                <th class="text-left font-semibold text-gray-700 p-4">Order #</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Type</th>
-                <th class="text-left font-semibold text-gray-700 p-4">ETA & ETD</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Route</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Sector Industry</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Status</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Customer</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Consignee</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Sales</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Tax</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Cost</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Profit</th>
-                <th class="text-left font-semibold text-gray-700 p-4">Charges</th>
-                <th class="text-left font-semibold text-gray-700 p-4">
+                <th class="text-left font-semibold text-muted-foreground p-4">Order #</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Type</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">ETA & ETD</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Route</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Sector Industry</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Status</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Customer</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Consignee</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Sales</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Tax</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Cost</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Profit</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Charges</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">
                   <div class="flex items-center gap-2">
                     <span>Goods</span>
                     <div class="relative group">
-                      <Icon name="help-circle" class="h-4 w-4 text-gray-400 cursor-help" />
-                      <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
+                      <Icon name="help-circle" class="h-4 w-4 text-muted-foreground cursor-help" />
+                      <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-popover text-popover-foreground text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
                         Goods data is required to enable printing options
-                        <div class="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                        <div class="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent"></div>
                       </div>
                     </div>
                   </div>
                 </th>
-                <th class="text-left font-semibold text-gray-700 p-4">Actions</th>
+                <th class="text-left font-semibold text-muted-foreground p-4">Actions</th>
                 </tr>
               </thead>
               <tbody>
               <tr 
                 v-for="expedition in paginatedExpeditions" 
                 :key="expedition.id" 
-                class="border-b border-gray-100 hover:bg-gray-50 transition-colors"
+                class="border-b hover:bg-muted/50 transition-colors"
                 :class="expedition.expedition_type === 'vendor' ? 'bg-orange-50/30' : 'bg-blue-50/30'"
               >
                 <td class="p-4">
-                  <div class="font-semibold text-gray-900">{{ expedition.order_number }}</div>
-                  <div class="text-sm text-gray-500">{{ expedition.origin }} → {{ expedition.destination }}</div>
+                  <div class="font-semibold text-foreground">{{ expedition.order_number }}</div>
+                  <div class="text-sm text-muted-foreground">{{ expedition.origin }} → {{ expedition.destination }}</div>
                 </td>
                 <td class="p-4">
                   <Badge 
@@ -229,16 +229,16 @@
                     </Badge>
                   </td>
                 <td class="p-4">
-                  <div class="text-sm text-gray-500">ETA: {{ formatDate(expedition.eta) }}</div>
-                  <div class="text-sm text-gray-500">ETD: {{ formatDate(expedition.etd) }}</div>
+                  <div class="text-sm text-muted-foreground">ETA: {{ formatDate(expedition.eta) }}</div>
+                  <div class="text-sm text-muted-foreground">ETD: {{ formatDate(expedition.etd) }}</div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900">{{ expedition.route?.name || '-' }}</div>
-                  <div class="text-sm text-gray-500">{{ expedition.route?.moda || '-' }}</div>
+                  <div class="text-foreground">{{ expedition.route?.name || '-' }}</div>
+                  <div class="text-sm text-muted-foreground">{{ expedition.route?.moda || '-' }}</div>
                   </td>
                   <td class="p-4">
-                    <div class="text-gray-900">{{ expedition.industry_sector?.name || '-' }}</div>
-                    <div class="text-sm text-gray-500">{{ getIndustrySectorDescription(expedition) }}</div>
+                    <div class="text-foreground">{{ expedition.industry_sector?.name || '-' }}</div>
+                    <div class="text-sm text-muted-foreground">{{ getIndustrySectorDescription(expedition) }}</div>
                   </td>
                     <td class="p-4">
                    <div class="relative">
@@ -254,14 +254,14 @@
                      <!-- Status Dropdown -->
                      <div
                        v-if="openStatusDropdown === expedition.id"
-                       class="absolute z-50 mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg py-1"
+                       class="absolute z-50 mt-2 w-40 bg-popover border rounded-lg shadow-lg py-1"
                      >
                        <button
                          v-for="status in availableStatuses"
                          :key="status"
                          @click="updateExpeditionStatus(expedition.id, status)"
-                         class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
-                         :class="status === (expedition.status || 'pending') ? 'bg-blue-50 text-blue-700' : 'text-gray-700'"
+                         class="w-full text-left px-4 py-2 text-sm hover:bg-muted transition-colors"
+                         :class="status === (expedition.status || 'pending') ? 'bg-primary/10 text-primary' : 'text-foreground'"
                        >
                          <span class="inline-flex items-center">
                            <span class="w-2 h-2 rounded-full mr-2" :class="getStatusDotClasses(status)"></span>
@@ -272,11 +272,11 @@
                    </div>
                  </td>
                 <td class="p-4">
-                  <div class="text-gray-900">
+                  <div class="text-foreground">
                     <Link 
                       v-if="expedition.customer" 
                       :href="route('customers.show', expedition.customer.id)" 
-                      class="text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                      class="text-primary hover:underline transition-colors"
                     >
                       {{ expedition.customer.name }}
                     </Link>
@@ -284,11 +284,11 @@
                   </div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900">
+                  <div class="text-foreground">
                     <Link 
                       v-if="expedition.consignee" 
                       :href="route('consignees.show', expedition.consignee.id)" 
-                      class="text-blue-600 hover:text-blue-800 hover:underline transition-colors"
+                      class="text-primary hover:underline transition-colors"
                     >
                       {{ expedition.consignee.company }}
                     </Link>
@@ -296,18 +296,18 @@
                   </div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900 font-medium">
+                  <div class="text-foreground font-medium">
                     {{ formatCurrency(getSalesAmount(expedition)) }}
                       </div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900 font-medium">
-                    <div class="text-red-600">{{ formatCurrency(getTaxAmount(expedition)) }}</div>
-                    <div class="text-xs text-gray-500">{{ expedition.expedition_type === 'fleet' ? expedition.fleet_costs?.tax_percentage || 11 : expedition.vendor_costs?.tax_percentage || 11 }}%</div>
+                  <div class="text-foreground font-medium">
+                    <div class="text-destructive">{{ formatCurrency(getTaxAmount(expedition)) }}</div>
+                    <div class="text-xs text-muted-foreground">{{ expedition.expedition_type === 'fleet' ? expedition.fleet_costs?.tax_percentage || 11 : expedition.vendor_costs?.tax_percentage || 11 }}%</div>
                   </div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900 font-medium">
+                  <div class="text-foreground font-medium">
                     {{ formatCurrency(getTotalCost(expedition)) }}
                     </div>
                   </td>
@@ -315,27 +315,27 @@
                   <div class="flex flex-col">
                     <span :class="[
                       'font-semibold',
-                      getSalesAmount(expedition) - getTotalCost(expedition) >= 0 ? 'text-green-600' : 'text-red-600'
+                      getSalesAmount(expedition) - getTotalCost(expedition) >= 0 ? 'text-green-600' : 'text-destructive'
                     ]">
                       {{ formatCurrency(getSalesAmount(expedition) - getTotalCost(expedition)) }}
                     </span>
                     <span :class="[
-                      'text-xs text-gray-500 mt-1',
+                      'text-xs text-muted-foreground mt-1',
                       getSalesAmount(expedition) - getTotalCost(expedition) >= 0 
                         ? 'text-green-600' 
-                        : 'text-red-600'
+                        : 'text-destructive'
                     ]">
                       {{ getProfitPercentage(expedition) }}
                     </span>
                   </div>
                 </td>
                 <td class="p-4">
-                  <div class="text-gray-900 font-medium">
+                  <div class="text-foreground font-medium">
                     <div v-if="expedition.charges && expedition.charges.length > 0" class="space-y-1">
-                      <div class="text-red-600 font-semibold">{{ formatCurrency(getTotalCharges(expedition)) }}</div>
-                      <div class="text-xs text-gray-500">{{ expedition.charges.length }} charge(s)</div>
+                      <div class="text-destructive font-semibold">{{ formatCurrency(getTotalCharges(expedition)) }}</div>
+                      <div class="text-xs text-muted-foreground">{{ expedition.charges.length }} charge(s)</div>
                     </div>
-                    <div v-else class="text-gray-400">-</div>
+                    <div v-else class="text-muted-foreground">-</div>
                   </div>
                 </td>
                 <td class="p-4">
@@ -345,7 +345,7 @@
                     @click="viewGoods(expedition.id)"
                     variant="outline"
                     size="sm"
-                    class="bg-green-100 text-green-700 border-green-300 hover:bg-green-200 hover:border-green-400 transition-all duration-200"
+                    class="bg-green-100 text-green-700 border-green-300 hover:bg-green-200 hover:border-green-400 transition-all duration-200 dark:text-green-300"
                   >
                     <Icon name="package" class="h-4 w-4 mr-2" />
                     Goods
@@ -355,22 +355,22 @@
                     @click="createGoods(expedition.id)"
                     variant="outline"
                     size="sm"
-                    class="bg-red-100 text-red-700 border-red-300 hover:bg-red-200 hover:border-red-400 transition-all duration-200"
+                    class="bg-red-100 text-red-700 border-red-300 hover:bg-red-200 hover:border-red-400 transition-all duration-200 dark:text-red-300"
                   >
                     <Icon name="plus" class="h-4 w-4 mr-2" />
                     Create
                   </Button>
-                  <div v-if="!expedition.expedition_goods" class="text-xs text-gray-500 mt-1 text-center">
+                  <div v-if="!expedition.expedition_goods" class="text-xs text-muted-foreground mt-1 text-center">
                     Print disabled
                   </div>
-                  <div v-if="expedition.expedition_goods" class="text-xs text-green-600 mt-1 text-center">
+                  <div v-if="expedition.expedition_goods" class="text-xs text-green-600 mt-1 text-center dark:text-green-300">
                     Print enabled
                   </div>
                 </td>
                 <td class="p-4">
                     <DropdownMenu>
                       <DropdownMenuTrigger as-child>
-                        <Button variant="outline" size="sm" class="hover:bg-gray-50" aria-label="Actions">
+                        <Button variant="outline" size="sm" class="hover:bg-muted" aria-label="Actions">
                           <!-- More actions icon -->
                           <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
@@ -392,21 +392,21 @@
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuLabel>Print Options</DropdownMenuLabel>
-                          <DropdownMenuLabel v-if="!expedition.expedition_goods" class="text-xs text-gray-500 font-normal px-2 py-1">
+                          <DropdownMenuLabel v-if="!expedition.expedition_goods" class="text-xs text-muted-foreground font-normal px-2 py-1">
                             Goods must be added first to enable printing
                           </DropdownMenuLabel>
                           <DropdownMenuItem 
                             @click="printShippingInstruction(expedition)"
                             :disabled="!expedition.expedition_goods"
                             class="flex items-center"
-                            :class="{ 'opacity-50 cursor-not-allowed text-gray-400': !expedition.expedition_goods }"
+                            :class="{ 'opacity-50 cursor-not-allowed text-muted-foreground': !expedition.expedition_goods }"
                           >
                             <!-- Shipping Instruction icon -->
                             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                             </svg>
                             <span>Shipping Instruction</span>
-                            <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-gray-400">
+                            <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-muted-foreground">
                               Add goods first
                             </DropdownMenuShortcut>
                           </DropdownMenuItem>
@@ -414,14 +414,14 @@
                             @click="printConsignmentNote(expedition)"
                             :disabled="!expedition.expedition_goods"
                             class="flex items-center"
-                            :class="{ 'opacity-50 cursor-not-allowed text-gray-400': !expedition.expedition_goods }"
+                            :class="{ 'opacity-50 cursor-not-allowed text-muted-foreground': !expedition.expedition_goods }"
                           >
                             <!-- Consignment Note icon -->
                             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
                             </svg>
                             <span>Consignment Note</span>
-                            <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-gray-400">
+                            <DropdownMenuShortcut v-if="!expedition.expedition_goods" class="text-xs text-muted-foreground">
                               Add goods first
                             </DropdownMenuShortcut>
                           </DropdownMenuItem>
@@ -430,7 +430,7 @@
                             @click="printDispatchReceive(expedition)"
                             :disabled="!expedition.expedition_goods"
                             class="flex items-center"
-                            :class="{ 'opacity-50 cursor-not-allowed text-gray-400': !expedition.expedition_goods }"
+                            :class="{ 'opacity-50 cursor-not-allowed text-muted-foreground': !expedition.expedition_goods }"
                           >
                             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M3 12h18M3 17h18"></path>
@@ -481,15 +481,15 @@
     </div>
 
     <!-- Cost Configuration Modal -->
-    <div v-if="showConfigModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.stop>
+    <div v-if="showConfigModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div class="bg-card rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" @click.stop>
         <div @click="showConfigModal = false" class="absolute inset-0 -z-10"></div>
-        <div class="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-xl">
+        <div class="sticky top-0 bg-card border-b px-6 py-4 rounded-t-xl">
           <div class="flex items-center justify-between">
-            <h3 class="text-lg font-semibold text-gray-900">Cost Configuration</h3>
+            <h3 class="text-lg font-semibold text-foreground">Cost Configuration</h3>
             <button 
               @click="showConfigModal = false" 
-              class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
+              class="text-muted-foreground hover:text-foreground p-1 rounded-full hover:bg-muted transition-colors"
             >
               <!-- Close/X icon -->
               <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -502,13 +502,13 @@
         <div class="p-6">
         <div class="space-y-6">
           <!-- Fuel Cost Configuration -->
-          <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/30">
-            <h4 class="text-md font-medium text-gray-900 mb-4 flex items-center">
+          <div class="border rounded-lg p-4 bg-muted/30">
+            <h4 class="text-md font-medium text-foreground mb-4 flex items-center">
               <Icon name="zap" class="h-5 w-5 mr-2 text-blue-600" />
               Fuel Cost Configuration
             </h4>
             <div>
-              <label for="fuel_price_per_liter" class="block text-sm font-medium text-gray-700 mb-2">
+              <label for="fuel_price_per_liter" class="block text-sm font-medium text-muted-foreground mb-2">
                 Solar Price per Liter (Rp)
               </label>
               <input
@@ -517,27 +517,27 @@
                 type="number"
                 min="0"
                 step="100"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-primary bg-background text-foreground"
                 placeholder="Enter price per liter"
               />
             </div>
-            <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p class="text-sm text-blue-800">
+            <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg dark:bg-blue-900/30 dark:border-blue-900/50">
+              <p class="text-sm text-blue-800 dark:text-blue-300">
                 <strong>Formula:</strong> Fuel Cost = Distance ÷ 8 × Solar Price per Liter
               </p>
             </div>
           </div>
 
           <!-- Driver Cost Configuration -->
-          <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/30">
-            <h4 class="text-md font-medium text-gray-900 mb-4 flex items-center">
+          <div class="border rounded-lg p-4 bg-muted/30">
+            <h4 class="text-md font-medium text-foreground mb-4 flex items-center">
               <Icon name="user" class="h-5 w-5 mr-2 text-green-600" />
               Driver Cost Configuration
             </h4>
             
             <!-- Driver Cost Type Switch -->
             <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-2">Driver Cost Calculation Method</label>
+              <label class="block text-sm font-medium text-muted-foreground mb-2">Driver Cost Calculation Method</label>
               <div class="flex items-center space-x-4">
                 <label class="flex items-center">
                   <input
@@ -546,7 +546,7 @@
                     value="per_day"
                     class="mr-2 text-blue-600 focus:ring-blue-500"
                   />
-                  <span class="text-sm text-gray-700">Per Day (Based on ETA)</span>
+                  <span class="text-sm text-muted-foreground">Per Day (Based on ETA)</span>
                 </label>
                 <label class="flex items-center">
                   <input
@@ -555,14 +555,14 @@
                     value="per_km"
                     class="mr-2 text-blue-600 focus:ring-blue-500"
                   />
-                  <span class="text-sm text-gray-700">Per Kilometer (Based on Distance)</span>
+                  <span class="text-sm text-muted-foreground">Per Kilometer (Based on Distance)</span>
                 </label>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label for="driver_cost_per_day" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="driver_cost_per_day" class="block text-sm font-medium text-muted-foreground mb-2">
                   Driver Cost per Day (Rp)
                 </label>
                 <input
@@ -571,12 +571,12 @@
                   type="number"
                   min="0"
                   step="1000"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                  class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-primary bg-background text-foreground"
                   placeholder="Enter cost per day"
                 />
               </div>
               <div>
-                <label for="driver_cost_per_day" class="block text-sm font-medium text-gray-700 mb-2">
+                <label for="driver_cost_per_day" class="block text-sm font-medium text-muted-foreground mb-2">
                   Driver Cost per Kilometer (Rp)
                 </label>
                 <input
@@ -585,14 +585,14 @@
                   type="number"
                   min="0"
                   step="100"
-                  class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                  class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-primary bg-background text-foreground"
                   placeholder="Enter cost per km"
                 />
               </div>
             </div>
 
-            <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-              <p class="text-sm text-green-800">
+            <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg dark:bg-green-900/30 dark:border-green-900/50">
+              <p class="text-sm text-green-800 dark:text-green-300">
                 <strong>Formula:</strong> 
                 <span v-if="configForm.driver_cost_type === 'per_day'">
                   Driver Cost = ETA (Days) × Driver Cost per Day
@@ -605,13 +605,13 @@
           </div>
 
           <!-- Tax Configuration -->
-          <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/30">
-            <h4 class="text-md font-medium text-gray-900 mb-4 flex items-center">
+          <div class="border rounded-lg p-4 bg-muted/30">
+            <h4 class="text-md font-medium text-foreground mb-4 flex items-center">
               <Icon name="percent" class="h-5 w-5 mr-2 text-red-600" />
               Tax Configuration
             </h4>
             <div>
-              <label for="tax_percentage" class="block text-sm font-medium text-gray-700 mb-2">
+              <label for="tax_percentage" class="block text-sm font-medium text-muted-foreground mb-2">
                 Tax Percentage (%)
               </label>
               <input
@@ -621,15 +621,15 @@
                 min="0"
                 max="100"
                 step="0.01"
-                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+                class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary focus:border-primary bg-background text-foreground"
                 placeholder="Enter tax percentage (e.g., 11 for 11%)"
               />
             </div>
-            <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-              <p class="text-sm text-red-800">
+            <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg dark:bg-red-900/30 dark:border-red-900/50">
+              <p class="text-sm text-red-800 dark:text-red-300">
                 <strong>Formula:</strong> Tax Amount = Sales Amount × Tax Percentage ÷ 100
               </p>
-              <p class="text-sm text-red-800 mt-1">
+              <p class="text-sm text-red-800 dark:text-red-300 mt-1">
                 <strong>Net Sales:</strong> Net Sales = Sales Amount - Tax Amount
               </p>
             </div>
@@ -640,7 +640,7 @@
           <Button @click="showConfigModal = false" variant="outline" class="px-4 py-2">
             Cancel
           </Button>
-          <Button @click="saveConfiguration" :disabled="isSavingConfig" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white">
+          <Button @click="saveConfiguration" :disabled="isSavingConfig" class="px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground">
             <Icon v-if="isSavingConfig" name="loader" class="mr-2 h-4 w-4 animate-spin" />
             {{ isSavingConfig ? 'Saving...' : 'Save Configuration' }}
           </Button>
@@ -1408,7 +1408,8 @@ th, td {
 
 .overflow-x-auto {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e0 #f7fafc;
+  /* Use theme variables for track/thumb to adapt to dark mode */
+  scrollbar-color: var(--border) var(--muted);
 }
 
 .overflow-x-auto::-webkit-scrollbar {
@@ -1416,15 +1417,15 @@ th, td {
 }
 
 .overflow-x-auto::-webkit-scrollbar-track {
-  background: #f7fafc;
+  background: var(--muted);
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb {
-  background: #cbd5e0;
+  background: var(--border);
   border-radius: 4px;
 }
 
 .overflow-x-auto::-webkit-scrollbar-thumb:hover {
-  background: #a0aec0;
+  background: var(--ring);
 }
 </style>

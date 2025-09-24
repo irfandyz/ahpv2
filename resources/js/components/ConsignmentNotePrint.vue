@@ -6,7 +6,7 @@
       <div class="flex-1 mr-8">
         <!-- Blue Banner -->
         <div class="header-blue-banner px-4 py-2 rounded-t-lg mb-0">
-          <h2 class="text-lg font-bold text-white text-center" style="font-size: 16px;">AHP LOGISTICS</h2>
+          <h2 class="text-lg font-bold text-white text-center" style="font-size: 16px;">TMS LOGISTICS</h2>
         </div>
         
         <!-- Logo and Company Name -->
@@ -14,7 +14,7 @@
            <img src="/assets/images/logo/logo.png" alt="Logo" class="w-50">
          </div>
         <div class="header-yellow-section rounded-b-lg mb-4">
-          <p class="text-center text-sm font-semibold text-blue-600 mt-4">PT ARKADAYA HAKATO PERSADA</p>
+          <p class="text-center text-sm font-semibold text-blue-600 mt-4">TMS (Transportation Management System)</p>
           <p class="text-center text-sm ">Jl. Raya Mabes Hankam No.41 RT07/RW002</p>
           <p class="text-center text-sm ">Jati Rahayu, Cipinang - Jakarta Timur 13890</p>
           <div class="flex justify-between px-4 py-1">
