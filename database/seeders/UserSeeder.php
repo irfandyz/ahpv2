@@ -20,25 +20,30 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
             ],
             [
-                'name' => 'John Doe',
-                'email' => 'john.doe@example.com',
+                'name' => 'Admin test',
+                'email' => 'test@example.com',
                 'password' => Hash::make('password'),
             ],
-            [
-                'name' => 'Jane Smith',
-                'email' => 'jane.smith@example.com',
-                'password' => Hash::make('password'),
-            ],
-            [
-                'name' => 'Bob Johnson',
-                'email' => 'bob.johnson@example.com',
-                'password' => Hash::make('password'),
-            ],
-            [
-                'name' => 'Alice Brown',
-                'email' => 'alice.brown@example.com',
-                'password' => Hash::make('password'),
-            ],
+            // [
+            //     'name' => 'John Doe',
+            //     'email' => 'john.doe@example.com',
+            //     'password' => Hash::make('password'),
+            // ],
+            // [
+            //     'name' => 'Jane Smith',
+            //     'email' => 'jane.smith@example.com',
+            //     'password' => Hash::make('password'),
+            // ],
+            // [
+            //     'name' => 'Bob Johnson',
+            //     'email' => 'bob.johnson@example.com',
+            //     'password' => Hash::make('password'),
+            // ],
+            // [
+            //     'name' => 'Alice Brown',
+            //     'email' => 'alice.brown@example.com',
+            //     'password' => Hash::make('password'),
+            // ],
         ];
 
         foreach ($users as $user) {

@@ -23,10 +23,10 @@ return new class extends Migration
         Schema::create('routes', function (Blueprint $table) {
             $table->id();
             $table->string('code');
-            $table->enum('moda', ['LAND', 'SEA', 'AIR', 'IMPORT SEA', 'IMPORT AIR', 'EXPORT SEA', 'EXPORT AIR', 'WAREHOUSE / STORAGE']);
+            $table->enum('moda', ['LAND', 'SEA', 'AIR', 'IMPORT SEA', 'IMPORT AIR', 'EXPORT SEA', 'EXPORT AIR', 'WAREHOUSE / STORAGE'])->nullable();
             $table->string('name');
             $table->text('description')->nullable();
-            $table->integer('ratio_cost')->nullable();
+            $table->decimal('ratio_cost', 10, 2)->nullable();
             $table->timestamps();
         });
 
