@@ -134,8 +134,8 @@ class DashboardController extends Controller
     private function getAvailableYears(): array
     {
         // Get years from expeditions data
-        // Use SQLite-compatible strftime; works on MySQL via function mapping when available
-        $years = Expedition::selectRaw("CAST(strftime('%Y', created_at) AS INTEGER) as year")
+        // Use MySQL-compatible YEAR() function
+        $years = Expedition::selectRaw("YEAR(created_at) as year")
             ->distinct()
             ->orderBy('year', 'desc')
             ->pluck('year')
