@@ -20,8 +20,18 @@ class UserSeeder extends Seeder
                 'password' => Hash::make('password'),
             ],
             [
-                'name' => 'Admin test',
-                'email' => 'test@example.com',
+                'name' => 'user test 1',
+                'email' => 'user1@example.com',
+                'password' => Hash::make('password'),
+            ],
+            [
+                'name' => 'user test 2',
+                'email' => 'user2@example.com',
+                'password' => Hash::make('password'),
+            ],
+            [
+                'name' => 'user test 3',
+                'email' => 'user3@example.com',
                 'password' => Hash::make('password'),
             ],
             // [
