@@ -347,11 +347,13 @@ const showAllExpeditions = () => {
                     <CardContent class="space-y-4">
                         <div class="space-y-3">
                             <div class="flex items-center">
-                                <component :is="getModaIcon(vendor.moda)" class="h-4 w-4 mr-2 text-gray-400" />
+                                <component :is="getModaIcon((vendor.moda || '').split(',')[0] || '')" class="h-4 w-4 mr-2 text-gray-400" />
                                 <div>
-                                    <Badge :class="getModaColor(vendor.moda)" class="border">
-                                        {{ vendor.moda === 'land' ? 'Land' : vendor.moda === 'air' ? 'Air' : vendor.moda === 'sea' ? 'Sea' : vendor.moda }}
-                                    </Badge>
+                                    <div class="flex flex-wrap gap-1">
+                                        <Badge v-for="m in (vendor.moda || '').split(',').map(v => v.trim()).filter(Boolean)" :key="m" class="border">
+                                            {{ m }}
+                                        </Badge>
+                                    </div>
                                     <p class="text-xs text-gray-500 mt-1">Moda</p>
                                 </div>
                             </div>

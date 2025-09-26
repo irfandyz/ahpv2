@@ -4,6 +4,8 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Car, Plane, Ship } from 'lucide-vue-next';
 
 import { ArrowLeft, Save } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
@@ -53,10 +55,16 @@ const form = useForm({
     pic: props.vendor.pic,
     title_pic: props.vendor.title_pic,
     phone: props.vendor.phone,
-    moda: props.vendor.moda,
+    moda: (props.vendor.moda || '').split(',').map(v => v.trim()).filter(Boolean),
     fleet: props.vendor.fleet,
     area_service_coverage: props.vendor.area_service_coverage,
 });
+
+const modaOptions = [
+    { value: 'land', label: 'Land', icon: Car },
+    { value: 'air', label: 'Air', icon: Plane },
+    { value: 'sea', label: 'Sea', icon: Ship },
+];
 
 const submit = () => {
     form.put(`/vendors/${props.vendor.id}`);
@@ -143,21 +151,19 @@ const submit = () => {
                         </div>
 
                         <div>
-                            <Label for="moda">Moda *</Label>
-                            <select
-                                id="moda"
-                                v-model="form.moda"
-                                required
-                                :class="[
-                                    'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-                                    form.errors.moda ? 'border-red-500' : ''
-                                ]"
-                            >
-                                <option value="">Select transportation mode</option>
-                                <option value="land">Land</option>
-                                <option value="air">Air</option>
-                                <option value="sea">Sea</option>
-                            </select>
+                            <Label>Moda *</Label>
+                            <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <label
+                                    v-for="opt in modaOptions"
+                                    :key="opt.value"
+                                    class="cursor-pointer rounded-lg border p-3 flex items-center space-x-3 transition-colors"
+                                    :class="form.moda.includes(opt.value) ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'"
+                                >
+                                    <input type="checkbox" class="hidden" :value="opt.value" v-model="form.moda" />
+                                    <component :is="opt.icon" class="h-5 w-5 text-gray-600" />
+                                    <span class="text-sm font-medium">{{ opt.label }}</span>
+                                </label>
+                            </div>
                             <p v-if="form.errors.moda" class="text-red-500 text-sm mt-1">
                                 {{ form.errors.moda }}
                             </p>

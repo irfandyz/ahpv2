@@ -17,15 +17,35 @@ class VendorController extends Controller
     {
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
+        $search = trim((string) $request->get('search', ''));
         
-        $vendors = Vendor::withCount(['expeditions' => function ($query) {
+        $vendorsQuery = Vendor::withCount(['expeditions' => function ($query) {
             $query->where('expedition_type', 'vendor');
-        }])
+        }]);
+
+        if ($search !== '') {
+            $vendorsQuery->where(function ($query) use ($search) {
+                $like = "%{$search}%";
+                $query->where('company', 'like', $like)
+                      ->orWhere('pic', 'like', $like)
+                      ->orWhere('city', 'like', $like)
+                      ->orWhere('fleet', 'like', $like)
+                      ->orWhere('area_service_coverage', 'like', $like)
+                      ->orWhere('moda', 'like', $like);
+            });
+        }
+
+        $vendors = $vendorsQuery
             ->orderBy('company')
-            ->paginate($perPage);
+            ->paginate($perPage)
+            ->appends($request->only(['search', 'per_page']));
 
         return Inertia::render('MasterData/Vendors/Index', [
             'vendors' => $vendors,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
@@ -68,11 +88,17 @@ class VendorController extends Controller
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'moda' => 'required|string|max:255',
+            'moda' => 'required',
             'fleet' => 'required|string|max:255',
             'area_service_coverage' => 'required|string|max:255',
         ]);
 
+        // Normalize moda: accept array, store as comma-separated string
+        if (is_array($validated['moda'])) {
+            $validated['moda'] = implode(',', array_map('trim', $validated['moda']));
+        } else {
+            $validated['moda'] = trim((string) $validated['moda']);
+        }
         $vendor = Vendor::create($validated);
 
         return redirect()->route('vendors.index')
@@ -101,10 +127,17 @@ class VendorController extends Controller
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'moda' => 'required|string|max:255',
+            'moda' => 'required',
             'fleet' => 'required|string|max:255',
             'area_service_coverage' => 'required|string|max:255',
         ]);
+
+        // Normalize moda: accept array, store as comma-separated string
+        if (is_array($validated['moda'])) {
+            $validated['moda'] = implode(',', array_map('trim', $validated['moda']));
+        } else {
+            $validated['moda'] = trim((string) $validated['moda']);
+        }
 
         $vendor->update($validated);
 

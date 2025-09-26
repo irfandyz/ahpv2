@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { Head, Link, useForm, router } from '@inertiajs/vue3';
+import { ref, computed, watch } from 'vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -37,6 +37,10 @@ interface Props {
     };
     success?: string;
     error?: string;
+    filters?: {
+        search?: string;
+        per_page?: number;
+    };
 }
 
 const props = defineProps<Props>();
@@ -52,22 +56,15 @@ const breadcrumbItems: BreadcrumbItem[] = [
     },
 ];
 
-const searchQuery = ref('');
+const searchQuery = ref(props.filters?.search ?? '');
 const isDeleteDialogOpen = ref(false);
 const vendorToDelete = ref<Vendor | null>(null);
-const pageSize = ref<number>(props.vendors.per_page);
+const pageSize = ref<number>(props.filters?.per_page ?? props.vendors.per_page);
 
 const deleteForm = useForm({});
 
-const filteredVendors = computed(() => {
-    if (!searchQuery.value) return props.vendors.data;
-    
-    return props.vendors.data.filter(vendor =>
-        vendor.company.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-        vendor.pic.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-        vendor.city.toLowerCase().includes(searchQuery.value.toLowerCase())
-    );
-});
+// Server-side filtering is applied via controller; use server data directly
+const filteredVendors = computed(() => props.vendors.data);
 
 const openDeleteDialog = (vendor: Vendor) => {
     vendorToDelete.value = vendor;
@@ -120,8 +117,17 @@ const getVisiblePages = (): (number | string)[] => {
 
 const changePageSize = (newSize: string) => {
     pageSize.value = parseInt(newSize);
-    window.location.href = `/vendors?page=1&per_page=${newSize}`;
+    router.get('/vendors', { page: 1, per_page: pageSize.value, search: searchQuery.value }, { preserveState: true, replace: true });
 };
+
+// Debounced server-side search
+let searchDebounce: ReturnType<typeof setTimeout> | undefined;
+watch(searchQuery, (value) => {
+    if (searchDebounce) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        router.get('/vendors', { search: value, per_page: pageSize.value }, { preserveState: true, replace: true });
+    }, 300);
+});
 </script>
 
 <template>
@@ -160,7 +166,7 @@ const changePageSize = (newSize: string) => {
                             </div>
                             <Input
                                 v-model="searchQuery"
-                                placeholder="Search vendors by company, PIC, city, or services..."
+                                placeholder="Search vendors by company, PIC, city, fleet, services, or moda..."
                                 class="pl-10 w-full"
                             />
                         </div>
@@ -240,7 +246,15 @@ const changePageSize = (newSize: string) => {
                                         <div class="space-y-1">
                                             <div class="flex items-center text-sm text-gray-600">
                                                 <Car class="h-4 w-4 mr-2 text-gray-400" />
-                                                {{ vendor.moda === 'land' ? 'Land' : vendor.moda === 'air' ? 'Air' : vendor.moda === 'sea' ? 'Sea' : vendor.moda }}
+                                                <div class="flex flex-wrap gap-1">
+                                                    <span
+                                                        v-for="m in (vendor.moda || '').split(',').map(v => v.trim()).filter(Boolean)"
+                                                        :key="m"
+                                                        class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
+                                                    >
+                                                        {{ m }}
+                                                    </span>
+                                                </div>
                                             </div>
                                             <div class="text-sm text-gray-600">{{ vendor.fleet }}</div>
                                             <div class="text-sm text-gray-600">{{ vendor.area_service_coverage }}</div>
