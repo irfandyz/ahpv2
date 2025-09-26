@@ -19,15 +19,15 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             RouteSeeder::class,
             IndustrySectorSeeder::class,
-            // VendorSeeder::class,
+            VendorSeeder::class,
             FleetTypeSeeder::class,
             DriverSeeder::class,
             FleetSeeder::class,
-            // CustomerSeeder::class,
-            // ConsigneeSeeder::class,
-            // ExpeditionSeeder::class,
-            // ExpeditionGoodSeeder::class,
-            // TerminologySeeder::class,
+            CustomerSeeder::class,
+            ConsigneeSeeder::class,
+            ExpeditionSeeder::class,
+            ExpeditionGoodSeeder::class,
+            TerminologySeeder::class,
         ]);
 
     }
