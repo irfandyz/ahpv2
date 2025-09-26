@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', [App\Http\Controllers\DashboardController::class, 'index'])
+    ->middleware(['auth'])
     ->name('home');
 
 Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index'])
