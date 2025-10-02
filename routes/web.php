@@ -206,8 +206,11 @@ Route::delete('expeditions/{expedition}/documents/{document}', [App\Http\Control
 // Terminology routes
 Route::resource('terminology', App\Http\Controllers\TerminologyController::class);
 Route::get('terminology/search', [App\Http\Controllers\TerminologyController::class, 'search'])->name('terminology.search');
-// (Ask AI routes removed)
 
+// Gallery/Experiences routes
+Route::resource('experiences', App\Http\Controllers\ExperienceController::class);
+Route::delete('experience-files/{file}', [App\Http\Controllers\ExperienceController::class, 'deleteFile'])
+    ->name('experience-files.delete');
 
 });
 

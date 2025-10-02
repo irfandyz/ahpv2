@@ -19,7 +19,8 @@ import {
     FileText,
     MapPin,
     UserCheck,
-    Newspaper
+    Newspaper,
+    Images
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
@@ -111,6 +112,21 @@ const sidebarSections: SidebarSection[] = [
                 title: 'Cost & Sales Analytics',
                 href: '/analytics',
                 icon: BarChart3,
+            }
+        ],
+    },
+    {
+        title: 'Gallery',
+        items: [
+            {
+                title: 'Experiences',
+                href: '/experiences',
+                icon: Images,
+            },
+            {
+                title: 'Create New',
+                href: '/experiences/create',
+                icon: Plus,
             }
         ],
     },

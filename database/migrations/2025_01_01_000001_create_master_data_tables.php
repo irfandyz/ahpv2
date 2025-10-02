@@ -75,6 +75,25 @@ return new class extends Migration
             $table->string('email');
             $table->timestamps();
         });
+
+        Schema::create('experiences', function (Blueprint $table) {
+            $table->id();
+            $table->integer('month')->array_range(1, 12);
+            $table->integer('year');
+            $table->date('date_start');
+            $table->date('date_end');
+            $table->text('title')->nullable();
+            $table->text('description')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('experience_files', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('experience_id')->constrained('experiences');
+            $table->string('file');
+            $table->enum('type', ['image', 'video']);
+            $table->timestamps();
+        });
     }
 
     /**
@@ -88,5 +107,7 @@ return new class extends Migration
         Schema::dropIfExists('fleet_types');
         Schema::dropIfExists('routes');
         Schema::dropIfExists('industry_sectors');
+        Schema::dropIfExists('experiences');
+        Schema::dropIfExists('experience_files');
     }
 };
