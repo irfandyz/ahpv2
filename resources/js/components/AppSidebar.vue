@@ -123,11 +123,6 @@ const sidebarSections: SidebarSection[] = [
                 href: '/experiences',
                 icon: Images,
             },
-            {
-                title: 'Create New',
-                href: '/experiences/create',
-                icon: Plus,
-            }
         ],
     },
 ];
