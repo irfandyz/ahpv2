@@ -120,8 +120,35 @@ class ExperienceController extends Controller
     {
         $experience->load(['files']);
         
+        // Ensure date fields have default values if they're empty
+        $experienceData = $experience->toArray();
+        
+        // Set default values for empty date fields and ensure proper formatting
+        if (empty($experienceData['date_start'])) {
+            $experienceData['date_start'] = now()->format('Y-m-d');
+        } else {
+            // Ensure the date is in YYYY-MM-DD format for HTML date inputs
+            $experienceData['date_start'] = $experience->date_start->format('Y-m-d');
+        }
+        
+        if (empty($experienceData['date_end'])) {
+            $experienceData['date_end'] = now()->format('Y-m-d');
+        } else {
+            // Ensure the date is in YYYY-MM-DD format for HTML date inputs
+            $experienceData['date_end'] = $experience->date_end->format('Y-m-d');
+        }
+        
+        // Set default values for empty month/year
+        if (empty($experienceData['month'])) {
+            $experienceData['month'] = now()->month;
+        }
+        
+        if (empty($experienceData['year'])) {
+            $experienceData['year'] = now()->year;
+        }
+        
         return Inertia::render('Gallery/Experiences/Edit', [
-            'experience' => $experience
+            'experience' => $experienceData
         ]);
     }
 

@@ -294,14 +294,28 @@ const selectedFiles = ref([])
 const isDragOver = ref(false)
 const fileInput = ref(null)
 
+// Get current date in YYYY-MM-DD format
+const getCurrentDate = () => {
+  const now = new Date()
+  return now.toISOString().split('T')[0]
+}
+
 const form = useForm({
-  month: '',
-  year: '',
-  date_start: '',
-  date_end: '',
+  month: new Date().getMonth() + 1, // Current month (1-12)
+  year: new Date().getFullYear(), // Current year
+  date_start: getCurrentDate(),
+  date_end: getCurrentDate(),
   title: '',
   description: '',
   files: []
+})
+
+// Debug: Log the form values
+console.log('Create form initial values:', {
+  date_start: form.date_start,
+  date_end: form.date_end,
+  month: form.month,
+  year: form.year
 })
 
 const errors = computed(() => form.errors)

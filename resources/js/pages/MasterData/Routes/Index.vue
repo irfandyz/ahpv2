@@ -89,63 +89,107 @@
           <div>
             <CardTitle>Routes List</CardTitle>
             <CardDescription>
-              View and manage all transportation routes
+              View and manage all transportation routes grouped by mode
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent class="p-0">
           <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="border-b">
-                  <th class="text-left font-medium p-4">Moda</th>
-                  <th class="text-left font-medium p-4">Name</th>
-                  <th class="text-left font-medium p-4">Description</th>
-                  <th class="text-left font-medium p-4">Ratio Cost</th>
-                  <th class="text-left font-medium p-4">Expeditions Count</th>
-                  <th class="text-left font-medium p-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="routeItem in filteredRoutes" :key="routeItem.id" class="border-b hover:bg-gray-50 transition-colors">
-                  <td class="p-4">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                      {{ routeItem.moda }}
-                    </span>
-                  </td>
-                  <td class="p-4 font-medium">{{ routeItem.name }}</td>
-                  <td class="p-4 text-gray-600">{{ routeItem.description }}</td>
-                  <td class="p-4 text-gray-500">{{ routeItem.ratio_cost }}</td>
-                  <td class="p-4 text-gray-500">{{ routeItem.expeditions_count || 0 }}</td>
-                  <td class="p-4">
-                    <div class="flex items-center space-x-2">
-                      <Button variant="outline" size="sm" as-child>
-                        <Link :href="route('routes.edit', routeItem.id)">
-                          <Icon name="edit" class="h-4 w-4" />
-                        </Link>
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        @click="deleteRoute(routeItem)"
-                        class="text-red-600 hover:text-red-700"
+            <div v-if="groupedRoutes.length === 0" class="p-8 text-center text-gray-500">
+              <div class="flex flex-col items-center space-y-2">
+                <Icon name="map" class="h-12 w-12 text-gray-300" />
+                <p class="text-lg font-medium">No routes found</p>
+                <p class="text-sm">Create your first route to get started.</p>
+              </div>
+            </div>
+            
+            <div v-else class="space-y-4">
+              <!-- Group Header and Routes -->
+              <div v-for="group in groupedRoutes" :key="group.moda" class="border border-gray-200 rounded-lg overflow-hidden">
+                <!-- Group Header -->
+                <div class="bg-gradient-to-r from-slate-50 to-slate-100 border-b border-gray-200">
+                  <div class="flex items-center justify-between p-4">
+                    <div class="flex items-center space-x-3">
+                      <div class="flex items-center space-x-2">
+                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-sm">
+                          {{ group.moda }}
+                        </span>
+                      </div>
+                      <div class="flex items-center space-x-4 text-sm text-gray-600">
+                        <span class="flex items-center space-x-1">
+                          <Icon name="map" class="h-4 w-4" />
+                          <span>{{ group.count }} {{ group.count === 1 ? 'Route' : 'Routes' }}</span>
+                        </span>
+                        <span class="flex items-center space-x-1">
+                          <Icon name="truck" class="h-4 w-4" />
+                          <span>{{ group.routes.reduce((sum, route) => sum + (route.expeditions_count || 0), 0) }} Expeditions</span>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group Routes Table -->
+                <div class="bg-white">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="border-b bg-gray-50">
+                        <th class="text-left font-medium p-4 text-gray-700">Name</th>
+                        <th class="text-left font-medium p-4 text-gray-700">Description</th>
+                        <th class="text-left font-medium p-4 text-gray-700">Ratio Cost</th>
+                        <th class="text-left font-medium p-4 text-gray-700">Expeditions</th>
+                        <th class="text-left font-medium p-4 text-gray-700">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr 
+                        v-for="routeItem in group.routes" 
+                        :key="routeItem.id" 
+                        class="border-b hover:bg-blue-50 transition-colors duration-200"
                       >
-                        <Icon name="trash" class="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="filteredRoutes.length === 0">
-                  <td colspan="7" class="p-8 text-center text-gray-500">
-                    <div class="flex flex-col items-center space-y-2">
-                      <Icon name="map" class="h-12 w-12 text-gray-300" />
-                      <p class="text-lg font-medium">No routes found</p>
-                      <p class="text-sm">Create your first route to get started.</p>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                        <td class="p-4">
+                          <div class="flex flex-col">
+                            <span class="font-semibold text-gray-900">{{ routeItem.name }}</span>
+                            <span class="text-xs text-gray-500 font-mono">{{ routeItem.code }}</span>
+                          </div>
+                        </td>
+                        <td class="p-4 text-gray-600 max-w-xs">
+                          <p class="truncate" :title="routeItem.description">{{ routeItem.description }}</p>
+                        </td>
+                        <td class="p-4">
+                          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            {{ routeItem.ratio_cost }}
+                          </span>
+                        </td>
+                        <td class="p-4">
+                          <div class="flex items-center space-x-2">
+                            <span class="text-gray-600">{{ routeItem.expeditions_count || 0 }}</span>
+                            <span v-if="(routeItem.expeditions_count || 0) > 0" class="text-xs text-gray-400">expeditions</span>
+                          </div>
+                        </td>
+                        <td class="p-4">
+                          <div class="flex items-center space-x-2">
+                            <Button variant="outline" size="sm" as-child class="hover:bg-blue-50 hover:border-blue-300">
+                              <Link :href="route('routes.edit', routeItem.id)">
+                                <Icon name="edit" class="h-4 w-4" />
+                              </Link>
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              @click="deleteRoute(routeItem)"
+                              class="text-red-600 hover:text-red-700 hover:bg-red-50 hover:border-red-300"
+                            >
+                              <Icon name="trash" class="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -250,6 +294,29 @@ const filteredRoutes = computed(() => {
   
   return routes
 })
+
+// Group routes by mode
+const groupedRoutes = computed(() => {
+  const groups: { [key: string]: Route[] } = {}
+  
+  filteredRoutes.value.forEach(route => {
+    if (!groups[route.moda]) {
+      groups[route.moda] = []
+    }
+    groups[route.moda].push(route)
+  })
+  
+  // Convert to array and sort by mode name
+  return Object.entries(groups)
+    .map(([moda, routes]) => ({
+      moda,
+      routes,
+      count: routes.length
+    }))
+    .sort((a, b) => a.moda.localeCompare(b.moda))
+})
+
+// All groups are always expanded - no collapse functionality needed
 
 const filterRoutesByModa = () => {
   // This function is called when moda changes

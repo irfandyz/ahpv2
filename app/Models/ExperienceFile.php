@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class ExperienceFile extends Model
 {
@@ -34,7 +35,7 @@ class ExperienceFile extends Model
 
     public function getFileUrlAttribute(): string
     {
-        return asset('storage/' . $this->file);
+        return Storage::disk('public')->url($this->file);
     }
 
     public function getFilePathAttribute(): string

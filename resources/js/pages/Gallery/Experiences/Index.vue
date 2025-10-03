@@ -102,7 +102,7 @@
             class="break-inside-avoid group cursor-pointer"
             @click="openLightbox(experience)"
           >
-            <div class="bg-white rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-700 transform hover:-translate-y-2 hover:scale-[1.02] overflow-hidden border-0 relative">
+            <div class="bg-white rounded-3xl shadow-[0_10px_30px_rgba(2,6,23,0.06)] hover:shadow-[0_20px_40px_rgba(2,6,23,0.12)] transition-all duration-500 ease-out transform hover:-translate-y-1.5 hover:scale-[1.005] overflow-hidden relative ring-1 ring-slate-200/60 hover:ring-blue-300/40">
               <!-- Gradient Border Effect -->
               <div class="absolute inset-0 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-3xl p-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-500">
                 <div class="bg-white rounded-[22px] h-full w-full"></div>
@@ -111,21 +111,21 @@
               <!-- Card Content -->
               <div class="relative z-10">
                 <!-- Image Container -->
-                <div class="relative overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100">
+                <div class="relative overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 rounded-2xl m-3 ring-1 ring-slate-200/60">
                   <img
                     v-if="getImageFiles(experience).length > 0"
                     :src="getMediaUrl(getImageFiles(experience)[0])"
                     :alt="experience.title"
-                    class="w-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                    class="w-full object-cover aspect-[4/3] rounded-2xl group-hover:scale-[1.04] transition-transform duration-700 ease-out"
                     loading="lazy"
                   />
                   <video
                     v-else-if="getVideoFiles(experience).length > 0"
                     :src="getMediaUrl(getVideoFiles(experience)[0])"
-                    class="w-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                    class="w-full object-cover aspect-[4/3] rounded-2xl group-hover:scale-[1.02] transition-transform duration-700 ease-out"
                     preload="metadata"
                   />
-                  <div v-else class="w-full h-56 flex items-center justify-center text-slate-400">
+                  <div v-else class="w-full aspect-[4/3] flex items-center justify-center text-slate-400 rounded-2xl bg-white">
                     <div class="text-center">
                       <Images class="w-16 h-16 opacity-40 mx-auto mb-2" />
                       <p class="text-sm font-medium">No Media</p>
@@ -133,8 +133,8 @@
                   </div>
                   
                   <!-- Elegant Overlay -->
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                  <div class="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent rounded-2xl"></div>
                   </div>
                   
                   <!-- Action Buttons Overlay -->
@@ -143,7 +143,7 @@
                       <Button
                         @click.stop="viewExperience(experience)"
                         size="sm"
-                        class="bg-white/95 text-slate-800 hover:bg-white shadow-lg hover:shadow-xl border-0 rounded-xl px-4 py-2 font-medium"
+                        class="bg-white/90 backdrop-blur text-slate-800 hover:bg-white shadow-lg hover:shadow-xl border-0 rounded-xl px-4 py-2 font-medium"
                       >
                         <Eye class="h-4 w-4 mr-2" />
                         View
@@ -152,7 +152,7 @@
                         @click.stop="editExperience(experience)"
                         size="sm"
                         variant="outline"
-                        class="bg-white/95 text-slate-800 hover:bg-white border-white/50 shadow-lg hover:shadow-xl rounded-xl px-4 py-2 font-medium"
+                        class="bg-white/90 backdrop-blur text-slate-800 hover:bg-white border-white/50 shadow-lg hover:shadow-xl rounded-xl px-4 py-2 font-medium"
                       >
                         <Pencil class="h-4 w-4 mr-2" />
                         Edit
@@ -161,44 +161,48 @@
                   </div>
 
                   <!-- Media Count Badge -->
-                  <div v-if="experience.files?.length > 1" class="absolute top-4 right-4 bg-white/95 backdrop-blur-sm text-slate-700 text-xs px-3 py-1.5 rounded-full font-semibold shadow-lg">
+                  <div v-if="experience.files?.length > 1" class="absolute top-4 right-4 bg-white/90 backdrop-blur text-slate-700 text-xs px-3 py-1.5 rounded-full font-semibold shadow-lg ring-1 ring-slate-200/60">
                     +{{ experience.files.length - 1 }} more
                   </div>
 
-                  <!-- Date Badge -->
-                  <div class="absolute top-4 left-4 bg-gradient-to-r from-blue-500 to-purple-500 text-white text-xs px-3 py-1.5 rounded-full font-semibold shadow-lg">
-                    {{ experience.formatted_date }}
+                  <!-- Date Badges -->
+                  <div class="absolute top-4 left-4">
+                    <div class="inline-flex items-center gap-1.5 bg-white/80 backdrop-blur-md text-slate-800 text-[11px] px-2.5 py-1.5 rounded-full font-medium shadow ring-1 ring-black/5">
+                      <Calendar class="w-3.5 h-3.5 text-blue-600" />
+                      <span class="opacity-70">Start</span>
+                      <span class="font-semibold">{{ formatDate(experience.date_start) }}</span>
+                    </div>
                   </div>
                 </div>
 
                 <!-- Content Section -->
-                <div class="p-6">
-                  <h3 class="font-bold text-slate-900 mb-3 line-clamp-2 text-lg leading-tight">
+                <div class="p-6 pt-4">
+                  <h3 class="font-semibold text-slate-900 mb-2 line-clamp-2 text-[1.06rem] leading-tight tracking-tight">
                     {{ experience.title }}
                   </h3>
-                  <p v-if="experience.description" class="text-sm text-slate-600 line-clamp-3 leading-relaxed mb-4">
+                  <p v-if="experience.description" class="text-[13px] text-slate-600/95 line-clamp-3 leading-relaxed mb-5">
                     {{ experience.description }}
                   </p>
                   
                   <!-- Tags/Status -->
-                  <div class="flex flex-wrap gap-2 mb-4">
-                    <span v-if="getImageFiles(experience).length > 0" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700">
+                  <div class="flex flex-wrap gap-2 mb-2">
+                    <span v-if="getImageFiles(experience).length > 0" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-green-50 text-green-700 ring-1 ring-green-200/60">
                       {{ getImageFiles(experience).length }} Photos
                     </span>
-                    <span v-if="getVideoFiles(experience).length > 0" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-700">
+                    <span v-if="getVideoFiles(experience).length > 0" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 ring-1 ring-purple-200/60">
                       {{ getVideoFiles(experience).length }} Videos
                     </span>
                   </div>
                 </div>
 
                 <!-- Actions Footer -->
-                <div class="px-6 pb-6 flex items-center justify-between border-t border-slate-100">
+                <div class="px-6 pb-6 pt-4 flex items-center justify-between border-t border-slate-100/70">
                   <div class="flex space-x-2">
                     <Button 
                       variant="outline" 
                       size="sm" 
                       @click.stop="editExperience(experience)"
-                      class="rounded-xl border-slate-200 hover:border-blue-300 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all duration-200"
+                      class="rounded-xl border-slate-200 hover:border-blue-300/70 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all duration-200"
                     >
                       <Pencil class="h-4 w-4" />
                     </Button>
@@ -206,7 +210,7 @@
                       variant="outline" 
                       size="sm" 
                       @click.stop="deleteExperience(experience)"
-                      class="rounded-xl border-slate-200 hover:border-red-300 hover:bg-red-50 text-slate-600 hover:text-red-600 transition-all duration-200"
+                      class="rounded-xl border-slate-200 hover:border-red-300/70 hover:bg-red-50 text-slate-600 hover:text-red-600 transition-all duration-200"
                     >
                       <Trash2 class="h-4 w-4" />
                     </Button>
@@ -284,6 +288,12 @@
               class="w-full h-full object-contain"
               controls
             />
+            <!-- Start Date Badge in Lightbox -->
+            <div class="absolute top-4 left-4 inline-flex items-center gap-1.5 bg-white/85 backdrop-blur-md text-slate-900 text-xs px-3 py-1.5 rounded-full font-medium shadow ring-1 ring-black/5">
+              <Calendar class="w-4 h-4 text-blue-600" />
+              <span class="opacity-70">Start</span>
+              <span class="font-semibold">{{ formatDate(selectedExperience.date_start) }}</span>
+            </div>
           </div>
           
           <!-- Content -->
@@ -325,7 +335,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Plus, Images, Pencil, Trash2, X, Eye } from 'lucide-vue-next'
+import { Plus, Images, Pencil, Trash2, X, Eye, Calendar } from 'lucide-vue-next'
 import Pagination from '@/components/Pagination.vue'
 const props = defineProps({
   experiences: Object,
@@ -352,6 +362,16 @@ const getVideoFiles = (experience) => {
 const getMediaUrl = (file) => {
   if (!file) return ''
   return file.file_url || (file.file ? `/storage/${file.file}` : '')
+}
+
+// Format date for badges
+const formatDate = (date) => {
+  if (!date) return ''
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit'
+  })
 }
 
 const breadcrumbItems = [

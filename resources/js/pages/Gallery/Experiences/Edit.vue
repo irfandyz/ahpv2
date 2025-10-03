@@ -152,21 +152,25 @@
               >
                 <!-- Image Preview -->
                 <img
-                  v-if="file.type === 'image'"
-                  :src="file.file_url"
+                v-if="file.type === 'image'"
+                :src="getMediaUrl(file)"
                   :alt="experience.title"
                   class="w-full h-32 object-cover rounded-lg"
+                  @error="handleImageError($event, file.id)"
+                  @load="handleImageLoad($event, file.id)"
                 />
                 <!-- Video Preview -->
                 <video
-                  v-else-if="file.type === 'video'"
-                  :src="file.file_url"
+                v-else-if="file.type === 'video'"
+                :src="getMediaUrl(file)"
                   class="w-full h-32 object-cover rounded-lg"
                   controls
                   preload="metadata"
+                  @error="handleVideoError($event, file.id)"
+                  @loadedmetadata="handleVideoLoad($event, file.id)"
                 />
-                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all rounded-lg flex items-center justify-center">
-                  <div class="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-2">
+                <div class="absolute inset-0 bg-transparent group-hover:bg-black/20 transition-all rounded-lg flex items-center justify-center pointer-events-none">
+                  <div class="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-2 pointer-events-auto">
                     <button
                       type="button"
                       @click="deleteFile(file.id)"
@@ -255,6 +259,7 @@
                 :src="file.preview"
                 :alt="file.name"
                 class="w-full h-32 object-cover rounded-lg"
+                @error="handleImageError($event, index)"
               />
               <button
                 type="button"
@@ -263,8 +268,8 @@
               >
                 <X class="w-4 h-4" />
               </button>
-              <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all rounded-lg flex items-center justify-center">
-                <p class="text-white text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+              <div class="absolute inset-0 bg-transparent group-hover:bg-black/20 transition-all rounded-lg flex items-center justify-center pointer-events-none">
+                <p class="text-white text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity pointer-events-auto">
                   {{ file.name }}
                 </p>
               </div>
@@ -299,7 +304,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { Head, Link, useForm, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
@@ -324,6 +329,9 @@ const props = defineProps({
   experience: Object
 })
 
+// Debug: Log the experience data to see what we're getting
+console.log('Experience data from controller:', props.experience)
+
 const months = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
@@ -333,19 +341,84 @@ const selectedFiles = ref([])
 const isDragOver = ref(false)
 const fileInput = ref(null)
 
+// Get current date in YYYY-MM-DD format
+const getCurrentDate = () => {
+  const now = new Date()
+  return now.toISOString().split('T')[0]
+}
+
+// Helper function to check if date is valid and not empty
+const isValidDate = (date) => {
+  return date && date !== '' && date !== null && date !== undefined
+}
+
+// Get default values with proper fallbacks
+const getDefaultDateStart = () => {
+  if (isValidDate(props.experience.date_start)) {
+    // Ensure the date is in YYYY-MM-DD format
+    const date = new Date(props.experience.date_start)
+    return date.toISOString().split('T')[0]
+  }
+  return getCurrentDate()
+}
+
+const getDefaultDateEnd = () => {
+  if (isValidDate(props.experience.date_end)) {
+    // Ensure the date is in YYYY-MM-DD format
+    const date = new Date(props.experience.date_end)
+    return date.toISOString().split('T')[0]
+  }
+  return getCurrentDate()
+}
+
 const form = useForm({
-  month: props.experience.month,
-  year: props.experience.year,
-  date_start: props.experience.date_start,
-  date_end: props.experience.date_end,
+  month: props.experience.month || new Date().getMonth() + 1,
+  year: props.experience.year || new Date().getFullYear(),
+  date_start: getDefaultDateStart(),
+  date_end: getDefaultDateEnd(),
   title: props.experience.title,
   description: props.experience.description || '',
   files: [],
   existing_files: props.experience.files?.map(file => file.id) || []
 })
 
+// Debug: Log the form values
+console.log('Form initial values:', {
+  date_start: form.date_start,
+  date_end: form.date_end,
+  month: form.month,
+  year: form.year
+})
+
+// Debug: Log the experience data
+console.log('Experience data:', {
+  date_start: props.experience.date_start,
+  date_end: props.experience.date_end,
+  month: props.experience.month,
+  year: props.experience.year
+})
+
+// Watch for changes in experience data and update form accordingly
+watch(() => props.experience, (newExperience) => {
+  if (newExperience) {
+    form.month = newExperience.month || new Date().getMonth() + 1
+    form.year = newExperience.year || new Date().getFullYear()
+    form.date_start = getDefaultDateStart()
+    form.date_end = getDefaultDateEnd()
+    form.title = newExperience.title
+    form.description = newExperience.description || ''
+    form.existing_files = newExperience.files?.map(file => file.id) || []
+  }
+}, { immediate: true })
+
 const errors = computed(() => form.errors)
 const isSubmitting = computed(() => form.processing)
+
+// Build media URL with fallback if file_url is absent
+const getMediaUrl = (file) => {
+  if (!file) return ''
+  return file.file_url || (file.file ? `/storage/${file.file}` : '')
+}
 
 const handleFileSelect = (event) => {
   const files = Array.from(event.target.files)
@@ -377,6 +450,26 @@ const addFiles = (files) => {
 
 const removeFile = (index) => {
   selectedFiles.value.splice(index, 1)
+}
+
+const handleImageError = (event, fileId) => {
+  console.error('Image load error:', event.target.src)
+  // Replace with placeholder
+  event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2Y3ZjdmNyIvPjx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+RXJyb3I8L3RleHQ+PC9zdmc+'
+}
+
+const handleImageLoad = (event, fileId) => {
+  console.log('Image loaded successfully:', fileId)
+}
+
+const handleVideoError = (event, fileId) => {
+  console.error('Video load error:', event.target.src)
+  // Replace with placeholder
+  event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2Y3ZjdmNyIvPjx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOTk5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+VmlkZW8gRXJyb3I8L3RleHQ+PC9zdmc+'
+}
+
+const handleVideoLoad = (event, fileId) => {
+  console.log('Video loaded successfully:', fileId)
 }
 
 const deleteFile = (fileId) => {
@@ -419,4 +512,21 @@ const handleDateStartChange = () => {
     form.date_end = form.date_start
   }
 }
+
+// Debug: Log values when component is mounted
+onMounted(() => {
+  console.log('Component mounted - Form values:', {
+    date_start: form.date_start,
+    date_end: form.date_end,
+    month: form.month,
+    year: form.year
+  })
+  
+  console.log('Component mounted - Experience data:', {
+    date_start: props.experience.date_start,
+    date_end: props.experience.date_end,
+    month: props.experience.month,
+    year: props.experience.year
+  })
+})
 </script>
