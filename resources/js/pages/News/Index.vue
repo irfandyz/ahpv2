@@ -27,6 +27,7 @@ import {
     ChevronLeft,
     ChevronRight
 } from 'lucide-vue-next'
+import FloatingActions from '@/components/FloatingActions.vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 interface NewsFile {
@@ -422,6 +423,7 @@ onMounted(() => {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
+    <FloatingActions :create-url="route('news.create')" />
     </AppLayout>
 </template>
 

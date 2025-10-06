@@ -14,16 +14,6 @@
           <p class="text-xl text-gray-600 mt-2">Comprehensive guide to shipping, freight, and expedition terms</p>
           <p class="text-sm text-gray-500 mt-1">Essential knowledge for logistics professionals</p>
         </div>
-        
-        <!-- Quick Add Button in Header -->
-        <div class="pt-4">
-          <Button as-child class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all duration-300">
-            <Link :href="route('terminology.create')" class="flex items-center space-x-2">
-              <Icon name="plus" class="h-5 w-5" />
-              <span>Add New Term</span>
-            </Link>
-          </Button>
-        </div>
       </div>
 
       <!-- Search and Filter Section -->
@@ -454,71 +444,13 @@
     </Dialog>
     
     <!-- Floating Action Buttons -->
-    <div class="fixed bottom-6 right-6 z-50 flex flex-col space-y-3 fab-float">
-      <!-- Add New Term FAB -->
-      <Link 
-        :href="route('terminology.create')"
-        class="group relative"
-      >
-        <div class="flex items-center space-x-3">
-          <!-- Tooltip -->
-          <div class="absolute right-16 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-            <div class="bg-gray-900 text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap">
-              Add New Term
-              <div class="absolute right-0 top-1/2 transform translate-x-1 -translate-y-1/2 w-0 h-0 border-l-4 border-l-gray-900 border-t-4 border-t-transparent border-b-4 border-b-transparent"></div>
-            </div>
-          </div>
-          
-          <!-- Main FAB -->
-          <button
-            class="w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl hover:shadow-2xl hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 flex items-center justify-center group-hover:from-blue-700 group-hover:to-indigo-700 fab-hover"
-            aria-label="Add new term"
-            type="button"
-          >
-            <Icon name="plus" class="h-6 w-6" />
-          </button>
-        </div>
-      </Link>
-
-      <!-- Refresh Dictionary FAB -->
-      <Link 
-        :href="route('terminology.index')"
-        class="group relative"
-      >
-        <div class="flex items-center space-x-3">
-          <!-- Tooltip -->
-          <div class="absolute right-16 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-            <div class="bg-gray-900 text-white text-sm px-3 py-2 rounded-lg whitespace-nowrap">
-              Refresh Dictionary
-              <div class="absolute right-0 top-1/2 transform translate-x-1 -translate-y-1/2 w-0 h-0 border-l-4 border-l-gray-900 border-t-4 border-t-transparent border-b-4 border-b-transparent"></div>
-            </div>
-          </div>
-          
-          <!-- Main FAB -->
-          <button
-            class="w-12 h-12 rounded-full bg-white text-gray-600 shadow-lg hover:shadow-xl hover:scale-110 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300 flex items-center justify-center border-2 border-gray-200 hover:border-gray-300"
-            aria-label="Refresh dictionary"
-            type="button"
-          >
-            <Icon name="rotate-ccw" class="h-5 w-5" />
-          </button>
-        </div>
-      </Link>
-
-      <!-- Scroll To Top FAB -->
-      <button
-        @click="scrollToTop"
-        class="w-12 h-12 rounded-full bg-gray-600 text-white shadow-lg hover:bg-gray-700 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-gray-300 transition-all duration-300 flex items-center justify-center"
-        aria-label="Scroll to top"
-        type="button"
-      >
-        <Icon name="arrow-up" class="h-5 w-5" />
-      </button>
-    </div>
+    
   </AppLayout>
+  <FloatingActions :create-url="route('terminology.create')" />
 </template>
 
 <script setup lang="ts">
+import FloatingActions from '@/components/FloatingActions.vue'
 import { Link, router } from '@inertiajs/vue3'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'

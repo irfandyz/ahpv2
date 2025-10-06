@@ -214,10 +214,12 @@ class ExperienceController extends Controller
      */
     public function destroy(Experience $experience)
     {
-        // Delete associated files from storage
+        // Delete associated files from storage and database
         foreach ($experience->files as $file) {
             Storage::disk('public')->delete($file->file);
         }
+        // Remove child records first to satisfy FK constraints
+        $experience->files()->delete();
 
         $experience->delete();
 
@@ -233,7 +235,7 @@ class ExperienceController extends Controller
         Storage::disk('public')->delete($file->file);
         $file->delete();
 
-        return response()->json(['success' => true]);
+        return response()->noContent();
     }
 
     /**

@@ -135,11 +135,11 @@ const sidebarSections: SidebarSection[] = [
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar collapsible="icon" variant="inset" class="backdrop-blur-sm bg-gradient-to-b from-slate-50/80 to-white/70 border-r border-slate-200/60">
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
+                    <SidebarMenuButton size="lg" as-child class="rounded-lg border border-slate-200/70 bg-white/70 hover:bg-white hover:border-slate-300 shadow-sm transition-all">
                         <Link :href="route('dashboard')">
                             <AppLogo />
                         </Link>

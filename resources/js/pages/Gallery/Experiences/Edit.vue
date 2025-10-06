@@ -173,7 +173,7 @@
                   <div class="opacity-0 group-hover:opacity-100 transition-opacity flex space-x-2 pointer-events-auto">
                     <button
                       type="button"
-                      @click="deleteFile(file.id)"
+                      @click="confirmDeleteFile(file)"
                       class="w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
                     >
                       <Trash2 class="w-4 h-4" />
@@ -300,6 +300,28 @@
         </div>
       </form>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    <Dialog :open="showDeleteModal" @update:open="showDeleteModal = false">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Delete File</DialogTitle>
+          <DialogDescription>
+            Are you sure you want to delete "{{ fileToDelete?.original_name || 'this file' }}"? This action cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button @click="showDeleteModal = false" variant="outline">
+            Cancel
+          </Button>
+        <Button @click="deleteFile" :disabled="isDeleting" variant="destructive">
+          <div v-if="isDeleting" class="h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <Trash2 v-else class="h-4 w-4 mr-2" />
+          {{ isDeleting ? 'Deleting...' : 'Delete' }}
+        </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </AppLayout>
 </template>
 
@@ -472,17 +494,52 @@ const handleVideoLoad = (event, fileId) => {
   console.log('Video loaded successfully:', fileId)
 }
 
-const deleteFile = (fileId) => {
-  if (confirm('Are you sure you want to delete this file?')) {
-    router.delete(route('experience-files.delete', fileId), {
-      onSuccess: () => {
-        // Remove from form's existing_files array
-        const index = form.existing_files.indexOf(fileId)
-        if (index > -1) {
-          form.existing_files.splice(index, 1)
-        }
-      }
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+
+const showDeleteModal = ref(false)
+const fileToDelete = ref(null)
+const isDeleting = ref(false)
+
+const confirmDeleteFile = (file) => {
+  fileToDelete.value = file
+  showDeleteModal.value = true
+}
+
+const deleteFile = async () => {
+  if (!fileToDelete.value || isDeleting.value) return
+  isDeleting.value = true
+  const fileId = fileToDelete.value.id
+  let url = ''
+  try {
+    // @ts-ignore Ziggy route helper if available
+    url = route('experience-files.delete', fileId)
+  } catch (e) {
+    url = `/experience-files/${fileId}`
+  }
+  const tokenEl = document.querySelector('meta[name="csrf-token"]')
+  const csrf = (tokenEl && tokenEl.getAttribute('content')) || (window.Laravel && window.Laravel.csrfToken) || ''
+  try {
+    const res = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': csrf,
+        'Accept': 'application/json'
+      },
+      credentials: 'same-origin'
     })
+    if (res.ok) {
+      const index = form.existing_files.indexOf(fileId)
+      if (index > -1) {
+        form.existing_files.splice(index, 1)
+      }
+      const inExp = props.experience.files?.findIndex(f => f.id === fileId)
+      if (inExp > -1) props.experience.files.splice(inExp, 1)
+      showDeleteModal.value = false
+      fileToDelete.value = null
+    }
+  } finally {
+    isDeleting.value = false
   }
 }
 

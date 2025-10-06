@@ -227,10 +227,6 @@ watch(searchQuery, (value) => {
                                                 <Phone class="h-4 w-4 mr-2 text-gray-400" />
                                                 {{ vendor.phone }}
                                             </div>
-                                            <div class="flex items-center text-sm text-gray-600">
-                                                <Mail class="h-4 w-4 mr-2 text-gray-400" />
-                                                {{ vendor.pic }}
-                                            </div>
                                         </div>
                                     </td>
                                     <td class="p-4">

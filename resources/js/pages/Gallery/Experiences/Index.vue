@@ -209,7 +209,7 @@
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      @click.stop="deleteExperience(experience)"
+                      @click.stop="confirmDeleteExperience(experience)"
                       class="rounded-xl border-slate-200 hover:border-red-300/70 hover:bg-red-50 text-slate-600 hover:text-red-600 transition-all duration-200"
                     >
                       <Trash2 class="h-4 w-4" />
@@ -327,6 +327,26 @@
       </div>
     </div>
   </AppLayout>
+  
+  <!-- Delete Confirmation Modal -->
+  <Dialog :open="showDeleteModal" @update:open="showDeleteModal = false">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Delete Experience</DialogTitle>
+        <DialogDescription>
+          Apakah Anda yakin ingin menghapus "{{ experienceToDelete?.title }}"? Tindakan ini tidak dapat dibatalkan.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button @click="showDeleteModal = false" variant="outline">Batal</Button>
+        <Button @click="deleteExperience" :disabled="isDeleting" variant="destructive">
+          <div v-if="isDeleting" class="h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          <Trash2 v-else class="h-4 w-4 mr-2" />
+          {{ isDeleting ? 'Deleting...' : 'Delete' }}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup>
@@ -335,6 +355,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Plus, Images, Pencil, Trash2, X, Eye, Calendar } from 'lucide-vue-next'
 import Pagination from '@/components/Pagination.vue'
 const props = defineProps({
@@ -439,14 +460,26 @@ const editExperience = (experience) => {
   router.visit(route('experiences.edit', experience.id))
 }
 
-const deleteExperience = (experience) => {
-  if (confirm(`Are you sure you want to delete "${experience.title}"?`)) {
-    router.delete(route('experiences.destroy', experience.id), {
-      onSuccess: () => {
-        // Show success message or handle success
-      }
-    })
-  }
+const showDeleteModal = ref(false)
+const experienceToDelete = ref(null)
+const isDeleting = ref(false)
+
+const confirmDeleteExperience = (experience) => {
+  experienceToDelete.value = experience
+  showDeleteModal.value = true
+}
+
+const deleteExperience = () => {
+  if (!experienceToDelete.value || isDeleting.value) return
+  isDeleting.value = true
+  router.delete(route('experiences.destroy', experienceToDelete.value.id), {
+    preserveScroll: true,
+    onFinish: () => {
+      isDeleting.value = false
+      showDeleteModal.value = false
+      experienceToDelete.value = null
+    }
+  })
 }
 
 // Lightbox functions
