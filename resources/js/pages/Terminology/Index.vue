@@ -380,12 +380,9 @@ interface Terminology {
 }
 
 interface Props {
-  terminologies: {
-    data: Terminology[]
-    current_page: number
-    last_page: number
-    per_page: number
-    total: number
+  terminologies: Terminology[]
+  filters: {
+    search: string
   }
 }
 
@@ -407,11 +404,11 @@ const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 // Computed properties
 const filteredTerminologies = computed(() => {
   if (!searchQuery.value.trim()) {
-    return props.terminologies.data
+    return props.terminologies
   }
   
   const query = searchQuery.value.toLowerCase()
-  return props.terminologies.data.filter(term => 
+  return props.terminologies.filter(term => 
     term.name.toLowerCase().includes(query) ||
     term.description.toLowerCase().includes(query)
   )
@@ -438,7 +435,7 @@ const scrollToLetter = (letter: string) => {
 }
 
 const getTermsByLetter = (letter: string) => {
-  return props.terminologies.data.filter(term => 
+  return props.terminologies.filter(term => 
     term.name.toUpperCase().startsWith(letter)
   )
 }
@@ -524,8 +521,8 @@ const handleScroll = () => {
 // Lifecycle
 onMounted(() => {
   // Auto-select first letter if no search
-  if (props.terminologies.data.length > 0) {
-    const firstTerm = props.terminologies.data[0]
+  if (props.terminologies.length > 0) {
+    const firstTerm = props.terminologies[0]
     const firstLetter = firstTerm.name.toUpperCase().charAt(0)
     selectedLetter.value = firstLetter
   }

@@ -16,7 +16,6 @@ class TerminologyController extends Controller
     public function index(Request $request): Response
     {
         $search = $request->get('search', '');
-        $perPage = $request->get('per_page', 15);
         
         $terminologies = Terminology::query()
             ->when($search, function ($query, $search) {
@@ -26,14 +25,12 @@ class TerminologyController extends Controller
                 });
             })
             ->orderBy('name')
-            ->paginate($perPage)
-            ->withQueryString();
+            ->get();
 
         return Inertia::render('Terminology/Index', [
             'terminologies' => $terminologies,
             'filters' => [
                 'search' => $search,
-                'per_page' => $perPage,
             ],
         ]);
     }
