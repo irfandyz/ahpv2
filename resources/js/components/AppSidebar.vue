@@ -33,6 +33,11 @@ const sidebarSections: SidebarSection[] = [
                 href: '/dashboard',
                 icon: LayoutGrid,
             },
+            {
+                title: 'Cost & Sales Analytics',
+                href: '/analytics',
+                icon: BarChart3,
+            }
         ],
     },
     {
@@ -102,16 +107,6 @@ const sidebarSections: SidebarSection[] = [
                 title: 'Dictionary',
                 href: '/terminology',
                 icon: BookOpen,
-            }
-        ],
-    },
-    {
-        title: 'Analytics',
-        items: [
-            {
-                title: 'Cost & Sales Analytics',
-                href: '/analytics',
-                icon: BarChart3,
             }
         ],
     },
