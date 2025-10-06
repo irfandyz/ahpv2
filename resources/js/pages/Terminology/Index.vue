@@ -63,6 +63,7 @@
         </Card>
       </div>
 
+
       <!-- Alphabetical Navigation - Hidden from main content -->
       <div class="hidden">
         <!-- This section is hidden but kept for reference -->
@@ -82,6 +83,67 @@
 
         <!-- Terms by Letter -->
         <div v-else-if="!searchQuery" class="space-y-8">
+          <!-- Terms starting with Numbers and Symbols - Moved to top -->
+          <div v-if="getNonAlphabeticTerms().length > 0" id="non-alphabetic-section" class="space-y-4">
+            <div class="flex items-center space-x-4">
+              <div 
+                :class="[
+                  'w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg transition-all duration-300',
+                  selectedLetter === '#' 
+                    ? 'bg-gradient-to-br from-orange-600 to-red-700 scale-110 ring-4 ring-orange-200' 
+                    : 'bg-gradient-to-br from-orange-500 to-red-600'
+                ]"
+              >
+                #
+              </div>
+              <h2 
+                :class="[
+                  'text-2xl font-bold transition-colors duration-300',
+                  selectedLetter === '#' ? 'text-orange-600' : 'text-gray-800'
+                ]"
+              >
+                Numbers & Symbols - Terms
+              </h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div
+                v-for="term in getNonAlphabeticTerms()"
+                :key="term.id"
+                class="group bg-white border-2 border-gray-200 rounded-xl p-6 hover:border-orange-300 hover:shadow-lg transition-all duration-300 cursor-pointer"
+                @click="showTermDetail(term)"
+              >
+                <div class="flex items-start justify-between mb-3">
+                  <h3 class="text-lg font-bold text-gray-900 group-hover:text-orange-600 transition-colors">
+                    {{ term.name }}
+                  </h3>
+                  <div class="flex items-center space-x-2">
+                    <button
+                      @click.stop="confirmDelete(term)"
+                      class="delete-button opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-100 text-red-500 hover:text-red-700"
+                      title="Delete term"
+                    >
+                      <Icon name="trash-2" class="h-4 w-4" />
+                    </button>
+                    <Icon name="external-link" class="h-4 w-4 text-gray-400 group-hover:text-orange-500 transition-colors" />
+                  </div>
+                </div>
+                <p class="text-gray-600 text-sm line-clamp-3 leading-relaxed">
+                  {{ term.description }}
+                </p>
+                <div class="mt-4 pt-3 border-t border-gray-100">
+                  <div class="flex items-center justify-between text-xs text-gray-500">
+                    <span>Added: {{ formatDate(term.created_at) }}</span>
+                    <span class="bg-orange-100 text-orange-700 px-2 py-1 rounded-full font-medium">
+                      Numbers & Symbols
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alphabetical sections A-Z -->
           <div
             v-for="letter in alphabet"
             :key="letter"
@@ -123,7 +185,16 @@
                   <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
                     {{ term.name }}
                   </h3>
-                  <Icon name="external-link" class="h-4 w-4 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                  <div class="flex items-center space-x-2">
+                    <button
+                      @click.stop="confirmDelete(term)"
+                      class="delete-button opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-100 text-red-500 hover:text-red-700"
+                      title="Delete term"
+                    >
+                      <Icon name="trash-2" class="h-4 w-4" />
+                    </button>
+                    <Icon name="external-link" class="h-4 w-4 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                  </div>
                 </div>
                 <p class="text-gray-600 text-sm line-clamp-3 leading-relaxed">
                   {{ term.description }}
@@ -147,6 +218,7 @@
           </div>
         </div>
 
+
         <!-- Search Results -->
         <div v-else-if="searchQuery && filteredTerminologies.length > 0" class="space-y-4">
           <div class="text-center mb-6">
@@ -165,7 +237,16 @@
                 <h3 class="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
                   {{ term.name }}
                 </h3>
-                <Icon name="external-link" class="h-4 w-4 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                <div class="flex items-center space-x-2">
+                  <button
+                    @click.stop="confirmDelete(term)"
+                    class="delete-button opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded-full hover:bg-red-100 text-red-500 hover:text-red-700"
+                    title="Delete term"
+                  >
+                    <Icon name="trash-2" class="h-4 w-4" />
+                  </button>
+                  <Icon name="external-link" class="h-4 w-4 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                </div>
               </div>
               <p class="text-gray-600 text-sm line-clamp-3 leading-relaxed">
                 {{ term.description }}
@@ -197,6 +278,27 @@
       <!-- Floating Vertical Alphabet Navigation - Desktop -->
       <div v-if="!searchQuery" class="fixed right-6 top-1/2 transform -translate-y-1/2 z-40 hidden lg:block">
         <div class="floating-nav rounded-2xl shadow-2xl border border-gray-200 p-3 space-y-1 max-h-96 overflow-y-auto floating-nav-animation">
+          <!-- Non-alphabetic navigation - Moved to top -->
+          <div v-if="getNonAlphabeticTerms().length > 0" class="pb-2 border-b border-gray-200">
+            <div class="text-center mb-2">
+              <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm mx-auto">
+                #
+              </div>
+            </div>
+            <button
+              @click="scrollToNonAlphabetic"
+              :class="[
+                'w-8 h-8 rounded-full font-bold text-xs transition-all duration-300 flex items-center justify-center',
+                selectedLetter === '#'
+                  ? 'bg-orange-600 text-white shadow-lg scale-110 ring-2 ring-orange-300 animate-pulse'
+                  : 'bg-gray-100 text-gray-600 hover:bg-orange-100 hover:text-orange-700 hover:scale-105'
+              ]"
+              title="Go to Numbers & Symbols section"
+            >
+              #
+            </button>
+          </div>
+          
           <div class="text-center mb-2">
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-sm mx-auto">
               A-Z
@@ -223,6 +325,21 @@
       <div v-if="!searchQuery" class="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-40 lg:hidden">
         <div class="floating-nav rounded-2xl shadow-2xl border border-gray-200 p-2">
           <div class="flex space-x-1 overflow-x-auto max-w-xs mobile-nav-scroll">
+            <!-- Non-alphabetic navigation for mobile - Moved to start -->
+            <button
+              v-if="getNonAlphabeticTerms().length > 0"
+              @click="scrollToNonAlphabetic"
+              :class="[
+                'w-8 h-8 rounded-full font-bold text-xs transition-all duration-300 flex items-center justify-center flex-shrink-0',
+                selectedLetter === '#'
+                  ? 'bg-orange-600 text-white shadow-lg scale-110 ring-2 ring-orange-300 animate-pulse'
+                  : 'bg-gray-100 text-gray-600 hover:bg-orange-100 hover:text-orange-700 hover:scale-105'
+              ]"
+              title="Go to Numbers & Symbols section"
+            >
+              #
+            </button>
+            
             <button
               v-for="letter in alphabet"
               :key="letter"
@@ -281,11 +398,56 @@
           <Button variant="outline" @click="showModal = false">
             Close
           </Button>
+          <Button 
+            @click="confirmDelete(selectedTerm!)" 
+            class="bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Icon name="trash-2" class="h-4 w-4 mr-2" />
+            Delete
+          </Button>
           <Button as-child>
             <Link :href="route('terminology.edit', selectedTerm?.id)">
               <Icon name="edit" class="h-4 w-4 mr-2" />
               Edit Term
             </Link>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <!-- Delete Confirmation Modal -->
+    <Dialog :open="showDeleteModal" @update:open="showDeleteModal = false">
+      <DialogContent class="max-w-md">
+        <DialogHeader>
+          <DialogTitle class="text-xl font-bold text-gray-900 flex items-center space-x-2">
+            <Icon name="alert-triangle" class="h-6 w-6 text-red-500" />
+            <span>Delete Term</span>
+          </DialogTitle>
+          <DialogDescription class="text-gray-600">
+            This action cannot be undone. Are you sure you want to delete this term?
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div class="space-y-4">
+          <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+            <h4 class="font-semibold text-red-900 mb-2">Term to be deleted:</h4>
+            <p class="text-red-800 font-medium">{{ termToDelete?.name }}</p>
+            <p class="text-red-700 text-sm mt-1">{{ termToDelete?.description }}</p>
+          </div>
+        </div>
+        
+        <DialogFooter class="flex space-x-2">
+          <Button variant="outline" @click="showDeleteModal = false">
+            Cancel
+          </Button>
+          <Button 
+            @click="deleteTerm" 
+            class="bg-red-600 hover:bg-red-700 text-white"
+            :disabled="isDeleting"
+          >
+            <Icon v-if="isDeleting" name="loader-2" class="h-4 w-4 mr-2 animate-spin" />
+            <Icon v-else name="trash-2" class="h-4 w-4 mr-2" />
+            {{ isDeleting ? 'Deleting...' : 'Delete Term' }}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -357,7 +519,7 @@
 </template>
 
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3'
+import { Link, router } from '@inertiajs/vue3'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Icon from '@/components/Icon.vue'
@@ -395,11 +557,13 @@ const showModal = ref(false)
 const selectedTerm = ref<Terminology | null>(null)
 const isLoading = ref(false)
 const isScrolling = ref(false)
+const showDeleteModal = ref(false)
+const termToDelete = ref<Terminology | null>(null)
+const isDeleting = ref(false)
 
 // Alphabet for navigation
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
-// Removed popular categories as requested
 
 // Computed properties
 const filteredTerminologies = computed(() => {
@@ -434,11 +598,33 @@ const scrollToLetter = (letter: string) => {
   }
 }
 
+const scrollToNonAlphabetic = () => {
+  selectedLetter.value = '#'
+  isScrolling.value = true
+  const element = document.getElementById('non-alphabetic-section')
+  if (element) {
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // Reset scrolling flag after animation
+    setTimeout(() => {
+      isScrolling.value = false
+    }, 1000)
+  }
+}
+
 const getTermsByLetter = (letter: string) => {
   return props.terminologies.filter(term => 
     term.name.toUpperCase().startsWith(letter)
   )
 }
+
+const getNonAlphabeticTerms = () => {
+  return props.terminologies.filter(term => {
+    const firstChar = term.name.charAt(0).toUpperCase()
+    // Check if first character is not a letter (A-Z)
+    return !/[A-Z]/.test(firstChar)
+  })
+}
+
 
 const showTermDetail = (term: Terminology) => {
   selectedTerm.value = term
@@ -448,6 +634,38 @@ const showTermDetail = (term: Terminology) => {
 const clearSearch = () => {
   searchQuery.value = ''
   selectedLetter.value = ''
+}
+
+
+const confirmDelete = (term: Terminology) => {
+  termToDelete.value = term
+  showDeleteModal.value = true
+}
+
+const deleteTerm = async () => {
+  if (!termToDelete.value) return
+  
+  isDeleting.value = true
+  
+  try {
+    await router.delete(route('terminology.destroy', termToDelete.value.id), {
+      onSuccess: (page) => {
+        showDeleteModal.value = false
+        termToDelete.value = null
+        showModal.value = false // Close term detail modal if open
+        // Success message will be shown via Laravel flash message
+      },
+      onError: (errors) => {
+        console.error('Delete failed:', errors)
+        alert('Failed to delete term. Please try again.')
+      }
+    })
+  } catch (error) {
+    console.error('Delete error:', error)
+    alert('An error occurred while deleting the term.')
+  } finally {
+    isDeleting.value = false
+  }
 }
 
 const scrollToTop = () => {
@@ -686,5 +904,35 @@ html {
 .tooltip-enter-to {
   opacity: 1;
   transform: translateX(0);
+}
+
+/* Delete button animations */
+.delete-button {
+  transition: all 0.2s ease-in-out;
+}
+
+.delete-button:hover {
+  transform: scale(1.1);
+}
+
+/* Delete confirmation modal animations */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.shake {
+  animation: shake 0.5s ease-in-out;
+}
+
+/* Loading spinner for delete button */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
 </style>

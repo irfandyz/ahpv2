@@ -54,14 +54,13 @@ class CustomerController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'address' => 'nullable|string|max:500',
-            'phone' => 'nullable|string|max:20',
-            'email' => 'nullable|email|max:255',
-            'npwp' => 'nullable|string|max:20',
-            'pic_name' => 'nullable|string|max:255',
-            'pic_phone' => 'nullable|string|max:20',
+            'address' => 'string|max:500',
+            'phone' => 'string|max:20',
+            'email' => 'max:255',
+            'npwp' => 'string|max:20',
+            'pic_name' => 'string|max:255',
+            'pic_phone' => 'string|max:20',
         ]);
-
         Customer::create($validated);
 
         return redirect()->route('customers.index')

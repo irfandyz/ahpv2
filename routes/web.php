@@ -212,7 +212,19 @@ Route::resource('experiences', App\Http\Controllers\ExperienceController::class)
 Route::delete('experience-files/{file}', [App\Http\Controllers\ExperienceController::class, 'deleteFile'])
     ->name('experience-files.delete');
 
+// News routes
+Route::resource('news', App\Http\Controllers\NewsController::class);
+Route::delete('news-files/{file}', [App\Http\Controllers\NewsController::class, 'deleteFile'])
+    ->name('news-files.delete');
+Route::get('news-files/{file}/download', [App\Http\Controllers\NewsController::class, 'downloadFile'])
+    ->name('news-files.download');
+Route::patch('news/{news}/toggle-featured', [App\Http\Controllers\NewsController::class, 'toggleFeatured'])
+    ->name('news.toggle-featured');
+Route::patch('news/{news}/toggle-status', [App\Http\Controllers\NewsController::class, 'toggleStatus'])
+    ->name('news.toggle-status');
+
 });
+
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
