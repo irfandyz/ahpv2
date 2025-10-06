@@ -191,7 +191,7 @@ const formatDate = (dateString: string) => {
 
 <template>
     <AppLayout>
-        <Head title="Edit News" />
+        <Head title="Edit Article" />
         
         <div class="space-y-6 p-5">
             <!-- Header -->
@@ -199,11 +199,11 @@ const formatDate = (dateString: string) => {
                 <div class="flex items-center gap-4">
                     <Link :href="route('news.index')" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <ArrowLeft class="h-4 w-4" />
-                        Back to News
+                        Back to News & Articles
                     </Link>
                     <div>
-                        <h1 class="text-3xl font-bold text-gray-900">Edit News</h1>
-                        <p class="text-gray-600 mt-1">Update your news article</p>
+                        <h1 class="text-3xl font-bold text-gray-900">Edit Article</h1>
+                        <p class="text-gray-600 mt-1">Update your article</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
@@ -218,8 +218,8 @@ const formatDate = (dateString: string) => {
                     <!-- Basic Information -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>News Information</CardTitle>
-                            <CardDescription>Update the information for your news article</CardDescription>
+                            <CardTitle>Article Information</CardTitle>
+                            <CardDescription>Update the information for your article</CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
                             <div>
@@ -227,7 +227,7 @@ const formatDate = (dateString: string) => {
                                 <Input
                                     id="title"
                                     v-model="form.title"
-                                    placeholder="Enter news title"
+                                    placeholder="Enter article title"
                                     class="mt-1"
                                     :class="{ 'border-red-500': form.errors.title }"
                                 />

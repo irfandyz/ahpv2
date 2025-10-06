@@ -124,7 +124,7 @@ const sidebarSections: SidebarSection[] = [
                 icon: Images,
             },
             {
-                title: 'News',
+                title: 'News & Articles',
                 href: '/news',
                 icon: Newspaper,
             },

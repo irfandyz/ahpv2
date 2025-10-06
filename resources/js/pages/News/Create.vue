@@ -199,7 +199,7 @@ const getFileIcon = (type: string) => {
 
 <template>
     <AppLayout>
-        <Head title="Create News" />
+        <Head title="Create Article" />
         
         <div class="space-y-6 p-5">
             <!-- Header -->
@@ -207,11 +207,11 @@ const getFileIcon = (type: string) => {
                 <div class="flex items-center gap-4">
                     <Link :href="route('news.index')" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <ArrowLeft class="h-4 w-4" />
-                        Back to News
+                        Back to News & Articles
                     </Link>
                     <div>
-                        <h1 class="text-3xl font-bold text-gray-900">Create News</h1>
-                        <p class="text-gray-600 mt-1">Add a new news article to your content</p>
+                        <h1 class="text-3xl font-bold text-gray-900">Create Article</h1>
+                        <p class="text-gray-600 mt-1">Add a new article to your content</p>
                     </div>
                 </div>
             </div>
@@ -223,8 +223,8 @@ const getFileIcon = (type: string) => {
                     <!-- Basic Information -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>News Information</CardTitle>
-                            <CardDescription>Enter the basic information for your news article</CardDescription>
+                            <CardTitle>Article Information</CardTitle>
+                            <CardDescription>Enter the basic information for your article</CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4">
                             <div>
@@ -232,7 +232,7 @@ const getFileIcon = (type: string) => {
                                 <Input
                                     id="title"
                                     v-model="form.title"
-                                    placeholder="Enter news title"
+                                    placeholder="Enter article title"
                                     class="mt-1"
                                     :class="{ 'border-red-500': form.errors.title }"
                                     @keydown.enter.prevent
@@ -245,7 +245,7 @@ const getFileIcon = (type: string) => {
                                 <div class="mt-1">
                                     <RichTextEditor
                                         v-model="form.content"
-                                        placeholder="Write your news content here..."
+                                        placeholder="Write your article content here..."
                                         :class="form.errors.content ? 'border-red-500' : ''"
                                     />
                                 </div>
@@ -287,8 +287,8 @@ const getFileIcon = (type: string) => {
                         <CardHeader>
                             <div class="flex items-center justify-between">
                                 <div>
-                                    <CardTitle>Attachments</CardTitle>
-                                    <CardDescription>Add images, videos, or documents to your news</CardDescription>
+                            <CardTitle>Attachments</CardTitle>
+                            <CardDescription>Add images, videos, or documents to your article</CardDescription>
                                 </div>
                                 <Button @click="addFile" variant="outline" size="sm" class="flex items-center gap-2">
                                     <Plus class="h-4 w-4" />
@@ -453,7 +453,7 @@ const getFileIcon = (type: string) => {
                             <Button type="button" @click="submitForm" :disabled="form.processing" class="w-full">
                                 <Save v-if="!form.processing" class="h-4 w-4 mr-2" />
                                 <div v-else class="h-4 w-4 mr-2 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                {{ form.processing ? 'Creating...' : 'Create News' }}
+                                {{ form.processing ? 'Creating...' : 'Create Article' }}
                             </Button>
                             
                             <Link :href="route('news.index')" class="block">

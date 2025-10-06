@@ -200,7 +200,7 @@ onMounted(() => {
 
 <template>
     <AppLayout>
-        <Head title="News Management" />
+        <Head title="News & Articles" />
         
         <div class="space-y-6 p-5">
             <!-- Header -->
@@ -208,8 +208,8 @@ onMounted(() => {
                 <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent"></div>
                 <div class="relative px-8 py-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
                     <div>
-                        <h1 class="text-4xl font-serif font-light tracking-tight text-slate-900 mb-2">News</h1>
-                        <p class="text-slate-600 text-lg font-light">Thoughtful curation of insights and updates</p>
+                        <h1 class="text-4xl font-serif font-light tracking-tight text-slate-900 mb-2">News & Articles</h1>
+                        <p class="text-slate-600 text-lg font-light">Curated insights, updates, and stories</p>
                     </div>
                     <div class="flex items-center gap-3">
                         <Button @click="showFilters = !showFilters" variant="outline" class="flex items-center gap-2 rounded-lg border-slate-300 hover:border-slate-400 bg-white/80 backdrop-blur-sm">
@@ -218,7 +218,7 @@ onMounted(() => {
                         </Button>
                         <Link :href="route('news.create')" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-lg font-medium shadow-sm transition-all duration-200">
                             <Plus class="h-4 w-4" />
-                            Create News
+                            Create Article
                         </Link>
                     </div>
                 </div>
@@ -233,7 +233,7 @@ onMounted(() => {
                             <Search class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                             <Input
                                 v-model="searchQuery"
-                                placeholder="Search news..."
+                                placeholder="Search articles..."
                                 class="pl-10"
                                 @input="performSearch"
                             />
@@ -286,7 +286,7 @@ onMounted(() => {
                         Clear Filters
                     </Button>
                     <div class="text-sm text-gray-500">
-                        {{ props.news.total }} news found
+                        {{ props.news.total }} articles found
                     </div>
                 </div>
             </div>
@@ -366,11 +366,11 @@ onMounted(() => {
                 <div class="mx-auto w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-4">
                     <FileText class="h-12 w-12 text-gray-400" />
                 </div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-1">No news found</h3>
+                <h3 class="text-lg font-semibold text-gray-900 mb-1">No articles found</h3>
                 <p class="text-gray-500 mb-6">Try adjusting filters or create a new article.</p>
                 <Link :href="route('news.create')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">
                     <Plus class="h-4 w-4" />
-                    Create News
+                    Create Article
                 </Link>
             </div>
 
@@ -406,7 +406,7 @@ onMounted(() => {
         <Dialog :open="showDeleteModal" @update:open="showDeleteModal = false">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Delete News</DialogTitle>
+                    <DialogTitle>Delete Article</DialogTitle>
                     <DialogDescription>
                         Are you sure you want to delete "{{ newsToDelete?.title }}"? This action cannot be undone.
                     </DialogDescription>

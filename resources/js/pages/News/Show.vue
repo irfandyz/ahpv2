@@ -142,7 +142,7 @@ const downloadFile = (file: NewsFile) => {
 
 <template>
     <AppLayout>
-        <Head :title="props.news.title" />
+        <Head :title="`${props.news.title} · News & Articles`" />
         
         <div class="space-y-6 p-5">
             <!-- Header -->
@@ -150,7 +150,7 @@ const downloadFile = (file: NewsFile) => {
                 <div class="flex items-center gap-4">
                     <Link :href="route('news.index')" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <ArrowLeft class="h-4 w-4" />
-                        Back to News
+                        Back to News & Articles
                     </Link>
                 </div>
                 <div class="flex items-center gap-3">
@@ -273,7 +273,7 @@ const downloadFile = (file: NewsFile) => {
                     <!-- News Info -->
                     <Card>
                         <CardHeader>
-                            <CardTitle>News Details</CardTitle>
+                    <CardTitle>Article Details</CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-4">
                             <div class="space-y-3 text-sm">
@@ -312,7 +312,7 @@ const downloadFile = (file: NewsFile) => {
                             <Link :href="route('news.edit', props.news.id)" class="block">
                                 <Button variant="outline" class="w-full justify-start">
                                     <Edit class="h-4 w-4 mr-2" />
-                                    Edit News
+                                Edit Article
                                 </Button>
                             </Link>
                             
