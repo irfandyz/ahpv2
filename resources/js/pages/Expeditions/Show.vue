@@ -300,25 +300,25 @@
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div v-if="expedition.expedition_type === 'vendor' && expedition.vendor_costs" class="space-y-4">
+          <div v-if="expedition.expedition_type === 'vendor'" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div class="bg-blue-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-blue-700">Sales Amount</label>
-                <p class="mt-1 text-lg font-bold text-blue-900">{{ formatCurrency(expedition.vendor_costs.sales_amount || 0) }}</p>
+                <p class="mt-1 text-lg font-bold text-blue-900">{{ formatCurrency(expedition.sales_amount || 0) }}</p>
               </div>
               <div class="bg-red-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-red-700">Tax Amount</label>
                 <p class="mt-1 text-lg font-bold text-red-900">{{ formatCurrency(getTaxAmount(expedition)) }}</p>
-                <p class="text-xs text-red-600">{{ expedition.vendor_costs?.tax_percentage || 11 }}%</p>
+                <p class="text-xs text-red-600">{{ expedition.tax_percentage || 11 }}%</p>
               </div>
               <div class="bg-green-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-green-700">Total Cost</label>
-                <p class="mt-1 text-lg font-bold text-green-900">{{ formatCurrency(expedition.vendor_costs.total_cost || 0) }}</p>
+                <p class="mt-1 text-lg font-bold text-green-900">{{ formatCurrency(getTotalVendorCost(expedition)) }}</p>
               </div>
               <div class="bg-purple-50 p-4 rounded-lg">
                 <label class="block text-sm font-medium text-purple-700">Profit</label>
                 <p class="mt-1 text-lg font-bold" :class="getProfitColor(expedition)">
-                  {{ formatCurrency(getSalesAmount(expedition) - getTotalCost(expedition)) }}
+                  {{ formatCurrency(getSalesAmount(expedition) - getTotalVendorCost(expedition)) }}
                   <span class="text-sm ml-1">
                     ({{ getProfitPercentage(expedition) }})
                   </span>
@@ -326,22 +326,34 @@
               </div>
             </div>
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div>
-                <label class="block text-sm font-medium text-muted-foreground">Vendor Cost</label>
-                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.vendor_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Origin Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.origin_cost || 0) }}</p>
               </div>
               <div>
-                <label class="block text-sm font-medium text-muted-foreground">Deposit Cost</label>
-                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.deposit_cost || 0) }}</p>
+                <label class="block text-sm font-medium text-muted-foreground">Freight Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.freight_cost || 0) }}</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-muted-foreground">Destination Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.destination_cost || 0) }}</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-muted-foreground">Insurance Cost</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.insurance_cost || 0) }}</p>
               </div>
               <div>
                 <label class="block text-sm font-medium text-muted-foreground">Other Cost</label>
-                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.vendor_costs.other_cost || 0) }}</p>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.other_cost || 0) }}</p>
               </div>
-              <div v-if="expedition.vendor_costs.deposit_date">
-                <label class="block text-sm font-medium text-muted-foreground">Deposit Date</label>
-                <p class="mt-1 text-sm text-foreground">{{ formatDate(expedition.vendor_costs.deposit_date) }}</p>
+              <div>
+                <label class="block text-sm font-medium text-muted-foreground">Sales Percentage</label>
+                <p class="mt-1 text-sm text-foreground">{{ expedition.sales_percentage || 0 }}%</p>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-muted-foreground">Sales Total</label>
+                <p class="mt-1 text-sm text-foreground">{{ formatCurrency(expedition.sales_total || 0) }}</p>
               </div>
             </div>
             
@@ -1139,22 +1151,23 @@ const getTotalCost = (expedition: Expedition) => {
   return expedition.total_cost || 0
 }
 
-// Calculate vendor total cost
+// Calculate vendor total cost (new structure)
 const calculateVendorTotalCost = (expedition: Expedition) => {
   if (expedition.expedition_type !== 'vendor') return 0
   
-  const vendor_costs = expedition.vendor_costs
-  if (vendor_costs) {
-    const vendorCost = parseFloat(vendor_costs.vendor_cost?.toString() || '0')
-    const depositCost = parseFloat(vendor_costs.deposit_cost?.toString() || '0')
-    const otherCost = parseFloat(vendor_costs.other_cost?.toString() || '0')
-    const customOtherCosts = getTotalCustomOtherCosts(expedition)
-    const total = vendorCost + depositCost + otherCost + customOtherCosts
-    
-    return total
-  }
+  const originCost = parseFloat(expedition.origin_cost?.toString() || '0')
+  const freightCost = parseFloat(expedition.freight_cost?.toString() || '0')
+  const destinationCost = parseFloat(expedition.destination_cost?.toString() || '0')
+  const insuranceCost = parseFloat(expedition.insurance_cost?.toString() || '0')
+  const otherCost = parseFloat(expedition.other_cost?.toString() || '0')
+  const customOtherCosts = getTotalCustomOtherCosts(expedition)
   
-  return expedition.total_cost || 0
+  return originCost + freightCost + destinationCost + insuranceCost + otherCost + customOtherCosts
+}
+
+// Get total vendor cost (new structure)
+const getTotalVendorCost = (expedition: Expedition) => {
+  return calculateVendorTotalCost(expedition)
 }
 
 // Calculate fleet total cost
@@ -1230,9 +1243,7 @@ const getCurrentTaxPercentage = () => {
 // Calculate tax amount based on sales amount
 const getTaxAmount = (expedition: Expedition) => {
   const salesAmount = getSalesAmount(expedition)
-  const taxPercentage = expedition.expedition_type === 'fleet' 
-    ? expedition.fleet_costs?.tax_percentage || 11
-    : expedition.vendor_costs?.tax_percentage || 11
+  const taxPercentage = expedition.tax_percentage || 11
   return (salesAmount * taxPercentage) / 100
 }
 

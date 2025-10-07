@@ -334,8 +334,8 @@
               
             </div>
 
-                         <!-- Expedition Assignment Section -->
-             <div class="space-y-6">
+            <!-- Expedition Assignment Section -->
+            <div class="space-y-6">
                <div class="border-t pt-6">
                  <h3 class="text-lg font-medium text-gray-900 mb-4">Expedition Assignment</h3>
                  
@@ -433,19 +433,19 @@
                     <div v-if="selectedVendor" class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                       <h4 class="text-sm font-semibold text-blue-900 mb-3">Vendor Information</h4>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">Company:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.company }}</span>
                         </div>
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">PIC:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.pic }}</span>
                         </div>
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">Title:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.title_pic }}</span>
                         </div>
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">Phone:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.phone }}</span>
                         </div>
@@ -453,11 +453,11 @@
                           <span class="font-medium text-gray-700">Address:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.address }}, {{ selectedVendor.city }}</span>
                         </div>
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">Mode:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.moda }}</span>
                         </div>
-                        <div>
+                              <div>
                           <span class="font-medium text-gray-700">Fleet:</span>
                           <span class="ml-2 text-gray-900">{{ selectedVendor.fleet }}</span>
                         </div>
@@ -535,56 +535,13 @@
 
                                    </div>
                </div>
-             </div>
 
-              <!-- Financial Section -->
-              <div class="space-y-4">
-                <div class="border-t pt-4">
-                  <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
-
-                  <!-- Sales Amount Field -->
-                  <div class="mb-4">
-                    <label for="sales_amount" class="block text-sm font-medium text-muted-foreground mb-2">
-                      Sales Amount <span class="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="sales_amount"
-                      v-model="form.sales_amount"
-                      type="number"
-                      min="0"
-                      required
-                      class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
-                      placeholder="Enter sales amount"
-                    />
-                    <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
-                      {{ form.errors.sales_amount }}
-                    </div>
-                  </div>
-
-                  <!-- Tax Information Display -->
-                  <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                    <div class="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span class="text-gray-600">Tax Percentage:</span>
-                        <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
-                      </div>
-                      <div>
-                        <span class="text-gray-600">Tax Amount:</span>
-                        <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
-                      </div>
-                    </div>
-                    <div class="mt-2 pt-2 border-t border-gray-200">
-                      <span class="text-gray-600">Net Sales Amount:</span>
-                      <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
-                    </div>
-                  </div>
-                  
-                  <!-- Vendor Costs (when expedition type is vendor) -->
+              <!-- Vendor Costs (when expedition type is vendor) -->
                   <div v-if="expeditionType === 'vendor'" class="space-y-3">
                     <h4 class="text-md font-medium text-gray-800 mb-2">Vendor Costs</h4>
                     
-                    <!-- Deposit Group -->
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <!-- Deposit Group - Hidden -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 hidden">
                       <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
                       <div class="grid grid-cols-2 gap-4">
                         <div>
@@ -598,11 +555,28 @@
                       </div>
                     </div>
                     
-                    <!-- Vendor Cost -->
-                      <div>
-                        <label for="vendor_cost" class="block text-sm font-medium text-gray-700 mb-1">Vendor Cost</label>
-                        <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter vendor cost" />
+                    <!-- Vendor Cost Breakdown -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                      <h5 class="text-sm font-medium text-gray-700 mb-2">Cost Breakdown</h5>
+                      <div class="grid grid-cols-2 gap-4">
+                              <div>
+                          <label for="origin_cost" class="block text-sm font-medium text-gray-700 mb-1">Origin Cost</label>
+                          <input id="origin_cost" v-model="form.origin_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter origin cost" />
+                        </div>
+                              <div>
+                          <label for="freight_cost" class="block text-sm font-medium text-gray-700 mb-1">Freight Cost</label>
+                          <input id="freight_cost" v-model="form.freight_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter freight cost" />
+                        </div>
+                              <div>
+                          <label for="destination_cost" class="block text-sm font-medium text-gray-700 mb-1">Destination Cost</label>
+                          <input id="destination_cost" v-model="form.destination_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter destination cost" />
+                        </div>
+                              <div>
+                          <label for="insurance_cost" class="block text-sm font-medium text-gray-700 mb-1">Insurance Cost</label>
+                          <input id="insurance_cost" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter insurance cost" />
+                        </div>
                       </div>
+                    </div>
 
                     <!-- Dynamic Other Costs Section -->
                     <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
@@ -631,7 +605,7 @@
                           class="bg-white p-3 rounded-md border border-blue-200"
                         >
                           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                      <div>
+                            <div>
                               <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
                               <input
                                 v-model="cost.name"
@@ -688,6 +662,97 @@
                         <span class="text-xl font-bold text-green-700">Rp {{ totalVendorCost.toLocaleString() }}</span>
                       </div>
                     </div>
+
+                    <!-- Financial Information -->
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
+
+                      <!-- Sales Information -->
+                      <div class="mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label for="sales_amount" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Amount <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_amount"
+                              v-model="form.sales_amount"
+                              type="number"
+                              min="0"
+                              required
+                              @input="updateSalesPercentageFromAmount"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter sales amount"
+                            />
+                            <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_amount }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from percentage: {{ formatCurrency(computedSalesAmount) }}
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_percentage" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Percentage (%) <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_percentage"
+                              v-model="form.sales_percentage"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              required
+                              @input="updateSalesAmountFromPercentage"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter percentage"
+                            />
+                            <div v-if="form.errors.sales_percentage" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_percentage }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from amount: {{ computedSalesPercentage.toFixed(2) }}%
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_total" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Total (Auto Calculated)
+                            </label>
+                            <input
+                              id="sales_total"
+                              :value="formatCurrency(salesTotal)"
+                              type="text"
+                              readonly
+                              class="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-600 cursor-not-allowed"
+                              placeholder="Auto calculated from total cost + sales amount"
+                            />
+                            <div class="mt-1 text-xs text-gray-500">
+                              Total Cost: {{ formatCurrency(currentTotalCost) }} + Sales Amount: {{ formatCurrency(parseFloat(form.sales_amount) || 0) }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Tax Information Display -->
+                      <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span class="text-gray-600">Tax Percentage:</span>
+                            <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
+                          </div>
+                          <div>
+                            <span class="text-gray-600">Tax Amount:</span>
+                            <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                          <span class="text-gray-600">Net Sales Amount:</span>
+                          <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
+                        </div>
+                      </div>
+                    </div>
                     
                     <!-- Vendor Description -->
                     <div>
@@ -706,15 +771,15 @@
                   <div v-else class="space-y-3">
                     <h4 class="text-md font-medium text-gray-800 mb-2">Fleet Costs</h4>
                     
-                    <!-- Deposit Group -->
-                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <!-- Deposit Group - Hidden -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 hidden">
                       <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
                       <div class="grid grid-cols-2 gap-4">
-                        <div>
+                              <div>
                           <label for="deposit_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
                           <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
                         </div>
-                        <div>
+                              <div>
                           <label for="deposit_date_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
                           <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
                         </div>
@@ -723,11 +788,11 @@
                     
                     <!-- Other Fleet Costs -->
                     <div class="grid grid-cols-3 gap-4">
-                      <div>
+                            <div>
                         <label for="transportation_cost" class="block text-sm font-medium text-gray-700 mb-1">Transportation</label>
                         <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
-                      <div>
+                            <div>
                         <label for="fuel_cost" class="block text-sm font-medium text-gray-700 mb-1">
                           Fuel Cost
                           <button type="button" @click="calculateFuelCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
@@ -743,19 +808,19 @@
                           <span class="ml-2 text-blue-600">(Solar Price per Liter: {{ getCurrentFuelPrice() }})</span>
                         </div>
                       </div>
-                      <div>
+                            <div>
                         <label for="tolling_cost" class="block text-sm font-medium text-gray-700 mb-1">Tolling</label>
                         <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
-                      <div>
+                            <div>
                         <label for="port_cost" class="block text-sm font-medium text-gray-700 mb-1">Port Cost</label>
                         <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
-                      <div>
+                            <div>
                         <label for="insurance_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Insurance</label>
                         <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
                       </div>
-                      <div>
+                            <div>
                         <label for="driver_cost" class="block text-sm font-medium text-gray-700 mb-1">
                           Driver Cost
                           <button type="button" @click="calculateDriverCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
@@ -800,7 +865,7 @@
                           class="bg-white p-3 rounded-md border border-blue-200"
                         >
                           <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                      <div>
+                            <div>
                               <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
                               <input
                                 v-model="cost.name"
@@ -857,6 +922,97 @@
                         <span class="text-xl font-bold text-green-700">Rp {{ totalFleetCost.toLocaleString() }}</span>
                       </div>
                     </div>
+
+                    <!-- Financial Information -->
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
+
+                      <!-- Sales Information -->
+                      <div class="mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label for="sales_amount_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Amount <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_amount_fleet"
+                              v-model="form.sales_amount"
+                              type="number"
+                              min="0"
+                              required
+                              @input="updateSalesPercentageFromAmount"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter sales amount"
+                            />
+                            <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_amount }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from percentage: {{ formatCurrency(computedSalesAmount) }}
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_percentage_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Percentage (%) <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_percentage_fleet"
+                              v-model="form.sales_percentage"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              required
+                              @input="updateSalesAmountFromPercentage"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter percentage"
+                            />
+                            <div v-if="form.errors.sales_percentage" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_percentage }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from amount: {{ computedSalesPercentage.toFixed(2) }}%
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_total_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Total (Auto Calculated)
+                            </label>
+                            <input
+                              id="sales_total_fleet"
+                              :value="formatCurrency(salesTotal)"
+                              type="text"
+                              readonly
+                              class="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-600 cursor-not-allowed"
+                              placeholder="Auto calculated from total cost + sales amount"
+                            />
+                            <div class="mt-1 text-xs text-gray-500">
+                              Total Cost: {{ formatCurrency(currentTotalCost) }} + Sales Amount: {{ formatCurrency(parseFloat(form.sales_amount) || 0) }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Tax Information Display -->
+                      <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span class="text-gray-600">Tax Percentage:</span>
+                            <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
+                          </div>
+                          <div>
+                            <span class="text-gray-600">Tax Amount:</span>
+                            <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                          <span class="text-gray-600">Net Sales Amount:</span>
+                          <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
+                        </div>
+                      </div>
+                    </div>
                     
                     <!-- Fleet Description -->
                     <div>
@@ -870,7 +1026,6 @@
                       ></textarea>
                     </div>
                   </div>
-              </div>
             </div>
 
             <div class="flex justify-end space-x-3">
@@ -1000,6 +1155,27 @@ watch(expeditionType, (newType) => {
   }
 })
 
+// Sales calculation methods
+const updateSalesAmountFromPercentage = () => {
+  const percentage = parseFloat(form.sales_percentage) || 0
+  if (percentage > 0) {
+    const calculatedAmount = computedSalesAmount.value
+    if (calculatedAmount > 0) {
+      form.sales_amount = calculatedAmount.toString()
+    }
+  }
+}
+
+const updateSalesPercentageFromAmount = () => {
+  const amount = parseFloat(form.sales_amount) || 0
+  if (amount > 0) {
+    const calculatedPercentage = computedSalesPercentage.value
+    if (calculatedPercentage > 0) {
+      form.sales_percentage = calculatedPercentage.toFixed(2)
+    }
+  }
+}
+
 // Search states
 const industrySectorSearch = ref('')
 const routeSearch = ref('')
@@ -1032,12 +1208,17 @@ const form = useForm({
   route_id: '',
   detail_route: '',
   sales_amount: '',
+  sales_total: '',
+  sales_percentage: '15',
   expedition_type: 'vendor',
   vendor_id: '',
   fleet_id: '',
   driver_id: '',
-  // Vendor costs
-  vendor_cost: '',
+  // Vendor costs - new structure
+  origin_cost: '',
+  freight_cost: '',
+  destination_cost: '',
+  insurance_cost: '',
   // Shared
   deposit_cost: '',
   deposit_date: '',
@@ -1047,7 +1228,6 @@ const form = useForm({
   fuel_cost: '',
   tolling_cost: '',
   port_cost: '',
-  insurance_cost: '',
   driver_cost: '',
   eta: new Date().toISOString().split('T')[0],
   // New fields for vendor expedition
@@ -1171,17 +1351,53 @@ const totalFleetCost = computed(() => {
   const port = parseFloat(form.port_cost) || 0
   const insurance = parseFloat(form.insurance_cost) || 0
   const driver = parseFloat(form.driver_cost) || 0
-  const deposit = parseFloat(form.deposit_cost) || 0
   const dynamicOther = totalOtherCosts.value
-  return transportation + fuel + tolling + port + insurance + driver + deposit + dynamicOther
+  return transportation + fuel + tolling + port + insurance + driver + dynamicOther
 })
 
 // Total vendor cost computation
 const totalVendorCost = computed(() => {
-  const vendorCost = parseFloat(form.vendor_cost) || 0
-  const depositCost = parseFloat(form.deposit_cost) || 0
+  const originCost = parseFloat(form.origin_cost) || 0
+  const freightCost = parseFloat(form.freight_cost) || 0
+  const destinationCost = parseFloat(form.destination_cost) || 0
+  const insuranceCost = parseFloat(form.insurance_cost) || 0
   const dynamicOther = totalOtherCosts.value
-  return vendorCost + depositCost + dynamicOther
+  return originCost + freightCost + destinationCost + insuranceCost + dynamicOther
+})
+
+// Sales total computation (total cost + sales amount)
+const salesTotal = computed(() => {
+  const salesAmount = parseFloat(form.sales_amount) || 0
+  if (expeditionType.value === 'vendor') {
+    return totalVendorCost.value + salesAmount
+  } else {
+    return totalFleetCost.value + salesAmount
+  }
+})
+
+// Current total cost based on expedition type
+const currentTotalCost = computed(() => {
+  return expeditionType.value === 'vendor' ? totalVendorCost.value : totalFleetCost.value
+})
+
+// Computed sales amount from percentage
+const computedSalesAmount = computed(() => {
+  const percentage = parseFloat(form.sales_percentage) || 0
+  const totalCost = currentTotalCost.value
+  if (percentage > 0 && totalCost > 0) {
+    return (totalCost * percentage) / 100
+  }
+  return 0
+})
+
+// Computed sales percentage from amount
+const computedSalesPercentage = computed(() => {
+  const amount = parseFloat(form.sales_amount) || 0
+  const totalCost = currentTotalCost.value
+  if (amount > 0 && totalCost > 0) {
+    return (amount / totalCost) * 100
+  }
+  return 0
 })
 
 // Auto calculation states
@@ -1489,6 +1705,11 @@ const handleClickOutside = (event: Event) => {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  
+  // Calculate initial sales amount from default percentage
+  setTimeout(() => {
+    updateSalesAmountFromPercentage()
+  }, 100)
 })
 
 onUnmounted(() => {
@@ -1513,6 +1734,9 @@ const submit = () => {
   
   // Set other_cost to total of dynamic other costs
   form.other_cost = totalOtherCosts.value.toString()
+  
+  // Set sales_total to computed value
+  form.sales_total = salesTotal.value.toString()
   
   // Use transform to add other costs data
   form.transform((data) => ({

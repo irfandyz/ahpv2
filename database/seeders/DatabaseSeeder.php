@@ -25,8 +25,8 @@ class DatabaseSeeder extends Seeder
             FleetSeeder::class,
             CustomerSeeder::class,
             ConsigneeSeeder::class,
-            ExpeditionSeeder::class,
-            ExpeditionGoodSeeder::class,
+            // ExpeditionSeeder::class,
+            // ExpeditionGoodSeeder::class,
             TerminologySeeder::class,
         ]);
 

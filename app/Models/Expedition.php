@@ -42,10 +42,7 @@ class Expedition extends Model
      * @var array<string, string>
      */
     protected $casts = [
-        'input_date' => 'date',
-        'etd' => 'date',
         'distance' => 'integer',
-        'eta' => 'date',
     ];
 
     /**

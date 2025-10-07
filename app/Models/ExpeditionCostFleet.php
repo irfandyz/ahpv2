@@ -15,6 +15,8 @@ class ExpeditionCostFleet extends Model
     protected $fillable = [
         'expedition_id',
         'sales_amount',
+        'sales_total',
+        'sales_percentage',
         'tax_percentage',
         'deposit_cost',
         'deposit_date',

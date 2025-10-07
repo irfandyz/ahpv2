@@ -49,8 +49,8 @@ class TerminologyController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:terminologies,name',
-            'description' => 'required|string|max:1000',
+            'name' => 'required|string|unique:terminologies,name',
+            'description' => 'required|string',
         ]);
 
         Terminology::create($validated);
@@ -85,8 +85,8 @@ class TerminologyController extends Controller
     public function update(Request $request, Terminology $terminology)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:terminologies,name,' . $terminology->id,
-            'description' => 'required|string|max:1000',
+            'name' => 'required|string|unique:terminologies,name,' . $terminology->id,
+            'description' => 'required|string',
         ]);
 
         $terminology->update($validated);

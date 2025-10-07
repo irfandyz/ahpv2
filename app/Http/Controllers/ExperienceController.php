@@ -66,10 +66,10 @@ class ExperienceController extends Controller
             'year' => 'required|integer|min:2000|max:2100',
             'date_start' => 'required|date',
             'date_end' => 'required|date',
-            'title' => 'required|string|max:255',
+            'title' => 'required|string',
             'description' => 'nullable|string',
             'files' => 'nullable|array',
-            'files.*' => 'file|mimes:jpeg,png,jpg,gif,mp4,avi,mov,wmv|max:10240' // 10MB max
+            'files.*' => 'file|mimes:jpeg,png,jpg,gif,mp4,avi,mov,wmv'
         ]);
 
         $experience = Experience::create([
@@ -162,10 +162,10 @@ class ExperienceController extends Controller
             'year' => 'required|integer|min:2000|max:2100',
             'date_start' => 'required|date',
             'date_end' => 'required|date',
-            'title' => 'required|string|max:255',
+            'title' => 'required|string',
             'description' => 'nullable|string',
             'files' => 'nullable|array',
-            'files.*' => 'file|mimes:jpeg,png,jpg,gif,mp4,avi,mov,wmv|max:10240',
+            'files.*' => 'file|mimes:jpeg,png,jpg,gif,mp4,avi,mov,wmv',
             'existing_files' => 'nullable|array',
             'existing_files.*' => 'integer|exists:experience_files,id'
         ]);

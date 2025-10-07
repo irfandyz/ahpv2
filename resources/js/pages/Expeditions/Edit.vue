@@ -17,27 +17,27 @@
       <Card>
         <CardHeader>
           <CardTitle>Expedition Information</CardTitle>
-          <CardDescription>
-            Update the details below to modify the expedition. Please ensure all required fields are filled.
-          </CardDescription>
+                  <CardDescription>
+          Update the expedition details below. All fields marked with * are required.
+        </CardDescription>
         </CardHeader>
         <CardContent>
           <form @submit.prevent="submit" class="space-y-6">
             <!-- Order Number Field -->
-              <div>
-                <label for="order_number" class="block text-sm font-medium text-muted-foreground mb-2">
-                  Order Number <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="order_number"
-                  v-model="form.order_number"
-                  type="text"
-                  required
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+            <div>
+              <label for="order_number" class="block text-sm font-medium text-muted-foreground mb-2">
+                Order Number <span class="text-red-500">*</span>
+              </label>
+              <input
+                id="order_number"
+                v-model="form.order_number"
+                type="text"
+                required
+                class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                 placeholder="Enter unique order number (e.g., EXP-2024-001)"
-                />
-                <div v-if="form.errors.order_number" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.order_number }}
+              />
+              <div v-if="form.errors.order_number" class="mt-1 text-sm text-red-600">
+                {{ form.errors.order_number }}
               </div>
             </div>
 
@@ -126,28 +126,28 @@
               </div>
 
               <div class="grid grid-cols-3 gap-4">
-              <div>
-                <label for="etd" class="block text-sm font-medium text-muted-foreground mb-2">
-                  ETD (Estimated Time of Departure) <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="etd"
+                <div>
+                  <label for="etd" class="block text-sm font-medium text-muted-foreground mb-2">
+                    ETD (Estimated Time of Departure) <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="etd"
                     autocomplete="off"
-                  v-model="form.etd"
-                  type="date"
-                  required
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
-                />
-                <div v-if="form.errors.etd" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.etd }}
+                    v-model="form.etd"
+                    type="date"
+                    required
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                  />
+                  <div v-if="form.errors.etd" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.etd }}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label for="eta" class="block text-sm font-medium text-muted-foreground mb-2">
-                  ETA (Estimated Time of Arrival) <span class="text-red-500">*</span>
-                </label>
-                                  <input
+                <div>
+                  <label for="eta" class="block text-sm font-medium text-muted-foreground mb-2">
+                    ETA (Estimated Time of Arrival) <span class="text-red-500">*</span>
+                  </label>
+                  <input
                     id="eta"
                     autocomplete="off"
                     v-model="form.eta"
@@ -155,10 +155,10 @@
                     required
                     class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                   />
-                <div v-if="form.errors.eta" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.eta }}
+                  <div v-if="form.errors.eta" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.eta }}
+                  </div>
                 </div>
-              </div>
 
                 <div>
                   <label for="distance" class="block text-sm font-medium text-muted-foreground mb-2">
@@ -181,38 +181,38 @@
               </div>
 
               <div class="grid grid-cols-2 gap-4">
-              <div>
-                <label for="origin" class="block text-sm font-medium text-muted-foreground mb-2">
-                  Origin <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="origin"
-                  v-model="form.origin"
-                  type="text"
-                  required
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
-                  placeholder="Enter origin location"
-                />
-                <div v-if="form.errors.origin" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.origin }}
+                <div>
+                  <label for="origin" class="block text-sm font-medium text-muted-foreground mb-2">
+                    Origin <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="origin"
+                    v-model="form.origin"
+                    type="text"
+                    required
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                    placeholder="Enter origin location"
+                  />
+                  <div v-if="form.errors.origin" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.origin }}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label for="destination" class="block text-sm font-medium text-muted-foreground mb-2">
-                  Destination <span class="text-red-500">*</span>
-                </label>
-                <input
-                  id="destination"
-                  v-model="form.destination"
-                  type="text"
-                  required
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
-                  placeholder="Enter destination location"
-                />
-                <div v-if="form.errors.destination" class="mt-1 text-sm text-red-600">
-                  {{ form.errors.destination }}
-                </div>
+                <div>
+                  <label for="destination" class="block text-sm font-medium text-muted-foreground mb-2">
+                    Destination <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="destination"
+                    v-model="form.destination"
+                    type="text"
+                    required
+                    class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                    placeholder="Enter destination location"
+                  />
+                  <div v-if="form.errors.destination" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.destination }}
+                  </div>
                 </div>
               </div>
 
@@ -239,7 +239,7 @@
                       class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                     >
                       <div class="font-medium text-foreground">{{ sector.name }}</div>
-                      <div class="text-sm text-muted-foreground">{{ sector.description }}</div>
+                      <div class="text-xs text-muted-foreground">{{ sector.description }}</div>
                     </div>
                   </div>
                 </div>
@@ -279,14 +279,13 @@
                     :disabled="!selectedRouteModa"
                     :class="[
                       'w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary',
-                      !selectedRouteModa ? 'bg-muted cursor-not-allowed' : '',
+                      !selectedRouteModa ? 'bg-gray-100 cursor-not-allowed' : '',
                       form.errors.route_id ? 'border-red-500 focus:border-red-500' : ''
                     ]"
                   >
                     <option value="">Select route</option>
                     <option v-for="route in filteredRoutesByModa" :key="route.id" :value="route.id">
-                      <div class="font-medium text-foreground">{{ route.name }}</div>
-                      <div class="text-sm text-muted-foreground">{{ route.description }}</div>
+                      {{ route.name }} - {{ route.moda }}
                     </option>
                   </select>
                 </div>
@@ -294,7 +293,7 @@
                 <div v-if="form.errors.route_id" class="mt-1 text-sm text-red-600">
                   {{ form.errors.route_id }}
                 </div>
-                <p v-if="!selectedRouteModa" class="text-sm text-muted-foreground mt-1">
+                <p v-if="!selectedRouteModa" class="text-sm text-gray-500 mt-1">
                   Please select a transportation mode first
                 </p>
               </div>
@@ -331,75 +330,77 @@
                   {{ form.errors.detail_route }}
                 </div>
               </div>
+
+              
             </div>
 
             <!-- Expedition Assignment Section -->
             <div class="space-y-6">
-              <div class="border-t pt-6">
-                <h3 class="text-lg font-medium text-foreground mb-4">Expedition Assignment</h3>
-                
-                <!-- Expedition Type Switch -->
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 mb-6">
-                  <div class="text-center mb-4">
-                    <h4 class="text-lg font-semibold text-foreground mb-2">Choose Expedition Type</h4>
-                    <p class="text-sm text-muted-foreground">Select whether to use a vendor or your own fleet for this expedition</p>
-                  </div>
-                  
-                  <div class="flex items-center justify-center space-x-4">
-                    <button
-                      type="button"
-                      @click="expeditionType = 'vendor'"
-                      :class="[
-                        'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
-                        expeditionType === 'vendor'
-                          ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
-                          : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
-                      ]"
-                    >
-                      <div class="mb-2">
-                        <Icon 
-                          name="building" 
-                          :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'vendor' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
-                        />
-                      </div>
-                      <span class="font-semibold text-sm">Vendor</span>
-                      <div v-if="expeditionType === 'vendor'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                        <Icon name="check" class="w-4 h-4 text-white" />
-                      </div>
-                    </button>
-                    
-                    <button
-                      type="button"
-                      @click="expeditionType = 'fleet'"
-                      :class="[
-                        'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
-                        expeditionType === 'fleet'
-                          ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
-                          : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
-                      ]"
-                    >
-                      <div class="mb-2">
-                        <Icon 
-                          name="truck" 
-                          :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'fleet' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
-                        />
-                      </div>
-                      <span class="font-semibold text-sm">Own Fleet</span>
-                      <div v-if="expeditionType === 'fleet'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
-                        <Icon name="check" class="w-4 h-4 text-white" />
-                      </div>
-                    </button>
-                  </div>
-                  
-                  <div class="mt-4 text-center">
-                    <span class="text-xs text-muted-foreground">
-                      {{ expeditionType === 'vendor' ? 'Using external vendor services' : 'Using your own fleet and driver' }}
-                    </span>
-                  </div>
-                </div>
-                
-                <!-- Vendor Field (shown when expedition type is 'vendor') -->
-                <div v-if="expeditionType === 'vendor'" class="w-full">
+               <div class="border-t pt-6">
+                 <h3 class="text-lg font-medium text-gray-900 mb-4">Expedition Assignment</h3>
+                 
+                 <!-- Expedition Type Switch -->
+                 <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 mb-6">
+                   <div class="text-center mb-4">
+                     <h4 class="text-lg font-semibold text-gray-800 mb-2">Choose Expedition Type</h4>
+                     <p class="text-sm text-gray-600">Select whether to use a vendor or your own fleet for this expedition</p>
+                   </div>
+                   
+                   <div class="flex items-center justify-center space-x-4">
+                     <button
+                       type="button"
+                       @click="expeditionType = 'vendor'"
+                       :class="[
+                         'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
+                         expeditionType === 'vendor'
+                           ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
+                           : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
+                       ]"
+                     >
+                       <div class="mb-2">
+                         <Icon 
+                           name="building" 
+                           :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'vendor' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
+                         />
+                       </div>
+                       <span class="font-semibold text-sm">Vendor</span>
+                       <div v-if="expeditionType === 'vendor'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                         <Icon name="check" class="w-4 h-4 text-white" />
+                       </div>
+                     </button>
+                     
+                     <button
+                       type="button"
+                       @click="expeditionType = 'fleet'"
+                       :class="[
+                         'group relative flex flex-col items-center justify-center w-32 h-24 px-4 py-3 rounded-xl border-2 transition-all duration-300 transform hover:scale-105',
+                         expeditionType === 'fleet'
+                           ? 'border-blue-500 bg-blue-500 text-white shadow-lg shadow-blue-200'
+                           : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50'
+                       ]"
+                     >
+                       <div class="mb-2">
+                         <Icon 
+                           name="truck" 
+                           :class="`w-8 h-8 transition-all duration-300 ${expeditionType === 'fleet' ? 'text-white' : 'text-blue-500 group-hover:text-blue-600'}`"
+                         />
+                       </div>
+                       <span class="font-semibold text-sm">Own Fleet</span>
+                       <div v-if="expeditionType === 'fleet'" class="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                         <Icon name="check" class="w-4 h-4 text-white" />
+                       </div>
+                     </button>
+                   </div>
+                   
+                   <div class="mt-4 text-center">
+                     <span class="text-xs text-gray-500">
+                       {{ expeditionType === 'vendor' ? 'Using external vendor services' : 'Using your own fleet and driver' }}
+                     </span>
+                   </div>
+                 </div>
+                 
+                                   <!-- Vendor Field (shown when expedition type is 'vendor') -->
+                  <div v-if="expeditionType === 'vendor'" class="w-full">
                 <label for="vendor_id" class="block text-sm font-medium text-muted-foreground mb-2">
                   Vendor <span class="text-red-500">*</span>
                 </label>
@@ -420,67 +421,67 @@
                       @mousedown="selectVendor(vendor)"
                       class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                     >
-                      <div class="font-medium text-foreground">{{ vendor.company }}</div>
-                      <div class="text-sm text-muted-foreground">{{ vendor.address }}, {{ vendor.city }}</div>
+                      {{ vendor.company }}
                     </div>
                   </div>
                 </div>
                 <div v-if="form.errors.vendor_id" class="mt-1 text-sm text-red-600">
                   {{ form.errors.vendor_id }}
-              </div>
-
-                  <!-- Vendor Details Display -->
-                  <div v-if="selectedVendor" class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <h4 class="text-sm font-semibold text-blue-900 mb-3">Vendor Information</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div>
-                        <span class="font-medium text-muted-foreground">Company:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.company }}</span>
-                      </div>
-                      <div>
-                        <span class="font-medium text-muted-foreground">PIC:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.pic }}</span>
-                      </div>
-                      <div>
-                        <span class="font-medium text-muted-foreground">Title:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.title_pic }}</span>
-                      </div>
-                      <div>
-                        <span class="font-medium text-muted-foreground">Phone:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.phone }}</span>
-                      </div>
-                      <div class="sm:col-span-2">
-                        <span class="font-medium text-muted-foreground">Address:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.address }}, {{ selectedVendor.city }}</span>
-                      </div>
-                      <div>
-                        <span class="font-medium text-muted-foreground">Mode:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.moda }}</span>
-                      </div>
-                      <div>
-                        <span class="font-medium text-muted-foreground">Fleet:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.fleet }}</span>
-                      </div>
-                      <div class="sm:col-span-2">
-                        <span class="font-medium text-muted-foreground">Service Coverage:</span>
-                        <span class="ml-2 text-foreground">{{ selectedVendor.area_service_coverage }}</span>
+                </div>
+                    
+                    <!-- Vendor Details Display -->
+                    <div v-if="selectedVendor" class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h4 class="text-sm font-semibold text-blue-900 mb-3">Vendor Information</h4>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                              <div>
+                          <span class="font-medium text-gray-700">Company:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.company }}</span>
+                        </div>
+                              <div>
+                          <span class="font-medium text-gray-700">PIC:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.pic }}</span>
+                        </div>
+                              <div>
+                          <span class="font-medium text-gray-700">Title:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.title_pic }}</span>
+                        </div>
+                              <div>
+                          <span class="font-medium text-gray-700">Phone:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.phone }}</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                          <span class="font-medium text-gray-700">Address:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.address }}, {{ selectedVendor.city }}</span>
+                        </div>
+                              <div>
+                          <span class="font-medium text-gray-700">Mode:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.moda }}</span>
+                        </div>
+                              <div>
+                          <span class="font-medium text-gray-700">Fleet:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.fleet }}</span>
+                        </div>
+                        <div class="sm:col-span-2">
+                          <span class="font-medium text-gray-700">Service Coverage:</span>
+                          <span class="ml-2 text-gray-900">{{ selectedVendor.area_service_coverage }}</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+
                   <!-- Fleet Field (shown when expedition type is 'fleet') -->
                   <div v-if="expeditionType === 'fleet'">
                     <label for="fleet_id" class="block text-sm font-medium text-muted-foreground mb-2">
                       Fleet Vehicle <span class="text-red-500">*</span>
-                </label>
+                    </label>
                     <div class="relative">
-                <input
+                      <input
                         v-model="fleetSearch"
                         type="text"
                         placeholder="Search fleet vehicle..."
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                         @focus="showFleetDropdown = true"
                         @blur="handleFleetBlur"
                         @input="filterFleets"
@@ -492,14 +493,13 @@
                           @mousedown="selectFleet(fleet)"
                           class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                         >
-                          <div class="font-medium text-foreground">{{ fleet.plate_number }}</div>
-                          <div class="text-sm text-muted-foreground">{{ fleet.fleet_type?.name || 'Unknown Type' }}</div>
+                          {{ fleet.plate_number }} - {{ fleet.fleet_type?.name || 'Unknown Type' }}
                         </div>
                       </div>
                     </div>
                     <div v-if="form.errors.fleet_id" class="mt-1 text-sm text-red-600">
                       {{ form.errors.fleet_id }}
-                </div>
+                    </div>
               </div>
 
                   <!-- Driver Field (shown when expedition type is 'fleet') -->
@@ -512,7 +512,7 @@
                         v-model="driverSearch"
                         type="text"
                         placeholder="Search driver..."
-                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
                         @focus="showDriverDropdown = true"
                         @blur="handleDriverBlur"
                         @input="filterDrivers"
@@ -524,8 +524,7 @@
                           @mousedown="selectDriver(driver)"
                           class="px-3 py-2 hover:bg-muted cursor-pointer border-b last:border-b-0"
                         >
-                          <div class="font-medium text-foreground">{{ driver.name }}</div>
-                          <div class="text-sm text-muted-foreground">{{ driver.phone }}</div>
+                          {{ driver.name }} - {{ driver.phone }}
                         </div>
                       </div>
                     </div>
@@ -533,351 +532,507 @@
                       {{ form.errors.driver_id }}
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
 
-            <!-- Financial Section -->
-            <div class="space-y-4">
-              <div class="border-t pt-4">
-                <h3 class="text-lg font-medium text-foreground mb-3">Financial Information</h3>
+                                   </div>
+               </div>
 
-                <!-- Sales Amount Field -->
-                <div class="mb-4">
-                  <label for="sales_amount" class="block text-sm font-medium text-muted-foreground mb-2">
-                    Sales Amount <span class="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="sales_amount"
-                    v-model="form.sales_amount"
-                  type="number"
-                  min="0"
-                  required
-                  class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
-                    placeholder="Enter sales amount"
-                  />
-                  <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
-                    {{ form.errors.sales_amount }}
-                  </div>
-                </div>
-
-                <!-- Tax Information Display -->
-                <div class="mb-4 p-3 bg-muted border border-muted rounded-lg">
-                  <div class="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span class="text-muted-foreground">Tax Percentage:</span>
-                      <span class="ml-2 font-medium text-foreground">{{ form.tax_percentage || 11 }}%</span>
-                    </div>
-                    <div>
-                      <span class="text-muted-foreground">Tax Amount:</span>
-                      <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
-                    </div>
-                  </div>
-                  <div class="mt-2 pt-2 border-t border-muted">
-                    <span class="text-muted-foreground">Net Sales Amount:</span>
-                    <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
-                  </div>
-                </div>
-                
-                <!-- Vendor Costs (when expedition type is vendor) -->
-                <div v-if="expeditionType === 'vendor'" class="space-y-3">
-                  <h4 class="text-md font-medium text-foreground mb-2">Vendor Costs</h4>
-                  
-                  <!-- Deposit Group -->
-                  <div class="bg-muted p-3 rounded-lg border border-muted">
-                    <h5 class="text-sm font-medium text-muted-foreground mb-2">Deposit Information</h5>
-                    <div class="grid grid-cols-2 gap-4">
-                      <div>
-                        <label for="deposit_cost_v" class="block text-sm font-medium text-muted-foreground mb-1">Deposit Cost</label>
-                        <input id="deposit_cost_v" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
-                      </div>
-                      <div>
-                        <label for="deposit_date_v" class="block text-sm font-medium text-muted-foreground mb-1">Deposit Date</label>
-                        <input id="deposit_date_v" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <!-- Vendor Cost -->
-                  <div>
-                    <label for="vendor_cost" class="block text-sm font-medium text-muted-foreground mb-1">Vendor Cost</label>
-                    <input id="vendor_cost" v-model="form.vendor_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter vendor cost" />
-                  </div>
-
-                  <!-- Dynamic Other Costs Section -->
-                  <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                    <div class="flex justify-between items-center mb-3">
-                      <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
-                      <button
-                        type="button"
-                        @click="addOtherCost"
-                        class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        Add Cost
-                      </button>
-                    </div>
+              <!-- Vendor Costs (when expedition type is vendor) -->
+                  <div v-if="expeditionType === 'vendor'" class="space-y-3">
+                    <h4 class="text-md font-medium text-gray-800 mb-2">Vendor Costs</h4>
                     
-                    <div v-if="otherCosts.length === 0" class="text-sm text-muted-foreground text-center py-4">
-                      No additional costs added yet. Click "Add Cost" to add custom cost items.
-                    </div>
-                    
-                    <div v-else class="space-y-3">
-                      <div
-                        v-for="(cost, index) in otherCosts"
-                        :key="cost.id"
-                        class="bg-white p-3 rounded-md border border-blue-200"
-                      >
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Cost Name</label>
-                            <input
-                              v-model="cost.name"
-                              type="text"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="e.g., Loading Fee"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Amount</label>
-                            <input
-                              v-model="cost.amount"
-                              type="number"
-                              min="0"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="0"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Description</label>
-                            <input
-                              v-model="cost.description"
-                              type="text"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="Optional description"
-                            />
-                          </div>
-                          <div class="flex items-end">
-                            <button
-                              type="button"
-                              @click="removeOtherCost(index)"
-                              class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
-                            >
-                              Remove
-                            </button>
-                          </div>
+                    <!-- Deposit Group - Hidden -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 hidden">
+                      <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
+                      <div class="grid grid-cols-2 gap-4">
+                        <div>
+                          <label for="deposit_cost_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
+                          <input id="deposit_cost_v" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
                         </div>
+                        <div>
+                          <label for="deposit_date_v" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
+                          <input id="deposit_date_v" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Vendor Cost Breakdown -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                      <h5 class="text-sm font-medium text-gray-700 mb-2">Cost Breakdown</h5>
+                      <div class="grid grid-cols-2 gap-4">
+                              <div>
+                          <label for="origin_cost" class="block text-sm font-medium text-gray-700 mb-1">Origin Cost</label>
+                          <input id="origin_cost" v-model="form.origin_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter origin cost" />
+                        </div>
+                              <div>
+                          <label for="freight_cost" class="block text-sm font-medium text-gray-700 mb-1">Freight Cost</label>
+                          <input id="freight_cost" v-model="form.freight_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter freight cost" />
+                        </div>
+                              <div>
+                          <label for="destination_cost" class="block text-sm font-medium text-gray-700 mb-1">Destination Cost</label>
+                          <input id="destination_cost" v-model="form.destination_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter destination cost" />
+                        </div>
+                              <div>
+                          <label for="insurance_cost" class="block text-sm font-medium text-gray-700 mb-1">Insurance Cost</label>
+                          <input id="insurance_cost" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter insurance cost" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Dynamic Other Costs Section -->
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                      <div class="flex justify-between items-center mb-3">
+                        <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
+                        <button
+                          type="button"
+                          @click="addOtherCost"
+                          class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                          </svg>
+                          Add Cost
+                        </button>
                       </div>
                       
-                      <!-- Total Dynamic Other Costs -->
-                      <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
-                        <div class="flex justify-between items-center">
-                          <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
-                          <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <!-- Total Vendor Cost Display -->
-                  <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                    <div class="flex justify-between items-center">
-                      <span class="text-md font-semibold text-green-900">Total Vendor Cost:</span>
-                      <span class="text-xl font-bold text-green-700">Rp {{ totalVendorCost.toLocaleString() }}</span>
-                    </div>
-                  </div>
-                  
-                  <!-- Vendor Description -->
-                  <div>
-                    <label for="vendor_description" class="block text-sm font-medium text-muted-foreground mb-1">Description</label>
-                    <textarea
-                      id="vendor_description"
-                      v-model="form.vendor_description"
-                      rows="4"
-                      class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
-                      placeholder="Enter additional details, notes, or special requirements for vendor expedition"
-                    ></textarea>
-                  </div>
-                </div>
-
-                <!-- Fleet Costs (when expedition type is fleet) -->
-                <div v-else class="space-y-3">
-                  <h4 class="text-md font-medium text-foreground mb-2">Fleet Costs</h4>
-                  
-                  <!-- Deposit Group -->
-                  <div class="bg-muted p-3 rounded-lg border border-muted">
-                    <h5 class="text-sm font-medium text-muted-foreground mb-2">Deposit Information</h5>
-                    <div class="grid grid-cols-2 gap-4">
-                      <div>
-                        <label for="deposit_cost_f" class="block text-sm font-medium text-muted-foreground mb-1">Deposit Cost</label>
-                        <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
-                      </div>
-                      <div>
-                        <label for="deposit_date_f" class="block text-sm font-medium text-muted-foreground mb-1">Deposit Date</label>
-                        <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <!-- Other Fleet Costs -->
-                  <div class="grid grid-cols-3 gap-4">
-                    <div>
-                      <label for="transportation_cost" class="block text-sm font-medium text-muted-foreground mb-1">Transportation</label>
-                      <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                    </div>
-                    <div>
-                      <label for="fuel_cost" class="block text-sm font-medium text-muted-foreground mb-1">
-                        Fuel Cost
-                        <button type="button" @click="calculateFuelCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
-                          Auto Calculate
-                        </button>
-                      </label>
-                      <input id="fuel_cost" v-model="form.fuel_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                      <div v-if="fuelCostCalculated" class="mt-1 text-xs text-green-600">
-                        ✓ Calculated: {{ formatCurrency(calculatedFuelCost) }}
-                      </div>
-                      <div class="mt-1 text-xs text-muted-foreground">
-                        💡 Formula: Distance ÷ 8 × Solar Price per Liter
-                        <span class="ml-2 text-blue-600">(Solar Price per Liter: {{ getCurrentFuelPrice() }})</span>
-                      </div>
-                    </div>
-                    <div>
-                      <label for="tolling_cost" class="block text-sm font-medium text-muted-foreground mb-1">Tolling</label>
-                      <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                    </div>
-                    <div>
-                      <label for="port_cost" class="block text-sm font-medium text-muted-foreground mb-1">Port Cost</label>
-                      <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                    </div>
-                    <div>
-                      <label for="insurance_cost_f" class="block text-sm font-medium text-muted-foreground mb-1">Insurance</label>
-                      <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                    </div>
-                    <div>
-                      <label for="driver_cost" class="block text-sm font-medium text-muted-foreground mb-1">
-                        Driver Cost
-                        <button type="button" @click="calculateDriverCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
-                          Auto Calculate
-                        </button>
-                      </label>
-                      <input id="driver_cost" v-model="form.driver_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
-                      <div v-if="driverCostCalculated" class="mt-1 text-xs text-green-600">
-                        ✓ Calculated: {{ formatCurrency(calculatedDriverCost) }}
-                      </div>
-                      <div class="mt-1 text-xs text-muted-foreground">
-                        💡 Formula: {{ getDriverCostFormula() }}
-                        <span class="ml-2 text-blue-600">({{ getCurrentDriverCostInfo() }})</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Dynamic Other Costs Section -->
-                  <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                    <div class="flex justify-between items-center mb-3">
-                      <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
-                      <button
-                        type="button"
-                        @click="addOtherCost"
-                        class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                        </svg>
-                        Add Cost
-                      </button>
-                    </div>
-                    
-                    <div v-if="otherCosts.length === 0" class="text-sm text-muted-foreground text-center py-4">
-                      No additional costs added yet. Click "Add Cost" to add custom cost items.
-                    </div>
-                    
-                    <div v-else class="space-y-3">
-                      <div
-                        v-for="(cost, index) in otherCosts"
-                        :key="cost.id"
-                        class="bg-white p-3 rounded-md border border-blue-200"
-                      >
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Cost Name</label>
-                            <input
-                              v-model="cost.name"
-                              type="text"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="e.g., Loading Fee"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Amount</label>
-                            <input
-                              v-model="cost.amount"
-                              type="number"
-                              min="0"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="0"
-                            />
-                          </div>
-                          <div>
-                            <label class="block text-xs font-medium text-muted-foreground mb-1">Description</label>
-                            <input
-                              v-model="cost.description"
-                              type="text"
-                              class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="Optional description"
-                            />
-                          </div>
-                          <div class="flex items-end">
-                            <button
-                              type="button"
-                              @click="removeOtherCost(index)"
-                              class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
+                      <div v-if="otherCosts.length === 0" class="text-sm text-gray-500 text-center py-4">
+                        No additional costs added yet. Click "Add Cost" to add custom cost items.
                       </div>
                       
-                      <!-- Total Dynamic Other Costs -->
-                      <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
-                        <div class="flex justify-between items-center">
-                          <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
-                          <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
+                      <div v-else class="space-y-3">
+                        <div
+                          v-for="(cost, index) in otherCosts"
+                          :key="cost.id"
+                          class="bg-white p-3 rounded-md border border-blue-200"
+                        >
+                          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
+                              <input
+                                v-model="cost.name"
+                                type="text"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="e.g., Loading Fee"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Amount</label>
+                              <input
+                                v-model="cost.amount"
+                                type="number"
+                                min="0"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="0"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                              <input
+                                v-model="cost.description"
+                                type="text"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Optional description"
+                              />
+                            </div>
+                            <div class="flex items-end">
+                              <button
+                                type="button"
+                                @click="removeOtherCost(index)"
+                                class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <!-- Total Dynamic Other Costs -->
+                        <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
+                          <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
+                            <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                  
-                  <!-- Total Cost Display -->
-                  <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
-                    <div class="flex justify-between items-center">
-                      <span class="text-md font-semibold text-green-900">Total Cost:</span>
-                      <span class="text-xl font-bold text-green-700">Rp {{ totalFleetCost.toLocaleString() }}</span>
+                    
+                    <!-- Total Vendor Cost Display -->
+                    <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <div class="flex justify-between items-center">
+                        <span class="text-md font-semibold text-green-900">Total Vendor Cost:</span>
+                        <span class="text-xl font-bold text-green-700">Rp {{ totalVendorCost.toLocaleString() }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Financial Information -->
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
+
+                      <!-- Sales Information -->
+                      <div class="mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label for="sales_amount" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Amount <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_amount"
+                              v-model="form.sales_amount"
+                              type="number"
+                              min="0"
+                              required
+                              @input="updateSalesPercentageFromAmount"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter sales amount"
+                            />
+                            <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_amount }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from percentage: {{ formatCurrency(computedSalesAmount) }}
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_percentage" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Percentage (%) <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_percentage"
+                              v-model="form.sales_percentage"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              required
+                              @input="updateSalesAmountFromPercentage"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter percentage"
+                            />
+                            <div v-if="form.errors.sales_percentage" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_percentage }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from amount: {{ computedSalesPercentage.toFixed(2) }}%
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_total" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Total (Auto Calculated)
+                            </label>
+                            <input
+                              id="sales_total"
+                              :value="formatCurrency(salesTotal)"
+                              type="text"
+                              readonly
+                              class="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-600 cursor-not-allowed"
+                              placeholder="Auto calculated from total cost + sales amount"
+                            />
+                            <div class="mt-1 text-xs text-gray-500">
+                              Total Cost: {{ formatCurrency(currentTotalCost) }} + Sales Amount: {{ formatCurrency(parseFloat(form.sales_amount) || 0) }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Tax Information Display -->
+                      <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span class="text-gray-600">Tax Percentage:</span>
+                            <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
+                          </div>
+                          <div>
+                            <span class="text-gray-600">Tax Amount:</span>
+                            <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                          <span class="text-gray-600">Net Sales Amount:</span>
+                          <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Vendor Description -->
+                    <div>
+                      <label for="vendor_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                      <textarea
+                        id="vendor_description"
+                        v-model="form.vendor_description"
+                        rows="4"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
+                        placeholder="Enter additional details, notes, or special requirements for vendor expedition"
+                      ></textarea>
                     </div>
                   </div>
-                  
-                  <!-- Fleet Description -->
-                  <div>
-                    <label for="fleet_description" class="block text-sm font-medium text-muted-foreground mb-1">Description</label>
-                    <textarea
-                      id="fleet_description"
-                      v-model="form.fleet_description"
-                      rows="4"
-                      class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
-                      placeholder="Enter additional details, notes, or special requirements for fleet expedition"
-                    ></textarea>
+
+                  <!-- Fleet Costs (when expedition type is fleet) -->
+                  <div v-else class="space-y-3">
+                    <h4 class="text-md font-medium text-gray-800 mb-2">Fleet Costs</h4>
+                    
+                    <!-- Deposit Group - Hidden -->
+                    <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 hidden">
+                      <h5 class="text-sm font-medium text-gray-700 mb-2">Deposit Information</h5>
+                      <div class="grid grid-cols-2 gap-4">
+                              <div>
+                          <label for="deposit_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Cost</label>
+                          <input id="deposit_cost_f" v-model="form.deposit_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter deposit cost" />
+                        </div>
+                              <div>
+                          <label for="deposit_date_f" class="block text-sm font-medium text-gray-700 mb-1">Deposit Date</label>
+                          <input id="deposit_date_f" v-model="form.deposit_date" type="date" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" />
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Other Fleet Costs -->
+                    <div class="grid grid-cols-3 gap-4">
+                            <div>
+                        <label for="transportation_cost" class="block text-sm font-medium text-gray-700 mb-1">Transportation</label>
+                        <input id="transportation_cost" v-model="form.transportation_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                      </div>
+                            <div>
+                        <label for="fuel_cost" class="block text-sm font-medium text-gray-700 mb-1">
+                          Fuel Cost
+                          <button type="button" @click="calculateFuelCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
+                            Auto Calculate
+                          </button>
+                        </label>
+                        <input id="fuel_cost" v-model="form.fuel_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                        <div v-if="fuelCostCalculated" class="mt-1 text-xs text-green-600">
+                          ✓ Calculated: {{ formatCurrency(calculatedFuelCost) }}
+                        </div>
+                        <div class="mt-1 text-xs text-gray-500">
+                          💡 Formula: Distance ÷ 8 × Solar Price per Liter
+                          <span class="ml-2 text-blue-600">(Solar Price per Liter: {{ getCurrentFuelPrice() }})</span>
+                        </div>
+                      </div>
+                            <div>
+                        <label for="tolling_cost" class="block text-sm font-medium text-gray-700 mb-1">Tolling</label>
+                        <input id="tolling_cost" v-model="form.tolling_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                      </div>
+                            <div>
+                        <label for="port_cost" class="block text-sm font-medium text-gray-700 mb-1">Port Cost</label>
+                        <input id="port_cost" v-model="form.port_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                      </div>
+                            <div>
+                        <label for="insurance_cost_f" class="block text-sm font-medium text-gray-700 mb-1">Insurance</label>
+                        <input id="insurance_cost_f" v-model="form.insurance_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                      </div>
+                            <div>
+                        <label for="driver_cost" class="block text-sm font-medium text-gray-700 mb-1">
+                          Driver Cost
+                          <button type="button" @click="calculateDriverCost" class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded hover:bg-blue-200">
+                            Auto Calculate
+                          </button>
+                        </label>
+                        <input id="driver_cost" v-model="form.driver_cost" type="number" min="0" class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Enter cost" />
+                        <div v-if="driverCostCalculated" class="mt-1 text-xs text-green-600">
+                          ✓ Calculated: {{ formatCurrency(calculatedDriverCost) }}
+                        </div>
+                        <div class="mt-1 text-xs text-gray-500">
+                          💡 Formula: {{ getDriverCostFormula() }}
+                          <span class="ml-2 text-blue-600">({{ getCurrentDriverCostInfo() }})</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Dynamic Other Costs Section -->
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                      <div class="flex justify-between items-center mb-3">
+                        <h5 class="text-sm font-medium text-blue-800">Additional Other Costs</h5>
+                        <button
+                          type="button"
+                          @click="addOtherCost"
+                          class="inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-100 border border-blue-300 rounded-md hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                          </svg>
+                          Add Cost
+                        </button>
+                      </div>
+                      
+                      <div v-if="otherCosts.length === 0" class="text-sm text-gray-500 text-center py-4">
+                        No additional costs added yet. Click "Add Cost" to add custom cost items.
+                      </div>
+                      
+                      <div v-else class="space-y-3">
+                        <div
+                          v-for="(cost, index) in otherCosts"
+                          :key="cost.id"
+                          class="bg-white p-3 rounded-md border border-blue-200"
+                        >
+                          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Cost Name</label>
+                              <input
+                                v-model="cost.name"
+                                type="text"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="e.g., Loading Fee"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Amount</label>
+                              <input
+                                v-model="cost.amount"
+                                type="number"
+                                min="0"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="0"
+                              />
+                            </div>
+                            <div>
+                              <label class="block text-xs font-medium text-gray-600 mb-1">Description</label>
+                              <input
+                                v-model="cost.description"
+                                type="text"
+                                class="w-full px-2 py-1.5 text-sm border rounded-md bg-background text-foreground focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Optional description"
+                              />
+                            </div>
+                            <div class="flex items-end">
+                              <button
+                                type="button"
+                                @click="removeOtherCost(index)"
+                                class="w-full px-3 py-1.5 text-xs font-medium text-red-600 bg-red-100 border border-red-300 rounded-md hover:bg-red-200 focus:outline-none focus:ring-1 focus:ring-red-500"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <!-- Total Dynamic Other Costs -->
+                        <div class="bg-blue-100 p-2 rounded-md border border-blue-300">
+                          <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-blue-800">Total Additional Costs:</span>
+                            <span class="text-sm font-bold text-blue-900">Rp {{ totalOtherCosts.toLocaleString() }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Total Cost Display -->
+                    <div class="mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <div class="flex justify-between items-center">
+                        <span class="text-md font-semibold text-green-900">Total Cost:</span>
+                        <span class="text-xl font-bold text-green-700">Rp {{ totalFleetCost.toLocaleString() }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Financial Information -->
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h3 class="text-lg font-medium text-gray-900 mb-3">Financial Information</h3>
+
+                      <!-- Sales Information -->
+                      <div class="mb-4">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          <div>
+                            <label for="sales_amount_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Amount <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_amount_fleet"
+                              v-model="form.sales_amount"
+                              type="number"
+                              min="0"
+                              required
+                              @input="updateSalesPercentageFromAmount"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter sales amount"
+                            />
+                            <div v-if="form.errors.sales_amount" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_amount }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from percentage: {{ formatCurrency(computedSalesAmount) }}
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_percentage_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Percentage (%) <span class="text-red-500">*</span>
+                            </label>
+                            <input
+                              id="sales_percentage_fleet"
+                              v-model="form.sales_percentage"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.01"
+                              required
+                              @input="updateSalesAmountFromPercentage"
+                              class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary"
+                              placeholder="Enter percentage"
+                            />
+                            <div v-if="form.errors.sales_percentage" class="mt-1 text-sm text-red-600">
+                              {{ form.errors.sales_percentage }}
+                            </div>
+                            <div class="mt-1 text-xs text-gray-500">
+                              💡 Auto-calculated from amount: {{ computedSalesPercentage.toFixed(2) }}%
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label for="sales_total_fleet" class="block text-sm font-medium text-muted-foreground mb-2">
+                              Sales Total (Auto Calculated)
+                            </label>
+                            <input
+                              id="sales_total_fleet"
+                              :value="formatCurrency(salesTotal)"
+                              type="text"
+                              readonly
+                              class="w-full px-3 py-2 border rounded-md bg-gray-100 text-gray-600 cursor-not-allowed"
+                              placeholder="Auto calculated from total cost + sales amount"
+                            />
+                            <div class="mt-1 text-xs text-gray-500">
+                              Total Cost: {{ formatCurrency(currentTotalCost) }} + Sales Amount: {{ formatCurrency(parseFloat(form.sales_amount) || 0) }}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Tax Information Display -->
+                      <div class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span class="text-gray-600">Tax Percentage:</span>
+                            <span class="ml-2 font-medium text-gray-900">{{ form.tax_percentage || 11 }}%</span>
+                          </div>
+                          <div>
+                            <span class="text-gray-600">Tax Amount:</span>
+                            <span class="ml-2 font-medium text-red-600">{{ formatCurrency(getTaxAmount()) }}</span>
+                          </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                          <span class="text-gray-600">Net Sales Amount:</span>
+                          <span class="ml-2 font-bold text-lg text-green-600">{{ formatCurrency(getNetSalesAmount()) }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Fleet Description -->
+                    <div>
+                      <label for="fleet_description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                      <textarea
+                        id="fleet_description"
+                        v-model="form.fleet_description"
+                        rows="4"
+                        class="w-full px-3 py-2 border rounded-md bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-primary resize-none"
+                        placeholder="Enter additional details, notes, or special requirements for fleet expedition"
+                      ></textarea>
+                    </div>
                   </div>
-                </div>
-              </div>
             </div>
 
             <div class="flex justify-end space-x-3">
-              <Link :href="route('expeditions.index')" class="px-4 py-2 border rounded-md text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+              <Link :href="route('expeditions.index')" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 Cancel
               </Link>
-              <Button type="submit" :disabled="form.processing" class="px-4 py-2 bg-foreground text-background rounded-md hover:bg-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
+              <Button type="submit" :disabled="form.processing" class="px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 <Icon v-if="form.processing" name="loader" class="mr-2 h-4 w-4 animate-spin" />
                 {{ form.processing ? 'Updating...' : 'Update Expedition' }}
               </Button>
@@ -970,31 +1125,40 @@ interface Expedition {
   eta: string
   origin: string
   destination: string
-  distance: number
-  description?: string
+  distance: string
+  description: string
   industry_sector_id: number
   route_id: number
-  detail_route?: string
-  sales_amount: number
-  expedition_type: 'vendor' | 'fleet'
+  detail_route: string
+  sales_amount: string
+  sales_total: string
+  sales_percentage: string
+  expedition_type: string
   vendor_id?: number
   fleet_id?: number
   driver_id?: number
-  vendor_cost?: number
-  deposit_cost?: number
-  deposit_date?: string
-  other_cost?: number
-  transportation_cost?: number
-  fuel_cost?: number
-  tolling_cost?: number
-  port_cost?: number
-  insurance_cost?: number
-  driver_cost?: number
+  vendor_cost?: {
+    origin_cost: string
+    freight_cost: string
+    destination_cost: string
+    insurance_cost: string
+    deposit_cost: string
+    deposit_date: string
+    other_cost: string
+  }
+  fleet_cost?: {
+    transportation_cost: string
+    fuel_cost: string
+    tolling_cost: string
+    port_cost: string
+    driver_cost: string
+    deposit_cost: string
+    deposit_date: string
+    other_cost: string
+  }
   vendor_description?: string
   fleet_description?: string
-  created_at: string
-  otherCosts?: OtherCost[]
-  updated_at: string
+  tax_percentage: number
 }
 
 interface Props {
@@ -1011,7 +1175,7 @@ interface Props {
 const props = defineProps<Props>()
 
 // Expedition type state
-const expeditionType = ref<'vendor' | 'fleet'>(props.expedition.expedition_type || 'vendor')
+const expeditionType = ref<'vendor' | 'fleet'>(props.expedition?.expedition_type as 'vendor' | 'fleet' || 'vendor')
 
 // Other cost type
 interface OtherCost {
@@ -1021,6 +1185,8 @@ interface OtherCost {
   description: string
 }
 
+// No cost type switch; costs depend on expedition type (vendor/fleet)
+
 // Watch for expedition type changes and clear appropriate fields
 watch(expeditionType, (newType) => {
   // Update form expedition_type
@@ -1029,21 +1195,42 @@ watch(expeditionType, (newType) => {
   if (newType === 'vendor') {
     form.fleet_id = ''
     form.driver_id = ''
+    fleetSearch.value = ''
+    driverSearch.value = ''
   } else {
     form.vendor_id = ''
-    vendorSearch.value = ''
-    selectedVendor.value = null
   }
 })
 
-// Search states
-const industrySectorSearch = ref('')
-const routeSearch = ref('')
-const vendorSearch = ref('')
-const fleetSearch = ref('')
-const driverSearch = ref('')
-const customerSearch = ref('')
-const consigneeSearch = ref('')
+// Sales calculation methods
+const updateSalesAmountFromPercentage = () => {
+  const percentage = parseFloat(form.sales_percentage) || 0
+  if (percentage > 0) {
+    const calculatedAmount = computedSalesAmount.value
+    if (calculatedAmount > 0) {
+      form.sales_amount = calculatedAmount.toString()
+    }
+  }
+}
+
+const updateSalesPercentageFromAmount = () => {
+  const amount = parseFloat(form.sales_amount) || 0
+  if (amount > 0) {
+    const calculatedPercentage = computedSalesPercentage.value
+    if (calculatedPercentage > 0) {
+      form.sales_percentage = calculatedPercentage.toFixed(2)
+    }
+  }
+}
+
+// Search states - initialize with existing data
+const industrySectorSearch = ref(props.expedition?.industry_sector?.name || '')
+const routeSearch = ref(props.expedition?.route?.name || '')
+const vendorSearch = ref(props.expedition?.vendor?.company || '')
+const fleetSearch = ref(props.expedition?.fleet ? `${props.expedition.fleet.plate_number} - ${props.expedition.fleet.fleet_type?.name || 'Unknown Type'}` : '')
+const driverSearch = ref(props.expedition?.driver ? `${props.expedition.driver.name} - ${props.expedition.driver.phone}` : '')
+const customerSearch = ref(props.expedition?.customer?.name || '')
+const consigneeSearch = ref(props.expedition?.consignee?.company || '')
 
 // Dropdown visibility states
 const showIndustrySectorDropdown = ref(false)
@@ -1055,96 +1242,53 @@ const showCustomerDropdown = ref(false)
 const showConsigneeDropdown = ref(false)
 
 const form = useForm({
-  order_number: props.expedition.order_number,
-  customer_id: props.expedition.customer_id?.toString() || '',
-  consignee_id: props.expedition.consignee_id?.toString() || '',
-  input_date: props.expedition.input_date ? new Date(props.expedition.input_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-  etd: props.expedition.etd ? new Date(props.expedition.etd).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-  origin: props.expedition.origin,
-  destination: props.expedition.destination,
-  distance: props.expedition.distance?.toString() || '',
-  description: props.expedition.description || '',
-  industry_sector_id: props.expedition.industry_sector_id?.toString() || '',
-  route_id: props.expedition.route_id?.toString() || '',
-  detail_route: props.expedition.detail_route || '',
-  sales_amount: props.expedition.sales_amount?.toString() || '',
-  expedition_type: props.expedition.expedition_type || 'vendor',
-  vendor_id: props.expedition.vendor_id?.toString() || '',
-  fleet_id: props.expedition.fleet_id?.toString() || '',
-  driver_id: props.expedition.driver_id?.toString() || '',
-  // Vendor costs
-  vendor_cost: props.expedition.vendor_cost?.toString() || '',
+  order_number: props.expedition?.order_number || '',
+  customer_id: props.expedition?.customer_id?.toString() || '',
+  consignee_id: props.expedition?.consignee_id?.toString() || '',
+  input_date: props.expedition?.input_date || new Date().toISOString().split('T')[0],
+  etd: props.expedition?.etd || new Date().toISOString().split('T')[0],
+  origin: props.expedition?.origin || '',
+  destination: props.expedition?.destination || '',
+  distance: props.expedition?.distance || '',
+  description: props.expedition?.description || '',
+  industry_sector_id: props.expedition?.industry_sector_id?.toString() || '',
+  route_id: props.expedition?.route_id?.toString() || '',
+  detail_route: props.expedition?.detail_route || '',
+  sales_amount: props.expedition?.sales_amount || '',
+  sales_total: props.expedition?.sales_total || '',
+  sales_percentage: props.expedition?.sales_percentage || '15',
+  expedition_type: props.expedition?.expedition_type || 'vendor',
+  vendor_id: props.expedition?.vendor_id?.toString() || '',
+  fleet_id: props.expedition?.fleet_id?.toString() || '',
+  driver_id: props.expedition?.driver_id?.toString() || '',
+  // Vendor costs - new structure
+  origin_cost: props.expedition?.origin_cost || '',
+  freight_cost: props.expedition?.freight_cost || '',
+  destination_cost: props.expedition?.destination_cost || '',
+  insurance_cost: props.expedition?.insurance_cost || '',
   // Shared
-  deposit_cost: props.expedition.deposit_cost?.toString() || '',
-  deposit_date: props.expedition.deposit_date ? new Date(props.expedition.deposit_date).toISOString().split('T')[0] : '',
-  other_cost: props.expedition.other_cost?.toString() || '',
+  deposit_cost: props.expedition?.deposit_cost || '',
+  deposit_date: props.expedition?.deposit_date || '',
+  other_cost: props.expedition?.other_cost || '',
   // Fleet costs
-  transportation_cost: props.expedition.transportation_cost?.toString() || '',
-  fuel_cost: props.expedition.fuel_cost?.toString() || '',
-  tolling_cost: props.expedition.tolling_cost?.toString() || '',
-  port_cost: props.expedition.port_cost?.toString() || '',
-  insurance_cost: props.expedition.insurance_cost?.toString() || '',
-  driver_cost: props.expedition.driver_cost?.toString() || '',
-  eta: props.expedition.eta ? new Date(props.expedition.eta).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+  transportation_cost: props.expedition?.transportation_cost || '',
+  fuel_cost: props.expedition?.fuel_cost || '',
+  tolling_cost: props.expedition?.tolling_cost || '',
+  port_cost: props.expedition?.port_cost || '',
+  driver_cost: props.expedition?.driver_cost || '',
+  eta: props.expedition?.eta || new Date().toISOString().split('T')[0],
   // New fields for vendor expedition
-  vendor_description: props.expedition.vendor_description || '',
-  fleet_description: props.expedition.fleet_description || '',
+  vendor_description: props.expedition?.vendor_description || '',
+  fleet_description: props.expedition?.fleet_description || '',
   // Tax configuration
-  tax_percentage: 11,
+  tax_percentage: props.expedition?.tax_percentage || 11,
 })
 
 // Selected vendor for display
-const selectedVendor = ref<Vendor | null>(null)
+const selectedVendor = ref<Vendor | null>(props.expedition?.vendor || null)
 
-// Dynamic other costs
-const otherCosts = ref<OtherCost[]>([])
-
-// Initialize other costs from expedition data
-onMounted(() => {
-  if (props.expedition.otherCosts && props.expedition.otherCosts.length > 0) {
-    otherCosts.value = props.expedition.otherCosts.map((cost: any) => ({
-      id: cost.id || Date.now() + Math.random(),
-      name: cost.name || '',
-      amount: cost.amount?.toString() || '',
-      description: cost.description || ''
-    }))
-  }
-})
-
-// Initialize search values with current selections
-onMounted(() => {
-  if (props.expedition.customer_id) {
-    const customer = props.customers.find(c => c.id === props.expedition.customer_id)
-    if (customer) customerSearch.value = customer.name
-  }
-  if (props.expedition.consignee_id) {
-    const consignee = props.consignees.find(c => c.id === props.expedition.consignee_id)
-    if (consignee) consigneeSearch.value = consignee.company
-  }
-  if (props.expedition.industry_sector_id) {
-    const sector = props.industrySectors.find(s => s.id === props.expedition.industry_sector_id)
-    if (sector) industrySectorSearch.value = sector.name
-  }
-  if (props.expedition.route_id) {
-    const route = props.routes.find(r => r.id === props.expedition.route_id)
-    if (route) routeSearch.value = route.name
-  }
-  if (props.expedition.vendor_id) {
-    const vendor = props.vendors.find(v => v.id === props.expedition.vendor_id)
-    if (vendor) {
-      vendorSearch.value = vendor.company
-      selectedVendor.value = vendor
-    }
-  }
-  if (props.expedition.fleet_id) {
-    const fleet = props.fleets.find(f => f.id === props.expedition.fleet_id)
-    if (fleet) fleetSearch.value = `${fleet.plate_number} - ${fleet.fleet_type?.name || 'Unknown Type'}`
-  }
-  if (props.expedition.driver_id) {
-    const driver = props.drivers.find(d => d.id === props.expedition.driver_id)
-    if (driver) driverSearch.value = `${driver.name} - ${driver.phone}`
-  }
-})
+// Dynamic other costs - initialize with existing data
+const otherCosts = ref<OtherCost[]>(props.expedition?.other_costs || [])
 
 // Filtered lists
 const filteredCustomers = computed(() => {
@@ -1173,7 +1317,7 @@ const filteredIndustrySectors = computed(() => {
 
 
 // Route selection system
-const selectedRouteModa = ref('')
+const selectedRouteModa = ref(props.expedition?.route?.moda || '')
 const filteredRoutesByModa = ref(props.routes)
 
 const filterRoutesByModa = () => {
@@ -1193,19 +1337,12 @@ const filterRoutesByModa = () => {
   }
 }
 
-// Set initial moda based on current route
-const setInitialRouteModa = () => {
-  if (props.expedition.route_id) {
-    const route = props.routes.find(r => r.id === props.expedition.route_id)
-    if (route) {
-      selectedRouteModa.value = route.moda
-      filterRoutesByModa()
-    }
-  }
+// Initialize filtered routes based on existing data
+if (selectedRouteModa.value) {
+  filteredRoutesByModa.value = props.routes.filter(route => route.moda === selectedRouteModa.value)
+} else {
+  filteredRoutesByModa.value = props.routes
 }
-
-// Initialize route filtering
-setInitialRouteModa()
 
 const filteredRoutes = computed(() => {
   if (!routeSearch.value) return props.routes
@@ -1265,17 +1402,53 @@ const totalFleetCost = computed(() => {
   const port = parseFloat(form.port_cost) || 0
   const insurance = parseFloat(form.insurance_cost) || 0
   const driver = parseFloat(form.driver_cost) || 0
-  const deposit = parseFloat(form.deposit_cost) || 0
   const dynamicOther = totalOtherCosts.value
-  return transportation + fuel + tolling + port + insurance + driver + deposit + dynamicOther
+  return transportation + fuel + tolling + port + insurance + driver + dynamicOther
 })
 
 // Total vendor cost computation
 const totalVendorCost = computed(() => {
-  const vendorCost = parseFloat(form.vendor_cost) || 0
-  const depositCost = parseFloat(form.deposit_cost) || 0
+  const originCost = parseFloat(form.origin_cost) || 0
+  const freightCost = parseFloat(form.freight_cost) || 0
+  const destinationCost = parseFloat(form.destination_cost) || 0
+  const insuranceCost = parseFloat(form.insurance_cost) || 0
   const dynamicOther = totalOtherCosts.value
-  return vendorCost + depositCost + dynamicOther
+  return originCost + freightCost + destinationCost + insuranceCost + dynamicOther
+})
+
+// Sales total computation (total cost + sales amount)
+const salesTotal = computed(() => {
+  const salesAmount = parseFloat(form.sales_amount) || 0
+  if (expeditionType.value === 'vendor') {
+    return totalVendorCost.value + salesAmount
+  } else {
+    return totalFleetCost.value + salesAmount
+  }
+})
+
+// Current total cost based on expedition type
+const currentTotalCost = computed(() => {
+  return expeditionType.value === 'vendor' ? totalVendorCost.value : totalFleetCost.value
+})
+
+// Computed sales amount from percentage
+const computedSalesAmount = computed(() => {
+  const percentage = parseFloat(form.sales_percentage) || 0
+  const totalCost = currentTotalCost.value
+  if (percentage > 0 && totalCost > 0) {
+    return (totalCost * percentage) / 100
+  }
+  return 0
+})
+
+// Computed sales percentage from amount
+const computedSalesPercentage = computed(() => {
+  const amount = parseFloat(form.sales_amount) || 0
+  const totalCost = currentTotalCost.value
+  if (amount > 0 && totalCost > 0) {
+    return (amount / totalCost) * 100
+  }
+  return 0
 })
 
 // Auto calculation states
@@ -1418,7 +1591,7 @@ const selectIndustrySector = (sector: IndustrySector) => {
 
 const selectRoute = (route: Route) => {
   form.route_id = route.id.toString()
-  routeSearch.value = route.name
+  routeSearch.value = `${route.name}`
   showRouteDropdown.value = false
 }
 
@@ -1583,6 +1756,11 @@ const handleClickOutside = (event: Event) => {
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  
+  // Calculate initial sales amount from default percentage
+  setTimeout(() => {
+    updateSalesAmountFromPercentage()
+  }, 100)
 })
 
 onUnmounted(() => {
@@ -1607,6 +1785,9 @@ const submit = () => {
   
   // Set other_cost to total of dynamic other costs
   form.other_cost = totalOtherCosts.value.toString()
+  
+  // Set sales_total to computed value
+  form.sales_total = salesTotal.value.toString()
   
   // Use transform to add other costs data
   form.transform((data) => ({

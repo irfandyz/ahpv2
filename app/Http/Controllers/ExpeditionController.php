@@ -121,6 +121,8 @@ class ExpeditionController extends Controller
             'eta' => 'required|date',
             // Cost fields for fleet expeditions
             'sales_amount' => 'nullable|integer|min:0',
+            'sales_total' => 'nullable|integer|min:0',
+            'sales_percentage' => 'nullable|numeric|min:0|max:100',
             'deposit_cost' => 'nullable|integer|min:0',
             'deposit_date' => 'nullable|date',
             'transportation_cost' => 'nullable|integer|min:0',
@@ -130,8 +132,11 @@ class ExpeditionController extends Controller
             'insurance_cost' => 'nullable|integer|min:0',
             'driver_cost' => 'nullable|integer|min:0',
             'other_cost' => 'nullable|integer|min:0',
-            // Cost fields for vendor expeditions
-            'vendor_cost' => 'nullable|integer|min:0',
+            // Cost fields for vendor expeditions - new structure
+            'origin_cost' => 'nullable|integer|min:0',
+            'freight_cost' => 'nullable|integer|min:0',
+            'destination_cost' => 'nullable|integer|min:0',
+            'insurance_cost' => 'nullable|integer|min:0',
             // Description fields
             'vendor_description' => 'nullable|string|max:1000',
             'fleet_description' => 'nullable|string|max:1000',
@@ -172,6 +177,8 @@ class ExpeditionController extends Controller
             ExpeditionCostFleet::create([
                 'expedition_id' => $expedition->id,
                 'sales_amount' => $validated['sales_amount'] ?? null,
+                'sales_total' => $validated['sales_total'] ?? null,
+                'sales_percentage' => $validated['sales_percentage'] ?? null,
                 'tax_percentage' => $taxPercentage,
                 'deposit_cost' => $validated['deposit_cost'] ?? null,
                 'deposit_date' => $validated['deposit_date'] ?? null,
@@ -190,13 +197,18 @@ class ExpeditionController extends Controller
             ExpeditionCostVendor::create([
                 'expedition_id' => $expedition->id,
                 'sales_amount' => $validated['sales_amount'] ?? null,
+                'sales_total' => $validated['sales_total'] ?? null,
+                'sales_percentage' => $validated['sales_percentage'] ?? null,
                 'tax_percentage' => $taxPercentage,
-                'vendor_cost' => $validated['vendor_cost'] ?? null,
+                'origin_cost' => $validated['origin_cost'] ?? null,
+                'freight_cost' => $validated['freight_cost'] ?? null,
+                'destination_cost' => $validated['destination_cost'] ?? null,
+                'insurance_cost' => $validated['insurance_cost'] ?? null,
                 'deposit_cost' => $validated['deposit_cost'] ?? null,
                 'deposit_date' => $validated['deposit_date'] ?? null,
                 'other_cost' => $validated['other_cost'] ?? null,
                 'description' => $validated['vendor_description'] ?? null,
-                'total_cost' => ($validated['vendor_cost'] ?? 0) + ($validated['deposit_cost'] ?? 0) + ($validated['other_cost'] ?? 0),
+                'total_cost' => ($validated['origin_cost'] ?? 0) + ($validated['freight_cost'] ?? 0) + ($validated['destination_cost'] ?? 0) + ($validated['insurance_cost'] ?? 0) + ($validated['other_cost'] ?? 0),
             ]);
         }
 
@@ -339,6 +351,38 @@ class ExpeditionController extends Controller
             'otherCosts'
         ]);
 
+        // Merge cost data into expedition object for easier access in the form
+        if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
+            $expedition->sales_amount = $expedition->fleetCosts->sales_amount;
+            $expedition->sales_total = $expedition->fleetCosts->sales_total;
+            $expedition->sales_percentage = $expedition->fleetCosts->sales_percentage;
+            $expedition->deposit_cost = $expedition->fleetCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->fleetCosts->deposit_date;
+            $expedition->transportation_cost = $expedition->fleetCosts->transportation_cost;
+            $expedition->fuel_cost = $expedition->fleetCosts->fuel_cost;
+            $expedition->tolling_cost = $expedition->fleetCosts->tolling_cost;
+            $expedition->port_cost = $expedition->fleetCosts->port_cost;
+            $expedition->insurance_cost = $expedition->fleetCosts->insurance_cost;
+            $expedition->driver_cost = $expedition->fleetCosts->driver_cost;
+            $expedition->other_cost = $expedition->fleetCosts->other_cost;
+            $expedition->fleet_description = $expedition->fleetCosts->description;
+            $expedition->tax_percentage = $expedition->fleetCosts->tax_percentage;
+        } elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
+            $expedition->sales_amount = $expedition->vendorCosts->sales_amount;
+            $expedition->sales_total = $expedition->vendorCosts->sales_total;
+            $expedition->sales_percentage = $expedition->vendorCosts->sales_percentage;
+            $expedition->deposit_cost = $expedition->vendorCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->vendorCosts->deposit_date;
+            // New vendor cost structure
+            $expedition->origin_cost = $expedition->vendorCosts->origin_cost;
+            $expedition->freight_cost = $expedition->vendorCosts->freight_cost;
+            $expedition->destination_cost = $expedition->vendorCosts->destination_cost;
+            $expedition->insurance_cost = $expedition->vendorCosts->insurance_cost;
+            $expedition->other_cost = $expedition->vendorCosts->other_cost;
+            $expedition->vendor_description = $expedition->vendorCosts->description;
+            $expedition->tax_percentage = $expedition->vendorCosts->tax_percentage;
+        }
+
         return Inertia::render('Expeditions/Show', [
             'expedition' => $expedition,
         ]);
@@ -364,9 +408,13 @@ class ExpeditionController extends Controller
             'otherCosts'
         ]);
 
+        // Dates are already in Y-m-d format from database
+
         // Merge cost data into expedition object for easier access in the form
         if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
             $expedition->sales_amount = $expedition->fleetCosts->sales_amount;
+            $expedition->sales_total = $expedition->fleetCosts->sales_total;
+            $expedition->sales_percentage = $expedition->fleetCosts->sales_percentage;
             $expedition->deposit_cost = $expedition->fleetCosts->deposit_cost;
             $expedition->deposit_date = $expedition->fleetCosts->deposit_date;
             $expedition->transportation_cost = $expedition->fleetCosts->transportation_cost;
@@ -379,9 +427,15 @@ class ExpeditionController extends Controller
             $expedition->fleet_description = $expedition->fleetCosts->description;
         } elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
             $expedition->sales_amount = $expedition->vendorCosts->sales_amount;
+            $expedition->sales_total = $expedition->vendorCosts->sales_total;
+            $expedition->sales_percentage = $expedition->vendorCosts->sales_percentage;
             $expedition->deposit_cost = $expedition->vendorCosts->deposit_cost;
             $expedition->deposit_date = $expedition->vendorCosts->deposit_date;
-            $expedition->vendor_cost = $expedition->vendorCosts->vendor_cost;
+            // New vendor cost structure
+            $expedition->origin_cost = $expedition->vendorCosts->origin_cost;
+            $expedition->freight_cost = $expedition->vendorCosts->freight_cost;
+            $expedition->destination_cost = $expedition->vendorCosts->destination_cost;
+            $expedition->insurance_cost = $expedition->vendorCosts->insurance_cost;
             $expedition->other_cost = $expedition->vendorCosts->other_cost;
             $expedition->vendor_description = $expedition->vendorCosts->description;
         }
@@ -431,6 +485,8 @@ class ExpeditionController extends Controller
             'eta' => 'required|date',
             // Cost fields for fleet expeditions
             'sales_amount' => 'nullable|integer|min:0',
+            'sales_total' => 'nullable|integer|min:0',
+            'sales_percentage' => 'nullable|integer|min:0|max:100',
             'deposit_cost' => 'nullable|integer|min:0',
             'deposit_date' => 'nullable|date',
             'transportation_cost' => 'nullable|integer|min:0',
@@ -440,8 +496,11 @@ class ExpeditionController extends Controller
             'insurance_cost' => 'nullable|integer|min:0',
             'driver_cost' => 'nullable|integer|min:0',
             'other_cost' => 'nullable|integer|min:0',
-            // Cost fields for vendor expeditions
-            'vendor_cost' => 'nullable|integer|min:0',
+            // Cost fields for vendor expeditions - new structure
+            'origin_cost' => 'nullable|integer|min:0',
+            'freight_cost' => 'nullable|integer|min:0',
+            'destination_cost' => 'nullable|integer|min:0',
+            'insurance_cost' => 'nullable|integer|min:0',
             // Description fields
             'vendor_description' => 'nullable|string|max:1000',
             'fleet_description' => 'nullable|string|max:1000',
@@ -490,6 +549,8 @@ class ExpeditionController extends Controller
                 ['expedition_id' => $expedition->id],
                 [
                     'sales_amount' => $validated['sales_amount'] ?? null,
+                    'sales_total' => $validated['sales_total'] ?? null,
+                    'sales_percentage' => $validated['sales_percentage'] ?? null,
                     'tax_percentage' => $taxPercentage,
                     'deposit_cost' => $validated['deposit_cost'] ?? null,
                     'deposit_date' => $validated['deposit_date'] ?? null,
@@ -509,8 +570,10 @@ class ExpeditionController extends Controller
             $expedition->vendorCosts()->delete();
         } elseif ($expedition->expedition_type === 'vendor') {
             // Calculate total cost for vendor
-            $totalVendorCost = ($validated['vendor_cost'] ?? 0) + 
-                              ($validated['deposit_cost'] ?? 0) + 
+            $totalVendorCost = ($validated['origin_cost'] ?? 0) + 
+                              ($validated['freight_cost'] ?? 0) + 
+                              ($validated['destination_cost'] ?? 0) + 
+                              ($validated['insurance_cost'] ?? 0) + 
                               ($validated['other_cost'] ?? 0);
 
             // Update or create vendor cost record
@@ -518,8 +581,13 @@ class ExpeditionController extends Controller
                 ['expedition_id' => $expedition->id],
                 [
                     'sales_amount' => $validated['sales_amount'] ?? null,
+                    'sales_total' => $validated['sales_total'] ?? null,
+                    'sales_percentage' => $validated['sales_percentage'] ?? null,
                     'tax_percentage' => $taxPercentage,
-                    'vendor_cost' => $validated['vendor_cost'] ?? null,
+                    'origin_cost' => $validated['origin_cost'] ?? null,
+                    'freight_cost' => $validated['freight_cost'] ?? null,
+                    'destination_cost' => $validated['destination_cost'] ?? null,
+                    'insurance_cost' => $validated['insurance_cost'] ?? null,
                     'deposit_cost' => $validated['deposit_cost'] ?? null,
                     'deposit_date' => $validated['deposit_date'] ?? null,
                     'other_cost' => $validated['other_cost'] ?? null,
@@ -627,6 +695,38 @@ class ExpeditionController extends Controller
             'fleetCosts',
             'vendorCosts'
         ]);
+
+        // Merge cost data into expedition object for easier access in the form
+        if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
+            $expedition->sales_amount = $expedition->fleetCosts->sales_amount;
+            $expedition->sales_total = $expedition->fleetCosts->sales_total;
+            $expedition->sales_percentage = $expedition->fleetCosts->sales_percentage;
+            $expedition->deposit_cost = $expedition->fleetCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->fleetCosts->deposit_date;
+            $expedition->transportation_cost = $expedition->fleetCosts->transportation_cost;
+            $expedition->fuel_cost = $expedition->fleetCosts->fuel_cost;
+            $expedition->tolling_cost = $expedition->fleetCosts->tolling_cost;
+            $expedition->port_cost = $expedition->fleetCosts->port_cost;
+            $expedition->insurance_cost = $expedition->fleetCosts->insurance_cost;
+            $expedition->driver_cost = $expedition->fleetCosts->driver_cost;
+            $expedition->other_cost = $expedition->fleetCosts->other_cost;
+            $expedition->fleet_description = $expedition->fleetCosts->description;
+            $expedition->tax_percentage = $expedition->fleetCosts->tax_percentage;
+        } elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
+            $expedition->sales_amount = $expedition->vendorCosts->sales_amount;
+            $expedition->sales_total = $expedition->vendorCosts->sales_total;
+            $expedition->sales_percentage = $expedition->vendorCosts->sales_percentage;
+            $expedition->deposit_cost = $expedition->vendorCosts->deposit_cost;
+            $expedition->deposit_date = $expedition->vendorCosts->deposit_date;
+            // New vendor cost structure
+            $expedition->origin_cost = $expedition->vendorCosts->origin_cost;
+            $expedition->freight_cost = $expedition->vendorCosts->freight_cost;
+            $expedition->destination_cost = $expedition->vendorCosts->destination_cost;
+            $expedition->insurance_cost = $expedition->vendorCosts->insurance_cost;
+            $expedition->other_cost = $expedition->vendorCosts->other_cost;
+            $expedition->vendor_description = $expedition->vendorCosts->description;
+            $expedition->tax_percentage = $expedition->vendorCosts->tax_percentage;
+        }
 
         return Inertia::render('Expeditions/Goods/Show', [
             'expedition' => $expedition,

@@ -82,15 +82,15 @@ class VendorController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'company' => 'required|string|max:255|unique:vendors',
-            'address' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'company' => 'required|string|unique:vendors',
+            'address' => 'required|string',
+            'city' => 'required|string',
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
             'moda' => 'required',
-            'fleet' => 'required|string|max:255',
-            'area_service_coverage' => 'required|string|max:255',
+            'fleet' => 'required|string',
+            'area_service_coverage' => 'required|string',
         ]);
 
         // Normalize moda: accept array, store as comma-separated string
@@ -121,15 +121,15 @@ class VendorController extends Controller
     public function update(Request $request, Vendor $vendor)
     {
         $validated = $request->validate([
-            'company' => 'required|string|max:255|unique:vendors,company,' . $vendor->id,
-            'address' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'company' => 'required|string|unique:vendors,company,' . $vendor->id,
+            'address' => 'required|string',
+            'city' => 'required|string',
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
             'moda' => 'required',
-            'fleet' => 'required|string|max:255',
-            'area_service_coverage' => 'required|string|max:255',
+            'fleet' => 'required|string',
+            'area_service_coverage' => 'required|string',
         ]);
 
         // Normalize moda: accept array, store as comma-separated string

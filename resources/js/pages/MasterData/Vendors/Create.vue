@@ -147,7 +147,7 @@ const submit = () => {
                         </div>
 
                         <div>
-                            <Label for="fleet">Fleet *</Label>
+                            <Label for="fleet">Fleet/Service *</Label>
                             <Input
                                 id="fleet"
                                 v-model="form.fleet"

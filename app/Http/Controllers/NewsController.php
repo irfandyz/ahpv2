@@ -87,16 +87,16 @@ class NewsController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'required|string',
             'content' => 'required|string',
             'date' => 'required|date',
             'author' => 'nullable|string|max:255',
             'status' => 'required|in:draft,published',
             'is_featured' => 'boolean',
             'files' => 'nullable|array',
-            'files.*.file' => 'nullable|file|max:10240', // 10MB max
+            'files.*.file' => 'nullable|file',
             'files.*.type' => 'nullable|in:image,video,document',
-            'files.*.alt_text' => 'nullable|string|max:255',
+            'files.*.alt_text' => 'nullable|string',
             'files.*.sort_order' => 'nullable|integer|min:0'
         ]);
 
@@ -180,16 +180,16 @@ class NewsController extends Controller
     public function update(Request $request, News $news)
     {
         $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'required|string',
             'content' => 'required|string',
             'date' => 'required|date',
             'author' => 'nullable|string|max:255',
             'status' => 'required|in:draft,published',
             'is_featured' => 'boolean',
             'files' => 'nullable|array',
-            'files.*.file' => 'nullable|file|max:10240',
+            'files.*.file' => 'nullable|file',
             'files.*.type' => 'nullable|in:image,video,document',
-            'files.*.alt_text' => 'nullable|string|max:255',
+            'files.*.alt_text' => 'nullable|string',
             'files.*.sort_order' => 'nullable|integer|min:0'
         ]);
 
