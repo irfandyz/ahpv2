@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Search, Edit, Trash2, Eye, Building2, Mail, Phone, MapPin, User, FileText, Car, Globe, X } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useRole } from '@/composables/useRole';
 
 interface Vendor {
     id: number;
@@ -44,6 +45,8 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+const { canManageMasterData } = useRole();
 
 const breadcrumbItems: BreadcrumbItem[] = [
     {
@@ -141,7 +144,11 @@ watch(searchQuery, (value) => {
                     <h1 class="text-2xl font-bold text-gray-900">Vendors</h1>
                     <p class="text-muted-foreground">Manage your vendor master data</p>
                 </div>
-                <Link :href="route('vendors.create')" class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+                <Link 
+                    v-if="canManageMasterData()"
+                    :href="route('vendors.create')" 
+                    class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+                >
                     <Plus class="mr-2 h-4 w-4" />
                     Add Vendor
                 </Link>
@@ -269,12 +276,13 @@ watch(searchQuery, (value) => {
                                                     <Eye class="h-4 w-4" />
                                                 </Link>
                                             </Button>
-                                            <Button variant="outline" size="sm" as-child>
+                                            <Button v-if="canManageMasterData()" variant="outline" size="sm" as-child>
                                                 <Link :href="route('vendors.edit', vendor.id)">
                                                     <Edit class="h-4 w-4" />
                                                 </Link>
                                             </Button>
                                             <Button 
+                                                v-if="canManageMasterData()"
                                                 variant="outline" 
                                                 size="sm" 
                                                 @click="openDeleteDialog(vendor)"

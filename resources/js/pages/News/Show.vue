@@ -23,6 +23,7 @@ import {
     ExternalLink
 } from 'lucide-vue-next'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useRole } from '@/composables/useRole'
 
 interface NewsFile {
     id: number
@@ -55,6 +56,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { canManageContent } = useRole()
 
 const showDeleteModal = ref(false)
 const isDeleting = ref(false)
@@ -154,17 +156,17 @@ const downloadFile = (file: NewsFile) => {
                     </Link>
                 </div>
                 <div class="flex items-center gap-3">
-                    <Button @click="toggleFeatured" :variant="props.news.is_featured ? 'default' : 'outline'" size="sm">
+                    <Button v-if="canManageContent()" @click="toggleFeatured" :variant="props.news.is_featured ? 'default' : 'outline'" size="sm">
                         <Star v-if="props.news.is_featured" class="h-4 w-4 mr-2" />
                         <StarOff v-else class="h-4 w-4 mr-2" />
                         {{ props.news.is_featured ? 'Featured' : 'Mark Featured' }}
                     </Button>
-                    <Button @click="toggleStatus" :variant="props.news.status === 'published' ? 'default' : 'outline'" size="sm">
+                    <Button v-if="canManageContent()" @click="toggleStatus" :variant="props.news.status === 'published' ? 'default' : 'outline'" size="sm">
                         <Eye v-if="props.news.status === 'published'" class="h-4 w-4 mr-2" />
                         <EyeOff v-else class="h-4 w-4 mr-2" />
                         {{ props.news.status === 'published' ? 'Published' : 'Draft' }}
                     </Button>
-                    <Link :href="route('news.edit', props.news.id)" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
+                    <Link v-if="canManageContent()" :href="route('news.edit', props.news.id)" class="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors">
                         <Edit class="h-4 w-4" />
                         Edit
                     </Link>
@@ -309,26 +311,26 @@ const downloadFile = (file: NewsFile) => {
                             <CardTitle>Quick Actions</CardTitle>
                         </CardHeader>
                         <CardContent class="space-y-3">
-                            <Link :href="route('news.edit', props.news.id)" class="block">
+                            <Link v-if="canManageContent()" :href="route('news.edit', props.news.id)" class="block">
                                 <Button variant="outline" class="w-full justify-start">
                                     <Edit class="h-4 w-4 mr-2" />
                                 Edit Article
                                 </Button>
                             </Link>
                             
-                            <Button @click="toggleFeatured" :variant="props.news.is_featured ? 'default' : 'outline'" class="w-full justify-start">
+                            <Button v-if="canManageContent()" @click="toggleFeatured" :variant="props.news.is_featured ? 'default' : 'outline'" class="w-full justify-start">
                                 <Star v-if="props.news.is_featured" class="h-4 w-4 mr-2" />
                                 <StarOff v-else class="h-4 w-4 mr-2" />
                                 {{ props.news.is_featured ? 'Remove Featured' : 'Mark Featured' }}
                             </Button>
                             
-                            <Button @click="toggleStatus" :variant="props.news.status === 'published' ? 'default' : 'outline'" class="w-full justify-start">
+                            <Button v-if="canManageContent()" @click="toggleStatus" :variant="props.news.status === 'published' ? 'default' : 'outline'" class="w-full justify-start">
                                 <Eye v-if="props.news.status === 'published'" class="h-4 w-4 mr-2" />
                                 <EyeOff v-else class="h-4 w-4 mr-2" />
                                 {{ props.news.status === 'published' ? 'Unpublish' : 'Publish' }}
                             </Button>
                             
-                            <Button @click="confirmDelete" variant="destructive" class="w-full justify-start">
+                            <Button v-if="canManageContent()" @click="confirmDelete" variant="destructive" class="w-full justify-start">
                                 <Trash2 class="h-4 w-4 mr-2" />
                                 Delete News
                             </Button>

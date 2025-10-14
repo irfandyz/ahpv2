@@ -165,4 +165,12 @@ class Expedition extends Model
     {
         return $this->hasMany(ExpeditionOtherCost::class);
     }
+
+    /**
+     * Get the invoices for the expedition.
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
 }

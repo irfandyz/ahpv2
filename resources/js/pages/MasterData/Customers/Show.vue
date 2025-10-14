@@ -77,6 +77,17 @@
                 </div>
               </div>
 
+              <!-- Payment Terms -->
+              <div class="space-y-4">
+                <h3 class="text-lg font-medium text-gray-900">Payment Terms</h3>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700">Default Debit Due Date</label>
+                    <p class="mt-1 text-lg">{{ customer.due_date ? `${customer.due_date} days` : 'Not set' }}</p>
+                  </div>
+                </div>
+              </div>
+
               <!-- Timestamps -->
               <div class="space-y-4">
                 <h3 class="text-lg font-medium text-gray-900">System Information</h3>
@@ -227,6 +238,7 @@ interface Customer {
   npwp?: string
   pic_name?: string
   pic_phone?: string
+  due_date?: number | null
   expeditions?: Expedition[]
   created_at: string
   updated_at: string

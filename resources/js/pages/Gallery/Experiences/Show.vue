@@ -14,6 +14,7 @@
         </div>
         <div class="flex items-center space-x-3">
           <Link
+            v-if="canManageContent()"
             :href="route('experiences.edit', experience.id)"
             class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
@@ -217,6 +218,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft, Pencil, Maximize, ChevronLeft, ChevronRight, X, Images, Plus } from 'lucide-vue-next'
+import { useRole } from '@/composables/useRole'
 const breadcrumbItems = [
   {
     title: 'Gallery',
@@ -236,6 +238,7 @@ const props = defineProps({
   experience: Object
 })
 
+const { canManageContent } = useRole()
 
 // Helper functions to filter files by type
 const getImageFiles = () => {

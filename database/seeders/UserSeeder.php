@@ -15,24 +15,28 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Admin User',
-                'email' => 'admin@example.com',
+                'name' => 'Developer',
+                'email' => 'developer@example.com',
                 'password' => Hash::make('password'),
+                'role' => 'developer',
             ],
             [
-                'name' => 'user test 1',
-                'email' => 'user1@example.com',
+                'name' => 'Super Admin',
+                'email' => 'superadmin@example.com',
                 'password' => Hash::make('password'),
+                'role' => 'superadmin',
             ],
             [
-                'name' => 'user test 2',
-                'email' => 'user2@example.com',
+                'name' => 'Operator User',
+                'email' => 'operator@example.com',
                 'password' => Hash::make('password'),
+                'role' => 'operator',
             ],
             [
-                'name' => 'user test 3',
-                'email' => 'user3@example.com',
+                'name' => 'Finance User',
+                'email' => 'finance@example.com',
                 'password' => Hash::make('password'),
+                'role' => 'finance',
             ],
             // [
             //     'name' => 'John Doe',

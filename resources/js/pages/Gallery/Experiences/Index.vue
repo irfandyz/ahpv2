@@ -13,6 +13,7 @@
             <p class="text-lg text-gray-600">Capture and relive your precious moments</p>
           </div>
           <Link
+            v-if="canManageContent()"
             :href="route('experiences.create')"
             class="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
           >
@@ -149,6 +150,7 @@
                         View
                       </Button>
                       <Button
+                        v-if="canManageContent()"
                         @click.stop="editExperience(experience)"
                         size="sm"
                         variant="outline"
@@ -199,6 +201,7 @@
                 <div class="px-6 pb-6 pt-4 flex items-center justify-between border-t border-slate-100/70">
                   <div class="flex space-x-2">
                     <Button 
+                      v-if="canManageContent()"
                       variant="outline" 
                       size="sm" 
                       @click.stop="editExperience(experience)"
@@ -207,6 +210,7 @@
                       <Pencil class="h-4 w-4" />
                     </Button>
                     <Button 
+                      v-if="canManageContent()"
                       variant="outline" 
                       size="sm" 
                       @click.stop="confirmDeleteExperience(experience)"
@@ -243,6 +247,7 @@
               Create your first experience to start building your gallery.
             </p>
             <Link
+              v-if="canManageContent()"
               :href="route('experiences.create')"
               class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
             >
@@ -358,12 +363,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Plus, Images, Pencil, Trash2, X, Eye, Calendar } from 'lucide-vue-next'
 import Pagination from '@/components/Pagination.vue'
+import { useRole } from '@/composables/useRole'
 const props = defineProps({
   experiences: Object,
   availableYears: Array,
   filters: Object,
   meta: Object
 })
+
+const { canManageContent } = useRole()
 
 // New reactive variables for enhanced gallery functionality
 const sortBy = ref('date_desc')

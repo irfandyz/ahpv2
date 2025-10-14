@@ -38,6 +38,7 @@
                     {{ filteredTerminologies.length }} terms
                   </div>
                   <Link 
+                    v-if="canManageContent()"
                     :href="route('terminology.create')"
                     class="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-lg transition-colors duration-200 flex items-center justify-center"
                     title="Add New Term"
@@ -389,13 +390,14 @@
             Close
           </Button>
           <Button 
+            v-if="canManageContent()"
             @click="confirmDelete(selectedTerm!)" 
             class="bg-red-600 hover:bg-red-700 text-white"
           >
             <Icon name="trash-2" class="h-4 w-4 mr-2" />
             Delete
           </Button>
-          <Button as-child>
+          <Button v-if="canManageContent()" as-child>
             <Link :href="route('terminology.edit', selectedTerm?.id)">
               <Icon name="edit" class="h-4 w-4 mr-2" />
               Edit Term
@@ -446,7 +448,7 @@
     <!-- Floating Action Buttons -->
     
   </AppLayout>
-  <FloatingActions :create-url="route('terminology.create')" />
+  <FloatingActions v-if="canManageContent()" :create-url="route('terminology.create')" />
 </template>
 
 <script setup lang="ts">
@@ -464,6 +466,7 @@ import DialogDescription from '@/components/ui/dialog/DialogDescription.vue'
 import DialogFooter from '@/components/ui/dialog/DialogFooter.vue'
 import DialogHeader from '@/components/ui/dialog/DialogHeader.vue'
 import DialogTitle from '@/components/ui/dialog/DialogTitle.vue'
+import { useRole } from '@/composables/useRole'
 
 interface Terminology {
   id: number
@@ -481,6 +484,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const { canManageContent } = useRole()
 
 // Reactive state
 const searchQuery = ref('')

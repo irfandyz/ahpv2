@@ -19,7 +19,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/Profile', [
             'status' => $request->session()->get('status'),
-            'user' => $request->user()->only(['name', 'email', 'signature']),
+            'user' => $request->user()->only(['name', 'email', 'signature', 'role']),
         ]);
     }
 

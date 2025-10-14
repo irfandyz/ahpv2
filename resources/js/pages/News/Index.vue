@@ -28,6 +28,7 @@ import {
     ChevronRight
 } from 'lucide-vue-next'
 import FloatingActions from '@/components/FloatingActions.vue'
+import { useRole } from '@/composables/useRole'
 import AppLayout from '@/layouts/AppLayout.vue'
 
 interface NewsFile {
@@ -75,6 +76,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const { canManageContent } = useRole()
 
 // Reactive state
 const searchQuery = ref(props.filters.search || '')
@@ -216,7 +219,11 @@ onMounted(() => {
                             <Filter class="h-4 w-4" />
                             Filters
                         </Button>
-                        <Link :href="route('news.create')" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-lg font-medium shadow-sm transition-all duration-200">
+                        <Link 
+                            v-if="canManageContent()"
+                            :href="route('news.create')" 
+                            class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-lg font-medium shadow-sm transition-all duration-200"
+                        >
                             <Plus class="h-4 w-4" />
                             Create Article
                         </Link>
@@ -341,6 +348,7 @@ onMounted(() => {
                                     View
                                 </Link>
                                 <Link
+                                    v-if="canManageContent()"
                                     :href="route('news.edit', news.id)"
                                     class="inline-flex items-center gap-2 text-sm text-slate-600 hover:text-slate-800 font-medium transition-colors"
                                 >
@@ -349,6 +357,7 @@ onMounted(() => {
                                 </Link>
                             </div>
                             <Button
+                                v-if="canManageContent()"
                                 @click="confirmDelete(news)"
                                 variant="outline"
                                 size="sm"
@@ -368,7 +377,11 @@ onMounted(() => {
                 </div>
                 <h3 class="text-lg font-semibold text-gray-900 mb-1">No articles found</h3>
                 <p class="text-gray-500 mb-6">Try adjusting filters or create a new article.</p>
-                <Link :href="route('news.create')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">
+                <Link 
+                    v-if="canManageContent()"
+                    :href="route('news.create')" 
+                    class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium"
+                >
                     <Plus class="h-4 w-4" />
                     Create Article
                 </Link>
@@ -423,7 +436,7 @@ onMounted(() => {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-    <FloatingActions :create-url="route('news.create')" />
+    <FloatingActions v-if="canManageContent()" :create-url="route('news.create')" />
     </AppLayout>
 </template>
 

@@ -157,6 +157,34 @@
               </div>
             </div>
 
+            <!-- Payment Terms -->
+            <div class="space-y-4">
+              <h3 class="text-lg font-medium text-gray-900">Payment Terms</h3>
+              
+              <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div>
+                  <label for="due_date" class="block text-sm font-medium text-gray-700 mb-2">
+                    Default Debit Due Date (Days)
+                  </label>
+                  <input
+                    id="due_date"
+                    v-model="form.due_date"
+                    type="number"
+                    min="0"
+                    max="365"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="e.g., 30"
+                  />
+                  <div v-if="form.errors.due_date" class="mt-1 text-sm text-red-600">
+                    {{ form.errors.due_date }}
+                  </div>
+                  <p class="mt-1 text-sm text-gray-500">
+                    Number of days for default debit payment due date
+                  </p>
+                </div>
+              </div>
+            </div>
+
             <!-- Form Actions -->
             <div class="flex justify-end space-x-3">
               <Link :href="route('customers.index')" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
@@ -194,6 +222,7 @@ interface Customer {
   npwp?: string
   pic_name?: string
   pic_phone?: string
+  due_date?: number | null
   created_at: string
   updated_at: string
 }
@@ -212,6 +241,7 @@ const form = useForm({
   npwp: props.customer.npwp || '',
   pic_name: props.customer.pic_name || '',
   pic_phone: props.customer.pic_phone || '',
+  due_date: props.customer.due_date || null,
 })
 
 const submit = () => {

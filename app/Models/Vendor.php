@@ -22,6 +22,7 @@ class Vendor extends Model
         'moda',
         'fleet',
         'area_service_coverage',
+        'due_date',
     ];
 
     /**

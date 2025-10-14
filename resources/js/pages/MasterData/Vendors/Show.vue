@@ -102,6 +102,7 @@ interface Vendor {
     moda: string;
     fleet: string;
     area_service_coverage: string;
+    due_date: number | null;
     expeditions: Expedition[];
     expeditions_count: number;
     created_at: string;
@@ -370,6 +371,16 @@ const showAllExpeditions = () => {
                                 <div>
                                     <p class="text-sm font-medium text-gray-900">{{ vendor.area_service_coverage }}</p>
                                     <p class="text-xs text-gray-500">Service Coverage Area</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div class="flex items-center">
+                                <Calendar class="h-4 w-4 mr-2 text-gray-400" />
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">
+                                        {{ vendor.due_date ? `${vendor.due_date} days` : 'Not set' }}
+                                    </p>
+                                    <p class="text-xs text-gray-500">Default Credit Due Date</p>
                                 </div>
                             </div>
                         </div>

@@ -8,6 +8,7 @@
           <p class="text-muted-foreground">Manage your customer database and track customer relationships</p>
         </div>
         <Link 
+          v-if="canManageMasterData()"
           :href="route('customers.create')" 
           class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
         >
@@ -168,12 +169,13 @@
                           <Icon name="eye" class="h-4 w-4" />
                         </Link>
                       </Button>
-                      <Button variant="outline" size="sm" as-child>
+                      <Button v-if="canManageMasterData()" variant="outline" size="sm" as-child>
                         <Link :href="route('customers.edit', customer.id)">
                           <Icon name="edit" class="h-4 w-4" />
                         </Link>
                       </Button>
                       <Button 
+                        v-if="canManageMasterData()"
                         variant="outline" 
                         size="sm" 
                         @click="deleteCustomer(customer)"
@@ -271,6 +273,7 @@ import CardHeader from '@/components/ui/card/CardHeader.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
 import CardDescription from '@/components/ui/card/CardDescription.vue'
 import Button from '@/components/ui/button/Button.vue'
+import { useRole } from '@/composables/useRole'
 
 interface Customer {
   id: number
@@ -312,6 +315,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const { canManageMasterData } = useRole()
 
 // Search and filter state
 const searchQuery = ref(props.filters?.search || '')

@@ -2,6 +2,12 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\CheckExpeditionAccess;
+use App\Http\Middleware\CheckMasterDataAccess;
+use App\Http\Middleware\CheckMasterDataCrudAccess;
+use App\Http\Middleware\CheckAnalyticsAccess;
+use App\Http\Middleware\CheckContentManagementAccess;
+use App\Http\Middleware\CheckFinanceAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,6 +26,16 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        // Register custom middleware aliases
+        $middleware->alias([
+            'expedition.access' => CheckExpeditionAccess::class,
+            'masterdata.access' => CheckMasterDataAccess::class,
+            'masterdata.crud' => CheckMasterDataCrudAccess::class,
+            'analytics.access' => CheckAnalyticsAccess::class,
+            'content.management' => CheckContentManagementAccess::class,
+            'finance.access' => CheckFinanceAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

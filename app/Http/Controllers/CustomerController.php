@@ -60,6 +60,7 @@ class CustomerController extends Controller
             'npwp' => 'string|max:20',
             'pic_name' => 'string|max:255',
             'pic_phone' => 'string|max:20',
+            'due_date' => 'nullable|integer|min:0|max:365',
         ]);
         Customer::create($validated);
 
@@ -106,6 +107,7 @@ class CustomerController extends Controller
             'npwp' => 'nullable|string|max:20',
             'pic_name' => 'nullable|string|max:255',
             'pic_phone' => 'nullable|string|max:20',
+            'due_date' => 'nullable|integer|min:0|max:365',
         ]);
 
         $customer->update($validated);

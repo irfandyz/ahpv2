@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             // ExpeditionSeeder::class,
             // ExpeditionGoodSeeder::class,
             TerminologySeeder::class,
+            OverheadCategorySeeder::class,
         ]);
 
     }

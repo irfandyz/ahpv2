@@ -91,6 +91,7 @@ class VendorController extends Controller
             'moda' => 'required',
             'fleet' => 'required|string',
             'area_service_coverage' => 'required|string',
+            'due_date' => 'nullable|integer|min:0|max:365',
         ]);
 
         // Normalize moda: accept array, store as comma-separated string
@@ -130,6 +131,7 @@ class VendorController extends Controller
             'moda' => 'required',
             'fleet' => 'required|string',
             'area_service_coverage' => 'required|string',
+            'due_date' => 'nullable|integer|min:0|max:365',
         ]);
 
         // Normalize moda: accept array, store as comma-separated string

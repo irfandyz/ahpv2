@@ -8,7 +8,7 @@
           <p class="text-muted-foreground">Terminology details and information</p>
         </div>
         <div class="flex items-center space-x-3">
-          <Button variant="outline" as-child>
+          <Button v-if="canManageContent()" variant="outline" as-child>
             <Link :href="route('terminology.edit', terminology.id)">
               <Icon name="edit" class="h-4 w-4 mr-2" />
               Edit Term
@@ -102,7 +102,7 @@
             </CardHeader>
             <CardContent>
               <div class="space-y-3">
-                <Button variant="outline" class="w-full justify-start" as-child>
+                <Button v-if="canManageContent()" variant="outline" class="w-full justify-start" as-child>
                   <Link :href="route('terminology.edit', terminology.id)">
                     <Icon name="edit" class="h-4 w-4 mr-2" />
                     Edit Term
@@ -114,7 +114,7 @@
                     View All Terms
                   </Link>
                 </Button>
-                <Button variant="outline" class="w-full justify-start" as-child>
+                <Button v-if="canManageContent()" variant="outline" class="w-full justify-start" as-child>
                   <Link :href="route('terminology.create')">
                     <Icon name="plus" class="h-4 w-4 mr-2" />
                     Add New Term
@@ -176,6 +176,7 @@ import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
+import { useRole } from '@/composables/useRole'
 
 interface Terminology {
   id: number
@@ -190,6 +191,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+const { canManageContent } = useRole()
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString)

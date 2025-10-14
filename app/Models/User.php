@@ -21,6 +21,7 @@ class User extends Authenticatable
         'email',
         'password',
         'signature',
+        'role',
     ];
 
     /**
@@ -49,5 +50,69 @@ class User extends Authenticatable
     public function expeditions(): HasMany
     {
         return $this->hasMany(Expedition::class);
+    }
+
+    /**
+     * Check if user has specific role.
+     */
+    public function hasRole(string $role): bool
+    {
+        return $this->role === $role;
+    }
+
+    /**
+     * Check if user has any of the given roles.
+     */
+    public function hasAnyRole(array $roles): bool
+    {
+        return in_array($this->role, $roles);
+    }
+
+    /**
+     * Check if user is developer (full access).
+     */
+    public function isDeveloper(): bool
+    {
+        return $this->hasRole('developer');
+    }
+
+    /**
+     * Check if user is superadmin.
+     */
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('superadmin');
+    }
+
+    /**
+     * Get the invoices created by the user.
+     */
+    public function createdInvoices()
+    {
+        return $this->hasMany(Invoice::class, 'created_by');
+    }
+
+    /**
+     * Get the invoice credits created by the user.
+     */
+    public function createdInvoiceCredits()
+    {
+        return $this->hasMany(InvoiceCredit::class, 'created_by');
+    }
+
+    /**
+     * Get the invoice debits created by the user.
+     */
+    public function createdInvoiceDebits()
+    {
+        return $this->hasMany(InvoiceDebit::class, 'created_by');
+    }
+
+    /**
+     * Get the overheads approved by the user.
+     */
+    public function approvedOverheads()
+    {
+        return $this->hasMany(Overhead::class, 'approved_by');
     }
 }

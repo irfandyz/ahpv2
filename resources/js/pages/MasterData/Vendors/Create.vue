@@ -35,6 +35,7 @@ const form = useForm({
     moda: [] as string[],
     fleet: '',
     area_service_coverage: '',
+    due_date: null as number | null,
 });
 
 const modaOptions = [
@@ -192,8 +193,9 @@ const submit = () => {
                         </div>
                     </div>
 
-                    <div>
-                        <Label for="area_service_coverage">Service Coverage Area *</Label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <Label for="area_service_coverage">Service Coverage Area *</Label>
                             <Input
                                 id="area_service_coverage"
                                 v-model="form.area_service_coverage"
@@ -205,6 +207,26 @@ const submit = () => {
                             <p v-if="form.errors.area_service_coverage" class="text-red-500 text-sm mt-1">
                                 {{ form.errors.area_service_coverage }}
                             </p>
+                        </div>
+
+                        <div>
+                            <Label for="due_date">Default Credit Due Date (Days)</Label>
+                            <Input
+                                id="due_date"
+                                v-model="form.due_date"
+                                type="number"
+                                min="0"
+                                max="365"
+                                placeholder="e.g., 30"
+                                :class="{ 'border-red-500': form.errors.due_date }"
+                            />
+                            <p v-if="form.errors.due_date" class="text-red-500 text-sm mt-1">
+                                {{ form.errors.due_date }}
+                            </p>
+                            <p class="text-gray-500 text-sm mt-1">
+                                Number of days for default credit payment due date
+                            </p>
+                        </div>
                     </div>
 
                     <div class="flex justify-end space-x-3">

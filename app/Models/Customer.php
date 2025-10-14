@@ -20,6 +20,7 @@ class Customer extends Model
         'npwp',
         'pic_name',
         'pic_phone',
+        'due_date',
     ];
 
     /**

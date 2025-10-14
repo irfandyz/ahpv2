@@ -7,7 +7,11 @@
           <h1 class="text-2xl font-bold text-gray-900">Routes</h1>
           <p class="text-muted-foreground">Manage transportation routes for expeditions</p>
         </div>
-        <Link :href="route('routes.create')" class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+        <Link 
+          v-if="canManageMasterData()"
+          :href="route('routes.create')" 
+          class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+        >
           <Icon name="plus" class="mr-2 h-4 w-4" />
           Add Route
         </Link>
@@ -169,12 +173,13 @@
                         </td>
                         <td class="p-4">
                           <div class="flex items-center space-x-2">
-                            <Button variant="outline" size="sm" as-child class="hover:bg-blue-50 hover:border-blue-300">
+                            <Button v-if="canManageMasterData()" variant="outline" size="sm" as-child class="hover:bg-blue-50 hover:border-blue-300">
                               <Link :href="route('routes.edit', routeItem.id)">
                                 <Icon name="edit" class="h-4 w-4" />
                               </Link>
                             </Button>
                             <Button 
+                              v-if="canManageMasterData()"
                               variant="outline" 
                               size="sm" 
                               @click="deleteRoute(routeItem)"
@@ -233,6 +238,7 @@ import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
 import CardDescription from '@/components/ui/card/CardDescription.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
+import { useRole } from '@/composables/useRole'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
 import Dialog from '@/components/ui/dialog/Dialog.vue'
 import DialogContent from '@/components/ui/dialog/DialogContent.vue'
@@ -264,6 +270,8 @@ interface Props {
 }
 
 const props = defineProps<Props>()
+
+const { canManageMasterData } = useRole()
 
 const showDeleteDialog = ref(false)
 const routeToDelete = ref<Route | null>(null)

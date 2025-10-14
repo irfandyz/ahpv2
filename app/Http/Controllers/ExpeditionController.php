@@ -486,7 +486,7 @@ class ExpeditionController extends Controller
             // Cost fields for fleet expeditions
             'sales_amount' => 'nullable|integer|min:0',
             'sales_total' => 'nullable|integer|min:0',
-            'sales_percentage' => 'nullable|integer|min:0|max:100',
+            'sales_percentage' => 'nullable|numeric|min:0|max:100',
             'deposit_cost' => 'nullable|integer|min:0',
             'deposit_date' => 'nullable|date',
             'transportation_cost' => 'nullable|integer|min:0',

@@ -7,7 +7,11 @@
           <h1 class="text-2xl font-bold text-gray-900">Fleet Vehicles</h1>
           <p class="text-muted-foreground">Manage your fleet vehicles and their assignments</p>
         </div>
-        <Link :href="route('fleets.create')" class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+        <Link 
+          v-if="canManageMasterData()"
+          :href="route('fleets.create')" 
+          class="inline-flex items-center px-4 py-2 bg-black text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+        >
           <Icon name="plus" class="mr-2 h-4 w-4" />
           Add Vehicle
         </Link>
@@ -92,12 +96,13 @@
                           <Icon name="eye" class="h-4 w-4" />
                         </Link>
                       </Button>
-                      <Button variant="outline" size="sm" as-child>
+                      <Button v-if="canManageMasterData()" variant="outline" size="sm" as-child>
                         <Link :href="route('fleets.edit', fleet.id)">
                           <Icon name="edit" class="h-4 w-4" />
                         </Link>
                       </Button>
                       <Button 
+                        v-if="canManageMasterData()"
                         variant="outline" 
                         size="sm" 
                         @click="deleteFleet(fleet)"
@@ -166,6 +171,7 @@ import CardContent from '@/components/ui/card/CardContent.vue'
 import CardDescription from '@/components/ui/card/CardDescription.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
+import { useRole } from '@/composables/useRole'
 import Dialog from '@/components/ui/dialog/Dialog.vue'
 import DialogContent from '@/components/ui/dialog/DialogContent.vue'
 import DialogDescription from '@/components/ui/dialog/DialogDescription.vue'
@@ -213,6 +219,7 @@ interface Props {
 
 const props = defineProps<Props>()
 const page = usePage()
+const { canManageMasterData } = useRole()
 const searchQuery = ref('')
 
 const filteredFleets = computed(() => {
