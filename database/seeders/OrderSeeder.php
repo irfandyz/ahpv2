@@ -56,6 +56,7 @@ class OrderSeeder extends Seeder
                 'type' => $costType,
                 'vendor_id' => $costType === 'vendor' ? rand(1, 5) : null,
                 'fleet_id' => $costType === 'fleet' ? rand(1, 5) : null,
+                'driver_id' => $costType === 'fleet' ? rand(1, 5) : null,
                 'description' => 'Sample order cost description',
                 'created_at' => $date,
                 'updated_at' => $date,

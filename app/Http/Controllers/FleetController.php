@@ -15,33 +15,12 @@ class FleetController extends Controller
      */
     public function index(Request $request): Response
     {
-        $perPage = $request->get('per_page', 15);
-        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
-        $search = trim((string) $request->get('search', ''));
-        
-        $fleetsQuery = Fleet::with(['fleetType'])->withCount('orderCosts');
-
-        if ($search !== '') {
-            $fleetsQuery->where(function ($query) use ($search) {
-                $like = "%{$search}%";
-                $query->where('plate_number', 'like', $like)
-                      ->orWhere('description', 'like', $like)
-                      ->orWhereHas('fleetType', function ($q) use ($like) {
-                          $q->where('name', 'like', $like);
-                      });
-            });
-        }
-
-        $fleets = $fleetsQuery->orderBy('plate_number')
-            ->paginate($perPage)
-            ->withQueryString();
-
+        $fleets = Fleet::with(['fleetType'])->withCount('orderCosts')
+            ->orderBy('plate_number')
+            ->get();
+            
         return Inertia::render('MasterData/Fleets/Index', [
             'fleets' => $fleets,
-            'filters' => [
-                'search' => $search,
-                'per_page' => $perPage,
-            ],
         ]);
     }
 

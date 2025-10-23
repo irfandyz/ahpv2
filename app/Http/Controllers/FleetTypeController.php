@@ -15,12 +15,9 @@ class FleetTypeController extends Controller
      */
     public function index(Request $request): Response
     {
-        $perPage = $request->get('per_page', 15);
-        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
-        
         $fleetTypes = FleetType::withCount(['fleets'])
             ->orderBy('name')
-            ->paginate($perPage);
+            ->get();
 
         return Inertia::render('MasterData/FleetTypes/Index', [
             'fleetTypes' => $fleetTypes,

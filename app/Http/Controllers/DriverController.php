@@ -14,31 +14,10 @@ class DriverController extends Controller
      */
     public function index(Request $request): Response
     {
-        $perPage = $request->get('per_page', 15);
-        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
-        $search = trim((string) $request->get('search', ''));
-        
-        $driversQuery = Driver::query();
-
-        if ($search !== '') {
-            $driversQuery->where(function ($query) use ($search) {
-                $like = "%{$search}%";
-                $query->where('name', 'like', $like)
-                      ->orWhere('phone', 'like', $like)
-                      ->orWhere('email', 'like', $like);
-            });
-        }
-
-        $drivers = $driversQuery->orderBy('name')
-            ->paginate($perPage)
-            ->withQueryString();
+        $drivers = Driver::orderBy('name')->get();
 
         return Inertia::render('MasterData/Drivers/Index', [
             'drivers' => $drivers,
-            'filters' => [
-                'search' => $search,
-                'per_page' => $perPage,
-            ],
         ]);
     }
 
@@ -73,6 +52,21 @@ class DriverController extends Controller
      */
     public function show(Driver $driver): Response
     {
+        // Load driver with orders and related data
+        $driver->load([
+            'orders' => function ($query) use ($driver) {
+                $query->with([
+                    'customer:id,name',
+                    'consignee:id,company',
+                    'industrySector:id,name',
+                    'orderCosts' => function ($costQuery) use ($driver) {
+                        $costQuery->where('driver_id', $driver->id)
+                                  ->with('orderCostDetails');
+                    }
+                ])->orderBy('created_at', 'desc');
+            }
+        ]);
+
         // Calculate analytics data
         $analytics = $this->calculateDriverAnalytics($driver);
 
@@ -122,17 +116,53 @@ class DriverController extends Controller
     }
 
     /**
-     * Calculate driver analytics (simplified)
+     * Calculate driver analytics
      */
     private function calculateDriverAnalytics(Driver $driver): array
     {
+        $orders = $driver->orders;
+        
+        $completedOrders = $orders->where('status', 'delivered');
+        $otherOrders = $orders->whereNotIn('status', ['delivered']);
+        
+        $completedSales = $completedOrders->sum('sales_amount');
+        $completedCosts = $completedOrders->sum(function ($order) use ($driver) {
+            return $order->orderCosts->where('driver_id', $driver->id)->sum(function ($cost) {
+                return $cost->orderCostDetails->sum('amount');
+            });
+        });
+        
+        $otherSales = $otherOrders->sum('sales_amount');
+        $otherCosts = $otherOrders->sum(function ($order) use ($driver) {
+            return $order->orderCosts->where('driver_id', $driver->id)->sum(function ($cost) {
+                return $cost->orderCostDetails->sum('amount');
+            });
+        });
+        
+        $totalSales = $completedSales + $otherSales;
+        $totalCosts = $completedCosts + $otherCosts;
+        
         return [
+            'completed' => [
+                'count' => $completedOrders->count(),
+                'sales' => $completedSales,
+                'costs' => $completedCosts,
+                'profit' => $completedSales - $completedCosts,
+                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
+            ],
+            'other' => [
+                'count' => $otherOrders->count(),
+                'sales' => $otherSales,
+                'costs' => $otherCosts,
+                'profit' => $otherSales - $otherCosts,
+                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
+            ],
             'total' => [
-                'count' => 0,
-                'sales' => 0,
-                'costs' => 0,
-                'profit' => 0,
-                'profit_margin' => 0,
+                'count' => $orders->count(),
+                'sales' => $totalSales,
+                'costs' => $totalCosts,
+                'profit' => $totalSales - $totalCosts,
+                'profit_margin' => $totalSales > 0 ? (($totalSales - $totalCosts) / $totalSales) * 100 : 0,
             ],
         ];
     }
