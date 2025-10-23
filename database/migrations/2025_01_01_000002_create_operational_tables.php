@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('phone')->nullable();
             $table->string('email')->nullable();
             $table->text('address')->nullable();
+            $table->string('license_number')->nullable();
+            $table->string('status')->default('active');
             $table->timestamps();
         });
 
@@ -27,6 +29,8 @@ return new class extends Migration
             $table->string('plate_number');
             $table->text('description')->nullable();
             $table->foreignId('fleet_type_id')->constrained('fleet_types');
+            $table->integer('capacity')->default(0);
+            $table->string('status')->default('active');
             $table->timestamps();
         });
     }

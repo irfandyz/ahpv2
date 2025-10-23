@@ -15,6 +15,7 @@ class Customer extends Model
     protected $fillable = [
         'name',
         'address',
+        'city',
         'phone',
         'email',
         'npwp',
@@ -37,10 +38,18 @@ class Customer extends Model
     }
 
     /**
-     * Get the expeditions for this customer.
+     * Get the orders for this customer.
      */
-    public function expeditions(): HasMany
+    public function orders(): HasMany
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Get the invoices for this customer.
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
     }
 }

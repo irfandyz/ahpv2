@@ -18,9 +18,9 @@ import {
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
-interface Expedition {
+interface Order {
     id: number;
-    title: string;
+    order_number: string;
     description?: string;
     status: string;
     created_at: string;
@@ -33,8 +33,8 @@ interface Consignee {
     address: string;
     phone: string;
     email: string;
-    expeditions: Expedition[];
-    expeditions_count: number;
+    orders: Order[];
+    orders_count: number;
     created_at: string;
     updated_at: string;
 }
@@ -156,46 +156,46 @@ const formatDate = (dateString: string) => {
                 </Card>
             </div>
 
-            <!-- Expeditions Section -->
+            <!-- Orders Section -->
             <Card>
                 <CardHeader>
                     <CardTitle class="flex items-center">
                         <Package class="h-5 w-5 mr-2 text-orange-600" />
-                        Recent Expeditions
-                        <Badge variant="secondary" class="ml-2">{{ consignee.expeditions_count }}</Badge>
+                        Recent Orders
+                        <Badge variant="secondary" class="ml-2">{{ consignee.orders_count }}</Badge>
                     </CardTitle>
                     <CardDescription>
-                        Latest expeditions associated with this consignee
+                        Latest orders associated with this consignee
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div v-if="consignee.expeditions.length > 0" class="space-y-4">
-                        <div v-for="expedition in consignee.expeditions" :key="expedition.id" 
+                    <div v-if="consignee.orders.length > 0" class="space-y-4">
+                        <div v-for="order in consignee.orders" :key="order.id" 
                              class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
                             <div class="flex items-center space-x-4">
                                 <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
                                     <Package class="h-5 w-5 text-blue-600" />
                                 </div>
                                 <div>
-                                    <h4 class="font-medium text-gray-900">{{ expedition.title }}</h4>
-                                    <p v-if="expedition.description" class="text-sm text-gray-600">
-                                        {{ expedition.description }}
+                                    <h4 class="font-medium text-gray-900">{{ order.order_number }}</h4>
+                                    <p v-if="order.description" class="text-sm text-gray-600">
+                                        {{ order.description }}
                                     </p>
                                     <div class="flex items-center space-x-2 mt-1">
                                         <Calendar class="h-3 w-3 text-gray-400" />
                                         <span class="text-xs text-gray-500">
-                                            {{ formatDate(expedition.created_at) }}
+                                            {{ formatDate(order.created_at) }}
                                         </span>
                                     </div>
                                 </div>
                             </div>
-                            <Badge variant="outline">{{ expedition.status }}</Badge>
+                            <Badge variant="outline">{{ order.status }}</Badge>
                         </div>
                     </div>
                     <div v-else class="text-center py-8">
                         <Package class="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">No Expeditions Yet</h3>
-                        <p class="text-gray-500">This consignee hasn't been associated with any expeditions yet.</p>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">No Orders Yet</h3>
+                        <p class="text-gray-500">This consignee hasn't been associated with any orders yet.</p>
                     </div>
                 </CardContent>
             </Card>

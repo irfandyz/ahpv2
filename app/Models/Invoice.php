@@ -5,209 +5,112 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Invoice extends Model
 {
     use HasFactory;
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<string>
+     */
     protected $fillable = [
-        'expedition_id',
         'invoice_number',
-        'invoice_date',
-        'revenue',
-        'cost',
-        'type_credit',
-        'type_debit',
-        'due_date_credit',
-        'due_date_debit',
-        'created_by',
+        'date',
+        'customer_id',
+        'total_amount',
+        'type',
+        'status',
+        'due_date',
+        'description',
     ];
 
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
     protected $casts = [
-        'invoice_date' => 'date',
-        'revenue' => 'integer',
-        'cost' => 'integer',
-        'due_date_credit' => 'integer',
-        'due_date_debit' => 'integer',
-    ];
-
-    protected $appends = [
-        // Formatted amounts
-        'formatted_revenue',
-        'formatted_cost',
-        'formatted_profit',
-        // Credit/Debit calculations
-        'total_credits',
-        'total_debits',
-        'remaining_credit',
-        'remaining_debit',
-        'is_credit_paid',
-        'is_debit_paid',
-        'is_fully_paid',
-        // Status labels
-        'credit_status_badge',
-        'debit_status_badge',
+        'date' => 'date',
+        'due_date' => 'integer',
+        'total_amount' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
     ];
 
     /**
-     * Get the expedition that owns the invoice.
+     * Get the customer that owns the invoice.
      */
-    public function expedition(): BelongsTo
+    public function customer(): BelongsTo
     {
-        return $this->belongsTo(Expedition::class);
+        return $this->belongsTo(Customer::class);
     }
 
     /**
-     * Get the user who created the invoice.
+     * Get the invoice orders for the invoice.
      */
-    public function creator(): BelongsTo
+    public function invoiceOrders(): HasMany
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->hasMany(InvoiceOrder::class);
     }
 
     /**
-     * Get the invoice credits.
+     * Get the invoice debits for the invoice.
      */
-    public function credits()
-    {
-        return $this->hasMany(InvoiceCredit::class);
-    }
-
-    /**
-     * Get the invoice debits.
-     */
-    public function debits()
+    public function invoiceDebits(): HasMany
     {
         return $this->hasMany(InvoiceDebit::class);
     }
 
-    // Removed old scopes that referred to single `type` field
-
     /**
-     * Scope a query to only include fully paid invoices.
+     * Get the orders through invoice orders.
      */
-    public function scopeFullyPaid($query)
+    public function orders()
     {
-        return $query->whereHas('credits', function($q) {
-            $q->selectRaw('SUM(amount) as total')
-              ->havingRaw('total >= invoices.cost');
-        })->whereHas('debits', function($q) {
-            $q->selectRaw('SUM(amount) as total')
-              ->havingRaw('total >= invoices.revenue');
-        });
+        return $this->belongsToMany(Order::class, 'invoice_orders')
+                    ->withPivot(['amount', 'unit', 'description'])
+                    ->withTimestamps();
     }
 
     /**
-     * Get the formatted revenue amount.
+     * Scope a query to only include pending invoices.
      */
-    public function getFormattedRevenueAttribute(): string
+    public function scopePending($query)
     {
-        return 'IDR ' . number_format($this->revenue ?? 0, 0, ',', '.');
+        return $query->where('status', 'pending');
     }
 
     /**
-     * Get the formatted cost amount.
+     * Scope a query to only include paid invoices.
      */
-    public function getFormattedCostAttribute(): string
+    public function scopePaid($query)
     {
-        return 'IDR ' . number_format($this->cost ?? 0, 0, ',', '.');
+        return $query->where('status', 'paid');
     }
 
     /**
-     * Get total credits amount.
+     * Scope a query to only include partially paid invoices.
      */
-    public function getTotalCreditsAttribute(): int
+    public function scopePartiallyPaid($query)
     {
-        return $this->credits()->sum('amount');
+        return $query->where('status', 'partially_paid');
     }
 
     /**
-     * Get total debits amount.
+     * Scope a query to only include cash invoices.
      */
-    public function getTotalDebitsAttribute(): int
+    public function scopeCash($query)
     {
-        return $this->debits()->sum('amount');
+        return $query->where('type', 'cash');
     }
 
     /**
-     * Get remaining credit amount.
+     * Scope a query to only include term of payment invoices.
      */
-    public function getRemainingCreditAttribute(): int
+    public function scopeTermOfPayment($query)
     {
-        return max(0, ($this->cost ?? 0) - $this->total_credits);
-    }
-
-    /**
-     * Get remaining debit amount.
-     */
-    public function getRemainingDebitAttribute(): int
-    {
-        return max(0, ($this->revenue ?? 0) - $this->total_debits);
-    }
-
-    /**
-     * Check if credit is fully paid.
-     */
-    public function getIsCreditPaidAttribute(): bool
-    {
-        return $this->total_credits >= ($this->cost ?? 0);
-    }
-
-    /**
-     * Check if debit is fully paid.
-     */
-    public function getIsDebitPaidAttribute(): bool
-    {
-        return $this->total_debits >= ($this->revenue ?? 0);
-    }
-
-    /**
-     * Check if invoice is fully paid.
-     */
-    public function getIsFullyPaidAttribute(): bool
-    {
-        return $this->is_credit_paid && $this->is_debit_paid;
-    }
-
-    /**
-     * Get the profit amount (revenue - cost).
-     */
-    public function getProfitAttribute(): int
-    {
-        return ($this->revenue ?? 0) - ($this->cost ?? 0);
-    }
-
-    /**
-     * Get the formatted profit amount.
-     */
-    public function getFormattedProfitAttribute(): string
-    {
-        return 'IDR ' . number_format($this->profit, 0, ',', '.');
-    }
-
-    /**
-     * Generate invoice number.
-     */
-    public static function generateInvoiceNumber(): string
-    {
-        $today = now()->format('Ymd');
-        $sequence = static::whereDate('created_at', today())->count() + 1;
-        return 'INV-' . $today . '-' . str_pad($sequence, 3, '0', STR_PAD_LEFT);
-    }
-
-    /**
-     * Get credit status badge color.
-     */
-    public function getCreditStatusBadgeAttribute(): string
-    {
-        return $this->is_credit_paid ? 'success' : 'warning';
-    }
-
-    /**
-     * Get debit status badge color.
-     */
-    public function getDebitStatusBadgeAttribute(): string
-    {
-        return $this->is_debit_paid ? 'success' : 'warning';
+        return $query->where('type', 'term_of_payment');
     }
 }

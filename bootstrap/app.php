@@ -8,6 +8,7 @@ use App\Http\Middleware\CheckMasterDataCrudAccess;
 use App\Http\Middleware\CheckAnalyticsAccess;
 use App\Http\Middleware\CheckContentManagementAccess;
 use App\Http\Middleware\CheckFinanceAccess;
+use App\Http\Middleware\CheckInvoiceAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'analytics.access' => CheckAnalyticsAccess::class,
             'content.management' => CheckContentManagementAccess::class,
             'finance.access' => CheckFinanceAccess::class,
+            'invoice.access' => CheckInvoiceAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

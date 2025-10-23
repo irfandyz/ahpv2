@@ -19,9 +19,7 @@ class VendorController extends Controller
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         $search = trim((string) $request->get('search', ''));
         
-        $vendorsQuery = Vendor::withCount(['expeditions' => function ($query) {
-            $query->where('expedition_type', 'vendor');
-        }]);
+        $vendorsQuery = Vendor::withCount('orderCosts');
 
         if ($search !== '') {
             $vendorsQuery->where(function ($query) use ($search) {
@@ -29,16 +27,13 @@ class VendorController extends Controller
                 $query->where('company', 'like', $like)
                       ->orWhere('pic', 'like', $like)
                       ->orWhere('city', 'like', $like)
-                      ->orWhere('fleet', 'like', $like)
-                      ->orWhere('area_service_coverage', 'like', $like)
-                      ->orWhere('moda', 'like', $like);
+                      ->orWhere('phone', 'like', $like);
             });
         }
 
-        $vendors = $vendorsQuery
-            ->orderBy('company')
+        $vendors = $vendorsQuery->orderBy('company')
             ->paginate($perPage)
-            ->appends($request->only(['search', 'per_page']));
+            ->withQueryString();
 
         return Inertia::render('MasterData/Vendors/Index', [
             'vendors' => $vendors,
@@ -46,25 +41,6 @@ class VendorController extends Controller
                 'search' => $search,
                 'per_page' => $perPage,
             ],
-        ]);
-    }
-
-    /**
-     * Display the specified vendor.
-     */
-    public function show(Vendor $vendor): Response
-    {
-        $vendor->load(['expeditions' => function ($query) {
-            $query->with(['vendorCosts', 'fleetCosts'])
-                  ->orderBy('created_at', 'desc');
-        }]);
-
-        // Calculate analytics data
-        $analytics = $this->calculateVendorAnalytics($vendor);
-
-        return Inertia::render('MasterData/Vendors/Show', [
-            'vendor' => $vendor,
-            'analytics' => $analytics,
         ]);
     }
 
@@ -82,28 +58,61 @@ class VendorController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'company' => 'required|string|unique:vendors',
+            'company' => 'required|string|max:255',
+            'type' => 'required|in:pt,cv',
             'address' => 'required|string',
-            'city' => 'required|string',
+            'city' => 'required|string|max:255',
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'moda' => 'required',
-            'fleet' => 'required|string',
+            'moda' => 'required|array|min:1',
+            'moda.*' => 'required|string|in:land,air,sea',
+            'fleet' => 'required|string|max:255',
             'area_service_coverage' => 'required|string',
-            'due_date' => 'nullable|integer|min:0|max:365',
+            'due_date' => 'nullable|integer|min:0',
         ]);
 
-        // Normalize moda: accept array, store as comma-separated string
-        if (is_array($validated['moda'])) {
-            $validated['moda'] = implode(',', array_map('trim', $validated['moda']));
-        } else {
-            $validated['moda'] = trim((string) $validated['moda']);
-        }
-        $vendor = Vendor::create($validated);
+        // Convert moda array to comma-separated string
+        $validated['moda'] = implode(',', $validated['moda']);
+
+        Vendor::create($validated);
 
         return redirect()->route('vendors.index')
             ->with('success', 'Vendor created successfully!');
+    }
+
+    /**
+     * Display the specified vendor.
+     */
+    public function show(Vendor $vendor): Response
+    {
+        $vendor->load([
+            'orderCosts' => function ($query) {
+                $query->with([
+                    'order' => function ($orderQuery) {
+                        $orderQuery->with('customer:id,name');
+                    },
+                    'orderCostDetails'
+                ])->orderBy('created_at', 'desc');
+            }
+        ]);
+
+        // Convert moda string to array for frontend display
+        $vendor->moda = $vendor->moda ? explode(',', $vendor->moda) : [];
+
+        // Calculate analytics data
+        $analytics = $this->calculateVendorAnalytics($vendor);
+
+        // Add total cost to each order cost
+        $vendor->order_costs = $vendor->orderCosts->map(function ($orderCost) {
+            $orderCost->total_cost = $orderCost->orderCostDetails->sum('amount');
+            return $orderCost;
+        });
+
+        return Inertia::render('MasterData/Vendors/Show', [
+            'vendor' => $vendor,
+            'analytics' => $analytics,
+        ]);
     }
 
     /**
@@ -111,6 +120,9 @@ class VendorController extends Controller
      */
     public function edit(Vendor $vendor): Response
     {
+        // Convert moda string to array for frontend
+        $vendor->moda = $vendor->moda ? explode(',', $vendor->moda) : [];
+        
         return Inertia::render('MasterData/Vendors/Edit', [
             'vendor' => $vendor,
         ]);
@@ -122,24 +134,22 @@ class VendorController extends Controller
     public function update(Request $request, Vendor $vendor)
     {
         $validated = $request->validate([
-            'company' => 'required|string|unique:vendors,company,' . $vendor->id,
+            'company' => 'required|string|max:255',
+            'type' => 'required|in:pt,cv',
             'address' => 'required|string',
-            'city' => 'required|string',
+            'city' => 'required|string|max:255',
             'pic' => 'required|string|max:255',
             'title_pic' => 'required|string|max:255',
             'phone' => 'required|string|max:255',
-            'moda' => 'required',
-            'fleet' => 'required|string',
+            'moda' => 'required|array|min:1',
+            'moda.*' => 'required|string|in:land,air,sea',
+            'fleet' => 'required|string|max:255',
             'area_service_coverage' => 'required|string',
-            'due_date' => 'nullable|integer|min:0|max:365',
+            'due_date' => 'nullable|integer|min:0',
         ]);
 
-        // Normalize moda: accept array, store as comma-separated string
-        if (is_array($validated['moda'])) {
-            $validated['moda'] = implode(',', array_map('trim', $validated['moda']));
-        } else {
-            $validated['moda'] = trim((string) $validated['moda']);
-        }
+        // Convert moda array to comma-separated string
+        $validated['moda'] = implode(',', $validated['moda']);
 
         $vendor->update($validated);
 
@@ -152,10 +162,10 @@ class VendorController extends Controller
      */
     public function destroy(Vendor $vendor)
     {
-        // Check if vendor has expeditions
-        if ($vendor->expeditions()->count() > 0) {
+        // Check if vendor has order costs
+        if ($vendor->orderCosts()->count() > 0) {
             return redirect()->route('vendors.index')
-                ->with('error', 'Cannot delete vendor with existing expeditions!');
+                ->with('error', 'Cannot delete vendor with existing order costs!');
         }
 
         $vendor->delete();
@@ -165,64 +175,20 @@ class VendorController extends Controller
     }
 
     /**
-     * Calculate vendor analytics based on expeditions
+     * Calculate vendor analytics based on order costs
      */
     private function calculateVendorAnalytics(Vendor $vendor): array
     {
-        $expeditions = $vendor->expeditions;
-        
-        $completedExpeditions = $expeditions->where('status', 'completed');
-        $otherExpeditions = $expeditions->where('status', '!=', 'completed');
-        
-        $completedSales = 0;
-        $completedCosts = 0;
-        $otherSales = 0;
-        $otherCosts = 0;
-        
-        foreach ($expeditions as $expedition) {
-            $salesAmount = 0;
-            $totalCost = 0;
-            
-            if ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
-                $salesAmount = $expedition->vendorCosts->sales_amount ?? 0;
-                $totalCost = $expedition->vendorCosts->total_cost ?? 0;
-            } elseif ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
-                $salesAmount = $expedition->fleetCosts->sales_amount ?? 0;
-                $totalCost = $expedition->fleetCosts->total_cost ?? 0;
-            }
-            
-            if ($expedition->status === 'completed') {
-                $completedSales += $salesAmount;
-                $completedCosts += $totalCost;
-            } else {
-                $otherSales += $salesAmount;
-                $otherCosts += $totalCost;
-            }
-        }
+        $orderCosts = $vendor->orderCosts;
         
         return [
-            'completed' => [
-                'count' => $completedExpeditions->count(),
-                'sales' => $completedSales,
-                'costs' => $completedCosts,
-                'profit' => $completedSales - $completedCosts,
-                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
-            ],
-            'other' => [
-                'count' => $otherExpeditions->count(),
-                'sales' => $otherSales,
-                'costs' => $otherCosts,
-                'profit' => $otherSales - $otherCosts,
-                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
-            ],
             'total' => [
-                'count' => $expeditions->count(),
-                'sales' => $completedSales + $otherSales,
-                'costs' => $completedCosts + $otherCosts,
-                'profit' => ($completedSales + $otherSales) - ($completedCosts + $otherCosts),
-                'profit_margin' => ($completedSales + $otherSales) > 0 ? 
-                    ((($completedSales + $otherSales) - ($completedCosts + $otherCosts)) / ($completedSales + $otherSales)) * 100 : 0,
-            ]
+                'count' => $orderCosts->count(),
+                'sales' => 0,
+                'costs' => 0,
+                'profit' => 0,
+                'profit_margin' => 0,
+            ],
         ];
     }
 }

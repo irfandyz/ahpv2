@@ -12,12 +12,15 @@ class Consignee extends Model
     protected $fillable = [
         'company',
         'address',
+        'city',
         'phone',
         'email',
+        'pic',
+        'title_pic',
     ];
 
-    public function expeditions()
+    public function orders()
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(Order::class);
     }
 }

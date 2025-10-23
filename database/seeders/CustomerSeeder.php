@@ -16,6 +16,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'PT Maju Bersama Sejahtera',
                 'address' => 'Jl. Gatot Subroto No. 123',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0101',
                 'email' => 'info@majubersama.co.id',
                 'npwp' => '12.345.678.9-123.456',
@@ -25,6 +26,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'CV Sukses Mandiri',
                 'address' => 'Jl. Sudirman No. 456',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0202',
                 'email' => 'contact@suksesmandiri.com',
                 'npwp' => '23.456.789.0-234.567',
@@ -34,6 +36,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'PT Global Solutions',
                 'address' => 'Jl. Thamrin No. 789',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0303',
                 'email' => 'hello@globalsolutions.id',
                 'npwp' => '34.567.890.1-345.678',
@@ -43,6 +46,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'UD Berkah Jaya',
                 'address' => 'Jl. Hayam Wuruk No. 321',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0404',
                 'email' => 'berkah@jayagroup.com',
                 'npwp' => '45.678.901.2-456.789',
@@ -52,6 +56,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'PT Innovation Tech',
                 'address' => 'Jl. Kuningan No. 654',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0505',
                 'email' => 'tech@innovation.com',
                 'npwp' => '56.789.012.3-567.890',
@@ -61,6 +66,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'CV Mitra Sejati',
                 'address' => 'Jl. Senayan No. 987',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0606',
                 'email' => 'mitra@sejati.co.id',
                 'npwp' => '67.890.123.4-678.901',
@@ -70,6 +76,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'PT Mega Corporation',
                 'address' => 'Jl. Rasuna Said No. 147',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0707',
                 'email' => 'mega@corporation.id',
                 'npwp' => '78.901.234.5-789.012',
@@ -79,6 +86,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'UD Prima Abadi',
                 'address' => 'Jl. Setiabudi No. 258',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0808',
                 'email' => 'prima@abadi.com',
                 'npwp' => '89.012.345.6-890.123',
@@ -88,6 +96,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'PT Digital Solutions',
                 'address' => 'Jl. Kebayoran No. 369',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-0909',
                 'email' => 'digital@solutions.id',
                 'npwp' => '90.123.456.7-901.234',
@@ -97,6 +106,7 @@ class CustomerSeeder extends Seeder
             [
                 'name' => 'CV Bersama Maju',
                 'address' => 'Jl. Pondok Indah No. 741',
+                'city' => 'Jakarta',
                 'phone' => '+62-21-555-1010',
                 'email' => 'bersama@maju.co.id',
                 'npwp' => '01.234.567.8-012.345',

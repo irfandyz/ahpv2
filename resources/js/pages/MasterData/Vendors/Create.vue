@@ -27,6 +27,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
 
 const form = useForm({
     company: '',
+    type: '',
     address: '',
     city: '',
     pic: '',
@@ -35,13 +36,18 @@ const form = useForm({
     moda: [] as string[],
     fleet: '',
     area_service_coverage: '',
-    due_date: null as number | null,
+    due_date: undefined as number | undefined,
 });
 
 const modaOptions = [
     { value: 'land', label: 'Land', icon: Car },
     { value: 'air', label: 'Air', icon: Plane },
     { value: 'sea', label: 'Sea', icon: Ship },
+];
+
+const typeOptions = [
+    { value: 'pt', label: 'Perseroan Terbatas (PT)' },
+    { value: 'cv', label: 'Perorangan/CV' },
 ];
 
 const submit = () => {
@@ -83,6 +89,29 @@ const submit = () => {
                             />
                             <p v-if="form.errors.company" class="text-red-500 text-sm mt-1">
                                 {{ form.errors.company }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <Label for="type">Company Type *</Label>
+                            <select
+                                id="type"
+                                v-model="form.type"
+                                required
+                                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                :class="{ 'border-red-500': form.errors.type }"
+                            >
+                                <option value="">Select company type</option>
+                                <option 
+                                    v-for="option in typeOptions" 
+                                    :key="option.value" 
+                                    :value="option.value"
+                                >
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                            <p v-if="form.errors.type" class="text-red-500 text-sm mt-1">
+                                {{ form.errors.type }}
                             </p>
                         </div>
 

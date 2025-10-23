@@ -3,360 +3,259 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
-use App\Models\Expedition;
+use App\Models\InvoiceOrder;
+use App\Models\Order;
+use App\Models\Customer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class InvoiceController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of invoices.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Invoice::with(['expedition.customer', 'expedition.route', 'creator', 'credits', 'debits']);
+        $perPage = $request->get('per_page', 15);
+        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
+        $search = trim((string) $request->get('search', ''));
+        
+        $invoicesQuery = Invoice::with(['customer', 'orders']);
 
-
-        // Search by invoice number or expedition order number
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('invoice_number', 'like', "%{$search}%")
-                  ->orWhereHas('expedition', function ($expQuery) use ($search) {
-                      $expQuery->where('order_number', 'like', "%{$search}%");
-                  });
+        if ($search !== '') {
+            $invoicesQuery->where(function ($query) use ($search) {
+                $like = "%{$search}%";
+                $query->where('invoice_number', 'like', $like)
+                      ->orWhere('description', 'like', $like)
+                      ->orWhereHas('customer', function ($q) use ($like) {
+                          $q->where('name', 'like', $like);
+                      });
             });
         }
 
-        // Filter by customer name
-        if ($request->filled('customer')) {
-            $customer = $request->customer;
-            $query->whereHas('expedition.customer', function ($customerQuery) use ($customer) {
-                $customerQuery->where('name', 'like', "%{$customer}%");
-            });
-        }
+        $invoices = $invoicesQuery->orderBy('created_at', 'desc')
+            ->paginate($perPage)
+            ->withQueryString();
 
-        // Filter by route (origin, destination, or route name)
-        if ($request->filled('route')) {
-            $route = $request->route;
-            $query->whereHas('expedition', function ($expQuery) use ($route) {
-                $expQuery->where('origin', 'like', "%{$route}%")
-                         ->orWhere('destination', 'like', "%{$route}%")
-                         ->orWhereHas('route', function ($routeQuery) use ($route) {
-                             $routeQuery->where('name', 'like', "%{$route}%");
-                         });
-            });
-        }
-
-        // Filter by date range
-        if ($request->filled('date_from')) {
-            $query->whereDate('invoice_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('invoice_date', '<=', $request->date_to);
-        }
-
-        // Build summary based on active filters (before pagination)
-        $summaryCollection = (clone $query)
-            ->with(['credits:id,invoice_id,amount', 'debits:id,invoice_id,amount'])
-            ->get(['id', 'revenue', 'cost']);
-
-        $totalInvoices = $summaryCollection->count();
-        $totalRevenue = (int) $summaryCollection->sum('revenue');
-        $totalCost = (int) $summaryCollection->sum('cost');
-        $totalProfit = $totalRevenue - $totalCost;
-        $avgProfit = $totalInvoices > 0 ? (int) floor($totalProfit / $totalInvoices) : 0;
-
-        $remainingCredit = (int) $summaryCollection->sum(function ($inv) {
-            $creditsSum = (int) ($inv->credits?->sum('amount') ?? 0);
-            $cost = (int) ($inv->cost ?? 0);
-            return max(0, $cost - $creditsSum);
-        });
-        $remainingDebit = (int) $summaryCollection->sum(function ($inv) {
-            $debitsSum = (int) ($inv->debits?->sum('amount') ?? 0);
-            $revenue = (int) ($inv->revenue ?? 0);
-            return max(0, $revenue - $debitsSum);
-        });
-
-        $creditPaid = (int) $summaryCollection->filter(function ($inv) {
-            $creditsSum = (int) ($inv->credits?->sum('amount') ?? 0);
-            return $creditsSum >= (int) ($inv->cost ?? 0);
-        })->count();
-        $debitPaid = (int) $summaryCollection->filter(function ($inv) {
-            $debitsSum = (int) ($inv->debits?->sum('amount') ?? 0);
-            return $debitsSum >= (int) ($inv->revenue ?? 0);
-        })->count();
-        $fullyPaid = (int) $summaryCollection->filter(function ($inv) {
-            $creditsSum = (int) ($inv->credits?->sum('amount') ?? 0);
-            $debitsSum = (int) ($inv->debits?->sum('amount') ?? 0);
-            return $creditsSum >= (int) ($inv->cost ?? 0) && $debitsSum >= (int) ($inv->revenue ?? 0);
-        })->count();
-
-        $summary = [
-            'total_invoices' => $totalInvoices,
-            'total_revenue' => $totalRevenue,
-            'total_cost' => $totalCost,
-            'total_profit' => $totalProfit,
-            'average_profit' => $avgProfit,
-            'remaining_credit' => $remainingCredit,
-            'remaining_debit' => $remainingDebit,
-            'credit_paid' => $creditPaid,
-            'debit_paid' => $debitPaid,
-            'fully_paid' => $fullyPaid,
-        ];
-
-        $invoices = $query->orderBy('created_at', 'desc')->paginate(15);
-
-        return Inertia::render('Finance/Invoices/Index', [
+        return Inertia::render('Invoices/Index', [
             'invoices' => $invoices,
-            'filters' => $request->only(['search', 'customer', 'route', 'origin', 'destination', 'date_from', 'date_to']),
-            'summary' => $summary,
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show the form for creating a new invoice - Step 1: Select Customer.
      */
-    public function create(Request $request)
+    public function createStep1(): Response
     {
-        $query = Expedition::with(['customer', 'consignee', 'fleet', 'driver', 'vendor', 'route'])
+        // Get customers that have delivered orders without invoices
+        $customers = Customer::whereHas('orders', function ($query) {
+            $query->where('status', 'delivered')
+                  ->whereDoesntHave('invoices');
+        })->withCount(['orders' => function ($query) {
+            $query->where('status', 'delivered')
+                  ->whereDoesntHave('invoices');
+        }])->get();
+
+        return Inertia::render('Invoices/CreateStep1', [
+            'customers' => $customers,
+        ]);
+    }
+
+    /**
+     * Show the form for creating a new invoice - Step 2: Select Orders.
+     */
+    public function createStep2(Request $request): Response
+    {
+        $customerId = $request->get('customer_id');
+        
+        if (!$customerId) {
+            return redirect()->route('invoices.create-step1');
+        }
+
+        $customer = Customer::findOrFail($customerId);
+        
+        // Get delivered orders for this customer that don't have invoices
+        $orders = Order::where('customer_id', $customerId)
+            ->where('status', 'delivered')
             ->whereDoesntHave('invoices')
-            ->where('status', 'in_progress');
+            ->with(['customer', 'consignee', 'industrySector'])
+            ->get();
 
-        // Only in_progress expeditions are shown, no need for status filter
-
-        // Search by order number or customer name
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhereHas('customer', function ($customerQuery) use ($search) {
-                      $customerQuery->where('name', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        // Filter by date range
-        if ($request->filled('date_from')) {
-            $query->whereDate('input_date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('input_date', '<=', $request->date_to);
-        }
-
-        $expeditions = $query->orderBy('input_date', 'desc')->paginate(15);
-
-        return Inertia::render('Finance/Invoices/Create', [
-            'expeditions' => $expeditions,
-            'filters' => $request->only(['search', 'date_from', 'date_to']),
+        return Inertia::render('Invoices/CreateStep2', [
+            'customer' => $customer,
+            'orders' => $orders,
         ]);
     }
 
     /**
-     * Show the form for creating invoice for specific expedition.
+     * Show the form for creating a new invoice - Step 3: Invoice Details.
      */
-    public function createForExpedition(Expedition $expedition)
+    public function createStep3(Request $request): Response
     {
-        // Check if expedition already has invoice
-        if ($expedition->invoices()->exists()) {
-            return redirect()->route('invoices.create')
-                ->with('error', 'Expedition already has an invoice.');
+        $customerId = $request->get('customer_id');
+        $orderIds = $request->get('order_ids', []);
+        
+        if (!$customerId || empty($orderIds)) {
+            return redirect()->route('invoices.create-step1');
         }
 
-        $expedition->load([
-            'customer',
-            'consignee',
-            'fleet.fleetType',
-            'driver',
-            'vendor',
-            'route',
-            'industrySector',
-            'vendorCosts',
-            'fleetCosts',
-            'otherCosts'
-        ]);
+        $customer = Customer::findOrFail($customerId);
+        
+        // Get selected orders with their costs
+        $orders = Order::whereIn('id', $orderIds)
+            ->where('customer_id', $customerId)
+            ->where('status', 'delivered')
+            ->whereDoesntHave('invoices')
+            ->with(['customer', 'consignee', 'industrySector', 'orderCosts.orderCostDetails'])
+            ->get();
 
-        // Calculate total costs
-        $totalVendorCost = $expedition->vendorCosts?->total_cost ?? 0;
-        $totalFleetCost = $expedition->fleetCosts?->total_cost ?? 0;
-        $totalOtherCosts = $expedition->otherCosts->sum('amount');
-        $totalCost = $totalVendorCost + $totalFleetCost + $totalOtherCosts;
+        // Calculate totals
+        $totalCost = 0;
+        $totalSales = 0;
+        
+        foreach ($orders as $order) {
+            $orderCost = $order->orderCosts->sum(function ($cost) {
+                return $cost->orderCostDetails->sum('amount');
+            });
+            $totalCost += $orderCost;
+            $totalSales += $order->sales_amount;
+        }
 
-        // Get default due dates from customer and vendor
-        $defaultDueDateCredit = $expedition->vendor?->due_date ?? 0;
-        $defaultDueDateDebit = $expedition->customer?->due_date ?? 0;
-
-        return Inertia::render('Finance/Invoices/CreateForExpedition', [
-            'expedition' => $expedition,
-            'totalCost' => $totalCost,
-            'invoiceNumber' => Invoice::generateInvoiceNumber(),
-            'defaultDueDateCredit' => $defaultDueDateCredit,
-            'defaultDueDateDebit' => $defaultDueDateDebit,
+        return Inertia::render('Invoices/CreateStep3', [
+            'customer' => $customer,
+            'orders' => $orders,
+            'totals' => [
+                'total_cost' => $totalCost,
+                'total_sales' => $totalSales,
+            ],
         ]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Preview the invoice before saving.
+     */
+    public function preview(Request $request): Response
+    {
+        $validated = $request->validate([
+            'customer_id' => 'required|exists:customers,id',
+            'order_ids' => 'required|array',
+            'order_ids.*' => 'exists:orders,id',
+            'invoice_number' => 'required|string|max:255',
+            'date' => 'required|date',
+            'type' => 'required|in:cash,term_of_payment',
+            'due_date' => 'required|integer|min:1',
+            'description' => 'nullable|string',
+            'total_amount' => 'required|numeric|min:0',
+        ]);
+
+        $customer = Customer::findOrFail($validated['customer_id']);
+        
+        $orders = Order::whereIn('id', $validated['order_ids'])
+            ->where('customer_id', $validated['customer_id'])
+            ->where('status', 'delivered')
+            ->whereDoesntHave('invoices')
+            ->with(['customer', 'consignee', 'industrySector', 'orderCosts.orderCostDetails'])
+            ->get();
+
+        // Calculate totals
+        $totalCost = 0;
+        $totalSales = 0;
+        
+        foreach ($orders as $order) {
+            $orderCost = $order->orderCosts->sum(function ($cost) {
+                return $cost->orderCostDetails->sum('amount');
+            });
+            $totalCost += $orderCost;
+            $totalSales += $order->sales_amount;
+        }
+
+        return Inertia::render('Invoices/Preview', [
+            'customer' => $customer,
+            'orders' => $orders,
+            'totals' => [
+                'total_cost' => $totalCost,
+                'total_sales' => $totalSales,
+            ],
+            'invoiceData' => $validated,
+        ]);
+    }
+
+    /**
+     * Store a newly created invoice.
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'expedition_id' => 'required|exists:expeditions,id',
-            'invoice_number' => 'required|string|unique:invoices,invoice_number',
-            'invoice_date' => 'required|date',
-            'revenue' => 'required|integer|min:0',
-            'cost' => 'required|integer|min:0',
-            'type_credit' => 'required|in:cash,top',
-            'type_debit' => 'required|in:cash,top',
-            // due_date_credit required jika type_credit adalah top
-            'due_date_credit' => 'required_if:type_credit,top|nullable|integer|min:1',
-            // due_date_debit required jika type_debit adalah top
-            'due_date_debit' => 'required_if:type_debit,top|nullable|integer|min:1',
+        $validated = $request->validate([
+            'customer_id' => 'required|exists:customers,id',
+            'order_ids' => 'required|array',
+            'order_ids.*' => 'exists:orders,id',
+            'invoice_number' => 'required|string|max:255|unique:invoices,invoice_number',
+            'date' => 'required|date',
+            'type' => 'required|in:cash,term_of_payment',
+            'due_date' => 'required|integer|min:1',
+            'description' => 'nullable|string',
+            'total_amount' => 'required|numeric|min:0',
         ]);
 
-        // Check if expedition already has invoice
-        $existingInvoice = Invoice::where('expedition_id', $request->expedition_id)->first();
-        if ($existingInvoice) {
-            return back()->withErrors(['expedition_id' => 'Expedition already has an invoice.']);
+        // Create invoice
+        $invoice = Invoice::create([
+            'invoice_number' => $validated['invoice_number'],
+            'date' => $validated['date'],
+            'customer_id' => $validated['customer_id'],
+            'total_amount' => $validated['total_amount'],
+            'type' => $validated['type'],
+            'status' => 'pending',
+            'due_date' => $validated['due_date'],
+            'description' => $validated['description'],
+        ]);
+
+        // Create invoice orders
+        foreach ($validated['order_ids'] as $orderId) {
+            $order = Order::find($orderId);
+            InvoiceOrder::create([
+                'invoice_id' => $invoice->id,
+                'order_id' => $orderId,
+                'amount' => $order->sales_amount,
+                'unit' => 'order',
+                'description' => "Order {$order->order_number}",
+            ]);
         }
 
-        $data = $request->only([
-            'expedition_id',
-            'invoice_number',
-            'invoice_date',
-            'revenue',
-            'cost',
-            'type_credit',
-            'type_debit',
-            'due_date_credit',
-            'due_date_debit',
-        ]);
-        $data['created_by'] = auth()->id();
-
-        Invoice::create($data);
-
-        return redirect()->route('invoices.index')
+        return redirect()->route('invoices.show', $invoice->id)
             ->with('success', 'Invoice created successfully.');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified invoice.
      */
-    public function show(Invoice $invoice)
+    public function show(Invoice $invoice): Response
     {
-        $invoice->load([
-            'expedition.customer',
-            'expedition.consignee',
-            'expedition.fleet',
-            'expedition.driver',
-            'expedition.vendor',
-            'expedition.route',
-            'expedition.industrySector',
-            'expedition.vendorCosts',
-            'expedition.fleetCosts',
-            'expedition.otherCosts',
-            'creator',
-            'credits.creator',
-            'debits.creator'
-        ]);
-
-        return Inertia::render('Finance/Invoices/Show', [
+        $invoice->load(['customer', 'orders', 'invoiceOrders.order']);
+        
+        return Inertia::render('Invoices/Show', [
             'invoice' => $invoice,
         ]);
     }
 
     /**
-     * Store a new credit payment.
+     * Remove the specified invoice from storage.
      */
-    public function storeCredit(Request $request, Invoice $invoice)
+    public function destroy(Invoice $invoice)
     {
-        $request->validate([
-            'date' => 'required|date',
-            'amount' => 'required|integer|min:1',
-            'description' => 'nullable|string|max:255',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-        ]);
+        // Delete related invoice orders first
+        $invoice->invoiceOrders()->delete();
+        
+        // Delete the invoice
+        $invoice->delete();
 
-        // Validate amount based on type_credit
-        if ($invoice->type_credit === 'cash') {
-            // For cash, amount must equal cost and only one credit allowed
-            if ($invoice->credits()->count() > 0) {
-                return back()->withErrors(['amount' => 'Cash invoice can only have one credit payment.']);
-            }
-            if ((int)$request->amount != (int)$invoice->cost) {
-                return back()->withErrors(['amount' => 'Cash payment must equal the total cost.']);
-            }
-        } else {
-            // For TOP, check if total credits would exceed cost
-            $totalCredits = $invoice->credits()->sum('amount') + $request->amount;
-            if ($totalCredits > $invoice->cost) {
-                return back()->withErrors(['amount' => 'Total credits cannot exceed the invoice cost.']);
-            }
-        }
-
-        $data = $request->only(['date', 'amount', 'description']);
-        $data['invoice_id'] = $invoice->id;
-        $data['created_by'] = auth()->id();
-
-        // Handle file upload
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $filename = 'credit_' . $invoice->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('invoices/credits', $filename, 'public');
-            $data['attachment'] = $path;
-        }
-
-        \App\Models\InvoiceCredit::create($data);
-
-        return redirect()->route('invoices.show', $invoice)
-            ->with('success', 'Credit payment recorded successfully.');
-    }
-
-    /**
-     * Store a new debit payment.
-     */
-    public function storeDebit(Request $request, Invoice $invoice)
-    {
-        $request->validate([
-            'date' => 'required|date',
-            'amount' => 'required|integer|min:1',
-            'description' => 'nullable|string|max:255',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-        ]);
-
-        // Validate amount based on type_debit
-        if ($invoice->type_debit === 'cash') {
-            // For cash, amount must equal revenue and only one debit allowed
-            if ($invoice->debits()->count() > 0) {
-                return back()->withErrors(['amount' => 'Cash invoice can only have one debit payment.']);
-            }
-            if ((int)$request->amount != (int)$invoice->revenue) {
-                return back()->withErrors(['amount' => 'Cash payment must equal the total revenue.']);
-            }
-        } else {
-            // For TOP, check if total debits would exceed revenue
-            $totalDebits = $invoice->debits()->sum('amount') + $request->amount;
-            if ($totalDebits > $invoice->revenue) {
-                return back()->withErrors(['amount' => 'Total debits cannot exceed the invoice revenue.']);
-            }
-        }
-
-        $data = $request->only(['date', 'amount', 'description']);
-        $data['invoice_id'] = $invoice->id;
-        $data['created_by'] = auth()->id();
-
-        // Handle file upload
-        if ($request->hasFile('attachment')) {
-            $file = $request->file('attachment');
-            $filename = 'debit_' . $invoice->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $path = $file->storeAs('invoices/debits', $filename, 'public');
-            $data['attachment'] = $path;
-        }
-
-        \App\Models\InvoiceDebit::create($data);
-
-        return redirect()->route('invoices.show', $invoice)
-            ->with('success', 'Debit payment recorded successfully.');
+        return redirect()->route('invoices.index')
+            ->with('success', 'Invoice deleted successfully.');
     }
 }

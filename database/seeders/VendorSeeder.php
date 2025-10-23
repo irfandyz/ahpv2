@@ -16,6 +16,7 @@ class VendorSeeder extends Seeder
         $vendors = [
             [
                 'company' => 'PT Global Logistics Indonesia',
+                'type' => 'pt',
                 'address' => 'Jl. Sudirman No. 123',
                 'city' => 'Jakarta',
                 'pic' => 'Budi Santoso',
@@ -24,9 +25,11 @@ class VendorSeeder extends Seeder
                 'moda' => 'land',
                 'fleet' => 'Truck, Train',
                 'area_service_coverage' => 'Jakarta, Surabaya, Medan, Makassar',
+                'due_date' => 30,
             ],
             [
                 'company' => 'CV Sea Express Cargo',
+                'type' => 'cv',
                 'address' => 'Jl. Pelabuhan No. 45',
                 'city' => 'Surabaya',
                 'pic' => 'Siti Aminah',
@@ -35,9 +38,11 @@ class VendorSeeder extends Seeder
                 'moda' => 'sea',
                 'fleet' => 'Ship, Barge',
                 'area_service_coverage' => 'Surabaya, Jakarta, Makassar',
+                'due_date' => 45,
             ],
             [
                 'company' => 'PT Air Freight Solutions',
+                'type' => 'pt',
                 'address' => 'Jl. Bandara Soekarno-Hatta No. 67',
                 'city' => 'Tangerang',
                 'pic' => 'Rudi Hermawan',
@@ -46,9 +51,11 @@ class VendorSeeder extends Seeder
                 'moda' => 'air',
                 'fleet' => 'Aircraft, Helicopter',
                 'area_service_coverage' => 'Jakarta, Singapore, Hong Kong, Tokyo',
+                'due_date' => 15,
             ],
             [
                 'company' => 'UD Land Transport Services',
+                'type' => 'cv',
                 'address' => 'Jl. Raya Trans Jawa No. 89',
                 'city' => 'Semarang',
                 'pic' => 'Ahmad Hidayat',
@@ -57,9 +64,11 @@ class VendorSeeder extends Seeder
                 'moda' => 'land',
                 'fleet' => 'Truck, Bus',
                 'area_service_coverage' => 'Semarang, Solo, Yogyakarta',
+                'due_date' => 30,
             ],
             [
                 'company' => 'PT Cold Chain Logistics',
+                'type' => 'pt',
                 'address' => 'Jl. Industri No. 12',
                 'city' => 'Bandung',
                 'pic' => 'Dewi Sartika',
@@ -68,6 +77,7 @@ class VendorSeeder extends Seeder
                 'moda' => 'land',
                 'fleet' => 'Refrigerated Truck, Van',
                 'area_service_coverage' => 'Bandung, Jakarta, Surabaya, Medan',
+                'due_date' => 30,
             ],
         ];
 

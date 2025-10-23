@@ -138,6 +138,7 @@ class NewsController extends Controller
             }
         }
 
+
         return redirect()->route('news.index')->with('success', 'News created successfully.');
     }
 
@@ -227,6 +228,7 @@ class NewsController extends Controller
             }
         }
 
+
         return redirect()->route('news.index')->with('success', 'News updated successfully.');
     }
 
@@ -271,11 +273,11 @@ class NewsController extends Controller
      */
     public function toggleStatus(News $news)
     {
-        $newStatus = $news->status === 'published' ? 'draft' : 'published';
-        $news->update(['status' => $newStatus]);
+        $news->update(['status' => $news->status === 'published' ? 'draft' : 'published']);
 
-        return back()->with('success', 'Status updated to ' . $newStatus . '.');
+        return back()->with('success', 'Status updated.');
     }
+
 
     /**
      * Download a specific file from news.

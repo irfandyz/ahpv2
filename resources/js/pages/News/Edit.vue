@@ -73,6 +73,7 @@ const form = useForm({
     files: [] as any[]
 })
 
+
 const statusOptions = [
     { value: 'draft', label: 'Draft' },
     { value: 'published', label: 'Published' }
@@ -168,6 +169,7 @@ const submitForm = () => {
                 }
             })
 
+
             return formData
         })
         .post(route('news.update', props.news.id), {
@@ -187,6 +189,7 @@ const formatDate = (dateString: string) => {
         day: 'numeric'
     })
 }
+
 </script>
 
 <template>

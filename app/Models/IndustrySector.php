@@ -17,10 +17,10 @@ class IndustrySector extends Model
     ];
 
     /**
-     * Get the expeditions for this industry sector.
+     * Get the orders for this industry sector.
      */
-    public function expeditions(): HasMany
+    public function orders(): HasMany
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(Order::class);
     }
 }

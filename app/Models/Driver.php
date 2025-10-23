@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Driver extends Model
 {
@@ -17,13 +16,8 @@ class Driver extends Model
         'phone',
         'email',
         'address',
+        'license_number',
+        'status',
     ];
 
-    /**
-     * Get the expeditions for this driver.
-     */
-    public function expeditions(): HasMany
-    {
-        return $this->hasMany(Expedition::class);
-    }
 }

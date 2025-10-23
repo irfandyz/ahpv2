@@ -110,6 +110,7 @@ const redo = () => editor.value?.chain().focus().redo().run()
 const isActive = (name: string, attributes?: Record<string, any>) => {
     return editor.value?.isActive(name, attributes) || false
 }
+
 </script>
 
 <template>
@@ -425,4 +426,5 @@ const isActive = (name: string, attributes?: Record<string, any>) => {
 .ProseMirror s {
     text-decoration: line-through;
 }
+
 </style>

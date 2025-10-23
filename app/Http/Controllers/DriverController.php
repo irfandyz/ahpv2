@@ -5,74 +5,74 @@ namespace App\Http\Controllers;
 use App\Models\Driver;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Illuminate\Validation\Rule;
+use Inertia\Response;
 
 class DriverController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of drivers.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Driver::query()
-            ->withCount('expeditions')
-            ->orderBy('name');
+        $perPage = $request->get('per_page', 15);
+        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
+        $search = trim((string) $request->get('search', ''));
+        
+        $driversQuery = Driver::query();
 
-        // Search functionality
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
+        if ($search !== '') {
+            $driversQuery->where(function ($query) use ($search) {
+                $like = "%{$search}%";
+                $query->where('name', 'like', $like)
+                      ->orWhere('phone', 'like', $like)
+                      ->orWhere('email', 'like', $like);
             });
         }
 
-        $drivers = $query->paginate(15)->withQueryString();
+        $drivers = $driversQuery->orderBy('name')
+            ->paginate($perPage)
+            ->withQueryString();
 
         return Inertia::render('MasterData/Drivers/Index', [
             'drivers' => $drivers,
-            'filters' => $request->only(['search']),
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show the form for creating a new driver.
      */
-    public function create()
+    public function create(): Response
     {
         return Inertia::render('MasterData/Drivers/Create');
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created driver.
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string|max:500',
+            'address' => 'nullable|string',
         ]);
 
         Driver::create($validated);
 
         return redirect()->route('drivers.index')
-            ->with('success', 'Driver created successfully.');
+            ->with('success', 'Driver created successfully!');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified driver.
      */
-    public function show(Driver $driver)
+    public function show(Driver $driver): Response
     {
-        $driver->load(['expeditions' => function ($query) {
-            $query->with(['fleetCosts', 'vendorCosts'])
-                  ->latest();
-        }]);
-
         // Calculate analytics data
         $analytics = $this->calculateDriverAnalytics($driver);
 
@@ -83,9 +83,9 @@ class DriverController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Show the form for editing the specified driver.
      */
-    public function edit(Driver $driver)
+    public function edit(Driver $driver): Response
     {
         return Inertia::render('MasterData/Drivers/Edit', [
             'driver' => $driver,
@@ -93,102 +93,47 @@ class DriverController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update the specified driver.
      */
     public function update(Request $request, Driver $driver)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:255',
             'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string|max:500',
+            'address' => 'nullable|string',
         ]);
 
         $driver->update($validated);
 
         return redirect()->route('drivers.index')
-            ->with('success', 'Driver updated successfully.');
+            ->with('success', 'Driver updated successfully!');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified driver.
      */
     public function destroy(Driver $driver)
     {
-        // Check if driver has associated expeditions
-        if ($driver->expeditions()->exists()) {
-            return redirect()->route('drivers.index')
-                ->with('error', 'Cannot delete driver. Driver has associated expeditions.');
-        }
-
         $driver->delete();
 
         return redirect()->route('drivers.index')
-            ->with('success', 'Driver deleted successfully.');
+            ->with('success', 'Driver deleted successfully!');
     }
 
     /**
-     * Calculate driver analytics based on expeditions
+     * Calculate driver analytics (simplified)
      */
     private function calculateDriverAnalytics(Driver $driver): array
     {
-        $expeditions = $driver->expeditions;
-        
-        $completedExpeditions = $expeditions->where('status', 'completed');
-        $otherExpeditions = $expeditions->where('status', '!=', 'completed');
-        
-        $completedSales = 0;
-        $completedCosts = 0;
-        $otherSales = 0;
-        $otherCosts = 0;
-        
-        foreach ($expeditions as $expedition) {
-            $salesAmount = 0;
-            $totalCost = 0;
-            
-            // Get costs from fleet costs if this is a fleet expedition
-            if ($expedition->expedition_type === 'fleet' && $expedition->fleetCosts) {
-                $salesAmount = $expedition->fleetCosts->sales_amount ?? 0;
-                $totalCost = $expedition->fleetCosts->total_cost ?? 0;
-            }
-            // Get costs from vendor costs if this is a vendor expedition
-            elseif ($expedition->expedition_type === 'vendor' && $expedition->vendorCosts) {
-                $salesAmount = $expedition->vendorCosts->sales_amount ?? 0;
-                $totalCost = $expedition->vendorCosts->total_cost ?? 0;
-            }
-            
-            if ($expedition->status === 'completed') {
-                $completedSales += $salesAmount;
-                $completedCosts += $totalCost;
-            } else {
-                $otherSales += $salesAmount;
-                $otherCosts += $totalCost;
-            }
-        }
-        
         return [
-            'completed' => [
-                'count' => $completedExpeditions->count(),
-                'sales' => $completedSales,
-                'costs' => $completedCosts,
-                'profit' => $completedSales - $completedCosts,
-                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
-            ],
-            'other' => [
-                'count' => $otherExpeditions->count(),
-                'sales' => $otherSales,
-                'costs' => $otherCosts,
-                'profit' => $otherSales - $otherCosts,
-                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
-            ],
             'total' => [
-                'count' => $expeditions->count(),
-                'sales' => $completedSales + $otherSales,
-                'costs' => $completedCosts + $otherCosts,
-                'profit' => ($completedSales + $otherSales) - ($completedCosts + $otherCosts),
-                'profit_margin' => ($completedSales + $otherSales) > 0 ? 
-                    ((($completedSales + $otherSales) - ($completedCosts + $otherCosts)) / ($completedSales + $otherSales)) * 100 : 0,
-            ]
+                'count' => 0,
+                'sales' => 0,
+                'costs' => 0,
+                'profit' => 0,
+                'profit_margin' => 0,
+            ],
         ];
     }
 }

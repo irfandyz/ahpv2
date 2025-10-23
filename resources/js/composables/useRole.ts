@@ -35,17 +35,24 @@ export function useRole() {
     };
 
     /**
-     * Check if user can access expeditions (developer, superadmin, operator)
+     * Check if user can access orders (developer, superadmin, operator)
      */
-    const canAccessExpeditions = (): boolean => {
+    const canAccessOrders = (): boolean => {
         return hasAnyRole(['developer', 'superadmin', 'operator']);
     };
 
     /**
-     * Check if user can access master data (developer, superadmin, operator)
+     * Check if user can access invoices (finance, developer)
+     */
+    const canAccessInvoices = (): boolean => {
+        return hasAnyRole(['finance', 'developer']);
+    };
+
+    /**
+     * Check if user can access master data (developer, superadmin, operator, finance)
      */
     const canAccessMasterData = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator']);
+        return hasAnyRole(['developer', 'superadmin', 'operator', 'finance']);
     };
 
     /**
@@ -55,12 +62,6 @@ export function useRole() {
         return hasAnyRole(['developer', 'superadmin', 'operator']);
     };
 
-    /**
-     * Check if user can access analytics (developer, superadmin, operator, finance)
-     */
-    const canAccessAnalytics = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator', 'finance']);
-    };
 
     /**
      * Check if user can access content (Dictionary, Experience, News & Articles) - all authenticated users
@@ -76,9 +77,6 @@ export function useRole() {
         return hasRole('superadmin');
     };
 
-    const canAccessFinance = (): boolean => {
-        return hasAnyRole(['developer', 'finance']);
-    };
 
     return {
         user,
@@ -86,12 +84,11 @@ export function useRole() {
         hasAnyRole,
         isDeveloper,
         isSuperAdmin,
-        canAccessExpeditions,
+        canAccessOrders,
+        canAccessInvoices,
         canAccessMasterData,
         canManageMasterData,
-        canAccessAnalytics,
         canAccessContent,
         canManageContent,
-        canAccessFinance,
     };
 }

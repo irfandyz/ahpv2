@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
         // Use comprehensive transportation seeder
         $this->call([
             UserSeeder::class,
-            RouteSeeder::class,
             IndustrySectorSeeder::class,
             VendorSeeder::class,
             FleetTypeSeeder::class,
@@ -25,10 +24,10 @@ class DatabaseSeeder extends Seeder
             FleetSeeder::class,
             CustomerSeeder::class,
             ConsigneeSeeder::class,
-            // ExpeditionSeeder::class,
-            // ExpeditionGoodSeeder::class,
             TerminologySeeder::class,
-            OverheadCategorySeeder::class,
+            NewsSeeder::class,
+            ExperienceSeeder::class,
+            OrderSeeder::class,
         ]);
 
     }

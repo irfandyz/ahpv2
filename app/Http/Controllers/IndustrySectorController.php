@@ -15,12 +15,9 @@ class IndustrySectorController extends Controller
      */
     public function index(Request $request): Response
     {
-        $perPage = $request->get('per_page', 15);
-        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
-        
-        $industrySectors = IndustrySector::withCount(['expeditions'])
+        $industrySectors = IndustrySector::withCount(['orders'])
             ->orderBy('name')
-            ->paginate($perPage);
+            ->get();
 
         return Inertia::render('MasterData/IndustrySectors/Index', [
             'industrySectors' => $industrySectors,
@@ -82,10 +79,10 @@ class IndustrySectorController extends Controller
      */
     public function destroy(IndustrySector $industrySector)
     {
-        // Check if industry sector has expeditions
-        if ($industrySector->expeditions()->count() > 0) {
+        // Check if industry sector has orders
+        if ($industrySector->orders()->count() > 0) {
             return redirect()->route('industry-sectors.index')
-                ->with('error', 'Cannot delete industry sector with existing expeditions!');
+                ->with('error', 'Cannot delete industry sector with existing orders!');
         }
 
         $industrySector->delete();

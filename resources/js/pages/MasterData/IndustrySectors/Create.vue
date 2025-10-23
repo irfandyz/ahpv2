@@ -5,7 +5,7 @@
       <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
           <h1 class="text-2xl font-bold">Create Industry Sector</h1>
-          <p class="text-muted-foreground">Add a new industry sector for expeditions</p>
+          <p class="text-muted-foreground">Add a new industry sector for orders</p>
         </div>
         <Link :href="route('industry-sectors.index')" class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
           <Icon name="arrow-left" class="mr-2 h-4 w-4" />

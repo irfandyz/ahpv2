@@ -16,14 +16,6 @@ Route::get('test-year-filter', [App\Http\Controllers\DashboardController::class,
     ->middleware(['auth'])
     ->name('test.year.filter');
 
-// Analytics Routes
-Route::prefix('analytics')->middleware(['auth', 'analytics.access'])->group(function () {
-    Route::get('/', [App\Http\Controllers\AnalyticsController::class, 'index'])->name('analytics.index');
-    Route::get('/cost-vs-sales', [App\Http\Controllers\AnalyticsController::class, 'getCostVsSales'])->name('analytics.cost-vs-sales');
-    Route::get('/vendor-fleet-comparison', [App\Http\Controllers\AnalyticsController::class, 'getVendorFleetComparison'])->name('analytics.vendor-fleet-comparison');
-    Route::get('/customer-sales-ranking', [App\Http\Controllers\AnalyticsController::class, 'getCustomerSalesRanking'])->name('analytics.customer-sales-ranking');
-    Route::get('/trend-data', [App\Http\Controllers\AnalyticsController::class, 'getTrendData'])->name('analytics.trend-data');
-});
 
 // Temporary test route for debugging dashboard
 Route::get('/test-dashboard', function () {
@@ -55,82 +47,7 @@ Route::get('/test-dashboard', function () {
     }
 });
 
-// Test route for getKPIs method directly
-Route::get('/test-kpis', function () {
-    try {
-        $controller = new App\Http\Controllers\DashboardController();
-        $reflection = new ReflectionClass($controller);
-        $method = $reflection->getMethod('getKPIs');
-        $method->setAccessible(true);
-        
-        $kpis = $method->invoke($controller, 8, 2025);
-        
-        return response()->json([
-            'success' => true,
-            'kpis' => $kpis,
-            'test_info' => [
-                'month' => 8,
-                'year' => 2025,
-                'total_expeditions_db' => App\Models\Expedition::whereYear('created_at', 2025)->count(),
-                'fleet_revenue_db' => App\Models\Expedition::select('expeditions.id')
-                    ->whereMonth('expeditions.created_at', 8)
-                    ->whereYear('expeditions.created_at', 2025)
-                    ->where('expedition_type', 'fleet')
-                    ->join('expedition_cost_fleets', 'expeditions.id', '=', 'expedition_cost_fleets.expedition_id')
-                    ->sum('expedition_cost_fleets.sales_amount'),
-                'vendor_revenue_db' => App\Models\Expedition::select('expeditions.id')
-                    ->whereMonth('expeditions.created_at', 8)
-                    ->whereYear('expeditions.created_at', 2025)
-                    ->where('expedition_type', 'vendor')
-                    ->join('expedition_cost_vendors', 'expeditions.id', '=', 'expedition_cost_vendors.expedition_id')
-                    ->sum('expedition_cost_vendors.sales_amount')
-            ]
-        ]);
-    } catch (Exception $e) {
-        return response()->json([
-            'success' => false,
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ]);
-    }
-});
 
-// Debug route for dashboard data
-Route::get('/debug-dashboard', function () {
-    $controller = new App\Http\Controllers\DashboardController();
-    $reflection = new ReflectionClass($controller);
-    
-    // Test getAvailableDataPeriod
-    $method = $reflection->getMethod('getAvailableDataPeriod');
-    $method->setAccessible(true);
-    $dataInfo = $method->invoke($controller);
-    
-    // Test getKPIs
-    $method = $reflection->getMethod('getKPIs');
-    $method->setAccessible(true);
-    $kpis = $method->invoke($controller, $dataInfo['month'], $dataInfo['year']);
-    
-    // Test getExpeditionStatus
-    $method = $reflection->getMethod('getExpeditionStatus');
-    $method->setAccessible(true);
-    $expeditionStatus = $method->invoke($controller);
-    
-    return response()->json([
-        'debug_info' => [
-            'data_month' => $dataInfo['month'],
-            'data_year' => $dataInfo['year'],
-            'current_month' => now()->month,
-            'current_year' => now()->year,
-        ],
-        'kpis' => $kpis,
-        'expeditionStatus' => $expeditionStatus,
-        'database_counts' => [
-            'expeditions' => App\Models\Expedition::count(),
-            'fleet_costs' => App\Models\ExpeditionCostFleet::count(),
-            'vendor_costs' => App\Models\ExpeditionCostVendor::count(),
-        ]
-    ]);
-});
 
 // Master Data Routes - View Access (all roles with masterdata.access)
 Route::middleware(['auth', 'masterdata.access'])->group(function () {
@@ -140,8 +57,6 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
     // Industry Sectors - View only
     Route::get('industry-sectors', [App\Http\Controllers\IndustrySectorController::class, 'index'])->name('industry-sectors.index');
     
-    // Routes - View only
-    Route::get('routes', [App\Http\Controllers\RouteController::class, 'index'])->name('routes.index');
     
     // Fleet Types - View only
     Route::get('fleet-types', [App\Http\Controllers\FleetTypeController::class, 'index'])->name('fleet-types.index');
@@ -157,6 +72,26 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
     
     // Fleets - View only
     Route::get('fleets', [App\Http\Controllers\FleetController::class, 'index'])->name('fleets.index');
+});
+
+// Orders Routes - CRUD Access (only developer, superadmin, operator)
+Route::middleware(['auth', 'masterdata.crud'])->group(function () {
+    Route::resource('orders', App\Http\Controllers\OrderController::class);
+    Route::patch('orders/{order}/forward', [App\Http\Controllers\OrderController::class, 'forward'])->name('orders.forward');
+    Route::patch('orders/{order}/complete', [App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
+    Route::patch('orders/{order}/cancel', [App\Http\Controllers\OrderController::class, 'cancel'])->name('orders.cancel');
+});
+
+// Invoice Routes - Access (only finance, developer)
+Route::middleware(['auth', 'invoice.access'])->group(function () {
+    Route::get('invoices', [App\Http\Controllers\InvoiceController::class, 'index'])->name('invoices.index');
+    Route::get('invoices/create-step1', [App\Http\Controllers\InvoiceController::class, 'createStep1'])->name('invoices.create-step1');
+    Route::get('invoices/create-step2', [App\Http\Controllers\InvoiceController::class, 'createStep2'])->name('invoices.create-step2');
+    Route::get('invoices/create-step3', [App\Http\Controllers\InvoiceController::class, 'createStep3'])->name('invoices.create-step3');
+    Route::post('invoices/preview', [App\Http\Controllers\InvoiceController::class, 'preview'])->name('invoices.preview');
+    Route::post('invoices', [App\Http\Controllers\InvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('invoices/{invoice}', [App\Http\Controllers\InvoiceController::class, 'show'])->name('invoices.show');
+    Route::delete('invoices/{invoice}', [App\Http\Controllers\InvoiceController::class, 'destroy'])->name('invoices.destroy');
 });
 
 // Master Data Routes - CRUD Access (only developer, superadmin, operator)
@@ -175,12 +110,6 @@ Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     Route::put('industry-sectors/{industry_sector}', [App\Http\Controllers\IndustrySectorController::class, 'update'])->name('industry-sectors.update');
     Route::delete('industry-sectors/{industry_sector}', [App\Http\Controllers\IndustrySectorController::class, 'destroy'])->name('industry-sectors.destroy');
     
-    // Routes - CRUD operations
-    Route::get('routes/create', [App\Http\Controllers\RouteController::class, 'create'])->name('routes.create');
-    Route::post('routes', [App\Http\Controllers\RouteController::class, 'store'])->name('routes.store');
-    Route::get('routes/{route}/edit', [App\Http\Controllers\RouteController::class, 'edit'])->name('routes.edit');
-    Route::put('routes/{route}', [App\Http\Controllers\RouteController::class, 'update'])->name('routes.update');
-    Route::delete('routes/{route}', [App\Http\Controllers\RouteController::class, 'destroy'])->name('routes.destroy');
     
     // Fleet Types - CRUD operations
     Route::get('fleet-types/create', [App\Http\Controllers\FleetTypeController::class, 'create'])->name('fleet-types.create');
@@ -217,47 +146,12 @@ Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     Route::put('fleets/{fleet}', [App\Http\Controllers\FleetController::class, 'update'])->name('fleets.update');
     Route::delete('fleets/{fleet}', [App\Http\Controllers\FleetController::class, 'destroy'])->name('fleets.destroy');
     
-    // Expeditions
-    Route::get('expeditions/{expedition}/print-shipping-instruction', [App\Http\Controllers\ExpeditionController::class, 'printShippingInstruction'])
-        ->name('expeditions.print-shipping-instruction')
-        ->middleware('expedition.access');
-    
-    Route::get('expeditions/{expedition}/print-consignment-note', [App\Http\Controllers\ExpeditionController::class, 'printConsignmentNote'])
-        ->name('expeditions.print-consignment-note')
-        ->middleware('expedition.access');
-    Route::get('expeditions/{expedition}/print-dispatch-receive', [App\Http\Controllers\ExpeditionController::class, 'printDispatchReceive'])
-        ->name('expeditions.print-dispatch-receive')
-        ->middleware('expedition.access');
-    Route::get('expeditions/report', [App\Http\Controllers\ExpeditionController::class, 'report'])
-        ->name('expeditions.report')
-        ->middleware('expedition.access');
-    
-    // Expedition Goods
-    Route::get('expeditions/{expedition}/goods', [App\Http\Controllers\ExpeditionController::class, 'showGoods'])
-        ->name('expeditions.goods.show')
-        ->middleware('expedition.access');
-    Route::get('expeditions/{expedition}/goods/create', [App\Http\Controllers\ExpeditionController::class, 'createGoods'])
-        ->name('expeditions.goods.create')
-        ->middleware('expedition.access');
-    Route::get('expeditions/{expedition}/goods/edit', [App\Http\Controllers\ExpeditionController::class, 'editGoods'])
-        ->name('expeditions.goods.edit')
-        ->middleware('expedition.access');
-    Route::post('expeditions/{expedition}/goods', [App\Http\Controllers\ExpeditionController::class, 'storeGoods'])
-        ->name('expeditions.goods.store')
-        ->middleware('expedition.access');
-    Route::put('expeditions/{expedition}/goods', [App\Http\Controllers\ExpeditionController::class, 'updateGoods'])
-        ->name('expeditions.goods.update')
-        ->middleware('expedition.access');
-    
-    Route::resource('expeditions', App\Http\Controllers\ExpeditionController::class)
-        ->middleware('expedition.access');
 });
 
 // Master Data Routes - Show Access (developer, superadmin, operator, finance)
 Route::middleware(['auth', 'masterdata.access'])->group(function () {
     Route::get('vendors/{vendor}', [App\Http\Controllers\VendorController::class, 'show'])->name('vendors.show');
     Route::get('industry-sectors/{industry_sector}', [App\Http\Controllers\IndustrySectorController::class, 'show'])->name('industry-sectors.show');
-    Route::get('routes/{route}', [App\Http\Controllers\RouteController::class, 'show'])->name('routes.show');
     Route::get('fleet-types/{fleet_type}', [App\Http\Controllers\FleetTypeController::class, 'show'])->name('fleet-types.show');
     Route::get('drivers/{driver}', [App\Http\Controllers\DriverController::class, 'show'])->name('drivers.show');
     Route::get('customers/{customer}', [App\Http\Controllers\CustomerController::class, 'show'])->name('customers.show');
@@ -265,32 +159,6 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
     Route::get('fleets/{fleet}', [App\Http\Controllers\FleetController::class, 'show'])->name('fleets.show');
 });
 
-// Update expedition status
-Route::patch('expeditions/{expedition}/status', [App\Http\Controllers\ExpeditionController::class, 'updateStatus'])
-    ->name('expeditions.update-status')
-    ->middleware(['auth', 'expedition.access']);
-
-// Expedition charges
-Route::post('expeditions/{expedition}/charges', [App\Http\Controllers\ExpeditionController::class, 'addCharge'])
-    ->name('expeditions.charges.add')
-    ->middleware(['auth', 'expedition.access']);
-Route::put('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\ExpeditionController::class, 'updateCharge'])
-    ->name('expeditions.charges.update')
-    ->middleware(['auth', 'expedition.access']);
-Route::delete('expeditions/{expedition}/charges/{charge}', [App\Http\Controllers\ExpeditionController::class, 'deleteCharge'])
-    ->name('expeditions.charges.delete')
-    ->middleware(['auth', 'expedition.access']);
-
-// Expedition documents
-Route::post('expeditions/{expedition}/documents', [App\Http\Controllers\ExpeditionController::class, 'storeDocument'])
-    ->name('expeditions.documents.store')
-    ->middleware(['auth', 'expedition.access']);
-Route::get('expeditions/{expedition}/documents/{document}/download', [App\Http\Controllers\ExpeditionController::class, 'downloadDocument'])
-    ->name('expeditions.documents.download')
-    ->middleware(['auth', 'expedition.access']);
-Route::delete('expeditions/{expedition}/documents/{document}', [App\Http\Controllers\ExpeditionController::class, 'deleteDocument'])
-    ->name('expeditions.documents.delete')
-    ->middleware(['auth', 'expedition.access']);
 
 // Terminology routes - All authenticated users can view, only superadmin can manage
 Route::middleware(['auth'])->group(function () {
@@ -354,35 +222,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('news/{news}', [App\Http\Controllers\NewsController::class, 'show'])->name('news.show');
 });
 
-// Finance Routes - Only developer and finance can access
-Route::middleware(['auth', 'finance.access'])->group(function () {
-    // Invoice routes
-    Route::get('/invoices', [App\Http\Controllers\InvoiceController::class, 'index'])->name('invoices.index');
-    Route::get('/invoices/create', [App\Http\Controllers\InvoiceController::class, 'create'])->name('invoices.create');
-    Route::get('/invoices/create/{expedition}', [App\Http\Controllers\InvoiceController::class, 'createForExpedition'])->name('invoices.create-for-expedition');
-    Route::post('/invoices', [App\Http\Controllers\InvoiceController::class, 'store'])->name('invoices.store');
-    Route::get('/invoices/{invoice}', [App\Http\Controllers\InvoiceController::class, 'show'])->name('invoices.show');
-    Route::post('/invoices/{invoice}/credits', [App\Http\Controllers\InvoiceController::class, 'storeCredit'])->name('invoices.store-credit');
-    Route::post('/invoices/{invoice}/debits', [App\Http\Controllers\InvoiceController::class, 'storeDebit'])->name('invoices.store-debit');
-    
-    // Overhead routes
-    Route::get('/overheads', [App\Http\Controllers\OverheadController::class, 'index'])->name('overheads.index');
-    Route::get('/overheads/create', [App\Http\Controllers\OverheadController::class, 'create'])->name('overheads.create');
-    Route::post('/overheads', [App\Http\Controllers\OverheadController::class, 'store'])->name('overheads.store');
-    Route::get('/overheads/{overhead}', [App\Http\Controllers\OverheadController::class, 'show'])->name('overheads.show');
-    Route::get('/overheads/{overhead}/edit', [App\Http\Controllers\OverheadController::class, 'edit'])->name('overheads.edit');
-    Route::put('/overheads/{overhead}', [App\Http\Controllers\OverheadController::class, 'update'])->name('overheads.update');
-    Route::delete('/overheads/{overhead}', [App\Http\Controllers\OverheadController::class, 'destroy'])->name('overheads.destroy');
-    
-    // Overhead Categories routes (Master Data for Finance)
-    Route::get('/overhead-categories', [App\Http\Controllers\OverheadCategoryController::class, 'index'])->name('overhead-categories.index');
-    Route::get('/overhead-categories/create', [App\Http\Controllers\OverheadCategoryController::class, 'create'])->name('overhead-categories.create');
-    Route::post('/overhead-categories', [App\Http\Controllers\OverheadCategoryController::class, 'store'])->name('overhead-categories.store');
-    Route::get('/overhead-categories/{overheadCategory}', [App\Http\Controllers\OverheadCategoryController::class, 'show'])->name('overhead-categories.show');
-    Route::get('/overhead-categories/{overheadCategory}/edit', [App\Http\Controllers\OverheadCategoryController::class, 'edit'])->name('overhead-categories.edit');
-    Route::put('/overhead-categories/{overheadCategory}', [App\Http\Controllers\OverheadCategoryController::class, 'update'])->name('overhead-categories.update');
-    Route::delete('/overhead-categories/{overheadCategory}', [App\Http\Controllers\OverheadCategoryController::class, 'destroy'])->name('overhead-categories.destroy');
-});
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

@@ -18,7 +18,7 @@ class CustomerController extends Controller
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         $search = $request->get('search', '');
         
-        $customers = Customer::withCount('expeditions')
+        $customers = Customer::withCount('orders')
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -73,8 +73,8 @@ class CustomerController extends Controller
      */
     public function show(Customer $customer): Response
     {
-        $customer->load(['expeditions' => function ($query) {
-            $query->with(['route:id,name', 'industrySector:id,name'])
+        $customer->load(['orders' => function ($query) {
+            $query->with(['industrySector:id,name'])
                   ->orderBy('created_at', 'desc')
                   ->limit(10);
         }]);
@@ -121,8 +121,8 @@ class CustomerController extends Controller
      */
     public function destroy(Customer $customer)
     {
-        if ($customer->expeditions()->exists()) {
-            return back()->withErrors(['delete' => 'Cannot delete customer with existing expeditions.']);
+        if ($customer->orders()->exists()) {
+            return back()->withErrors(['delete' => 'Cannot delete customer with existing orders.']);
         }
 
         $customer->delete();

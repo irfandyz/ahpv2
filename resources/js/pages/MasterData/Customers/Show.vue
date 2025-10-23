@@ -5,7 +5,7 @@
       <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <div>
           <h1 class="text-2xl font-bold">Customer Details</h1>
-          <p class="text-gray-600">View customer information and related expeditions</p>
+          <p class="text-gray-600">View customer information and related orders</p>
         </div>
         <div class="flex items-center space-x-3">
           <Link :href="route('customers.edit', customer.id)" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
@@ -115,8 +115,8 @@
             <CardContent>
               <div class="space-y-4">
                 <div class="text-center">
-                  <div class="text-3xl font-bold text-blue-600">{{ customer.expeditions?.length || 0 }}</div>
-                  <div class="text-sm text-gray-500">Total Expeditions</div>
+                  <div class="text-3xl font-bold text-blue-600">{{ customer.orders?.length || 0 }}</div>
+                  <div class="text-sm text-gray-500">Total Orders</div>
                 </div>
                 <div class="text-center">
                   <div class="text-3xl font-bold text-green-600">{{ formatDate(customer.created_at, 'year') }}</div>
@@ -132,9 +132,9 @@
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent class="space-y-3">
-              <Link :href="route('expeditions.create')" class="w-full inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+              <Link :href="route('orders.create')" class="w-full inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 <Icon name="plus" class="mr-2 h-4 w-4" />
-                New Expedition
+                New Order
               </Link>
               <Link :href="route('customers.edit', customer.id)" class="w-full inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
                 <Icon name="edit" class="mr-2 h-4 w-4" />
@@ -145,21 +145,21 @@
         </div>
       </div>
 
-      <!-- Recent Expeditions -->
+      <!-- Recent Orders -->
       <Card>
         <CardHeader>
-          <CardTitle>Recent Expeditions</CardTitle>
+          <CardTitle>Recent Orders</CardTitle>
           <CardDescription>
-            Latest expeditions for this customer
+            Latest orders for this customer
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div v-if="customer.expeditions && customer.expeditions.length > 0" class="overflow-x-auto">
+          <div v-if="customer.orders && customer.orders.length > 0" class="overflow-x-auto">
             <table class="w-full">
               <thead class="bg-gray-50">
                 <tr>
                   <th class="text-left font-medium p-4">Order Number</th>
-                  <th class="text-left font-medium p-4">Route</th>
+                  <th class="text-left font-medium p-4">Industry Sector</th>
                   <th class="text-left font-medium p-4">Origin</th>
                   <th class="text-left font-medium p-4">Destination</th>
                   <th class="text-left font-medium p-4">Created</th>
@@ -167,24 +167,24 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200">
-                <tr v-for="expedition in customer.expeditions" :key="expedition.id" class="hover:bg-gray-50">
+                <tr v-for="order in customer.orders" :key="order.id" class="hover:bg-gray-50">
                   <td class="p-4">
-                    <div class="font-medium text-gray-900">{{ expedition.order_number }}</div>
+                    <div class="font-medium text-gray-900">{{ order.order_number }}</div>
                   </td>
                   <td class="p-4">
-                    <span class="text-sm">{{ expedition.route?.name || 'N/A' }}</span>
+                    <span class="text-sm">{{ order.industry_sector?.name || 'N/A' }}</span>
                   </td>
                   <td class="p-4">
-                    <span class="text-sm">{{ expedition.origin }}</span>
+                    <span class="text-sm">{{ order.origin }}</span>
                   </td>
                   <td class="p-4">
-                    <span class="text-sm">{{ expedition.destination }}</span>
+                    <span class="text-sm">{{ order.destination }}</span>
                   </td>
                   <td class="p-4">
-                    <span class="text-sm">{{ formatDate(expedition.created_at) }}</span>
+                    <span class="text-sm">{{ formatDate(order.created_at) }}</span>
                   </td>
                   <td class="p-4">
-                    <Link :href="route('expeditions.show', expedition.id)" class="text-blue-600 hover:text-blue-800">
+                    <Link :href="route('orders.show', order.id)" class="text-blue-600 hover:text-blue-800">
                       <Icon name="eye" class="h-4 w-4" />
                     </Link>
                   </td>
@@ -194,11 +194,11 @@
           </div>
           <div v-else class="p-8 text-center text-gray-500">
             <Icon name="package" class="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <p class="text-lg font-medium">No expeditions yet</p>
-            <p class="text-sm">This customer hasn't had any expeditions yet.</p>
-            <Link :href="route('expeditions.create')" class="mt-4 inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+            <p class="text-lg font-medium">No orders yet</p>
+            <p class="text-sm">This customer hasn't had any orders yet.</p>
+            <Link :href="route('orders.create')" class="mt-4 inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
               <Icon name="plus" class="mr-2 h-4 w-4" />
-              Create First Expedition
+              Create First Order
             </Link>
           </div>
         </CardContent>
@@ -217,12 +217,12 @@ import CardDescription from '@/components/ui/card/CardDescription.vue'
 import CardHeader from '@/components/ui/card/CardHeader.vue'
 import CardTitle from '@/components/ui/card/CardTitle.vue'
 
-interface Expedition {
+interface Order {
   id: number
   order_number: string
   origin: string
   destination: string
-  route?: {
+  industry_sector?: {
     id: number
     name: string
   }
@@ -239,7 +239,7 @@ interface Customer {
   pic_name?: string
   pic_phone?: string
   due_date?: number | null
-  expeditions?: Expedition[]
+  orders?: Order[]
   created_at: string
   updated_at: string
 }

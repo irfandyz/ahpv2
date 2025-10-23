@@ -14,6 +14,7 @@ class Vendor extends Model
      */
     protected $fillable = [
         'company',
+        'type',
         'address',
         'city',
         'pic',
@@ -26,10 +27,21 @@ class Vendor extends Model
     ];
 
     /**
-     * Get the expeditions for this vendor.
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
      */
-    public function expeditions(): HasMany
+    protected $casts = [
+        'due_date' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    /**
+     * Get the order costs for this vendor.
+     */
+    public function orderCosts(): HasMany
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(OrderCost::class);
     }
 }

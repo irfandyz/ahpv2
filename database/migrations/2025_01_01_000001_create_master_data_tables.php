@@ -19,17 +19,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Routes
-        Schema::create('routes', function (Blueprint $table) {
-            $table->id();
-            $table->string('code');
-            $table->enum('moda', ['LAND', 'SEA', 'AIR', 'IMPORT SEA', 'IMPORT AIR', 'EXPORT SEA', 'EXPORT AIR', 'WAREHOUSE / STORAGE'])->nullable();
-            $table->string('name');
-            $table->text('description')->nullable();
-            $table->decimal('ratio_cost', 10, 2)->nullable();
-            $table->timestamps();
-        });
-
         // Fleet Types
         Schema::create('fleet_types', function (Blueprint $table) {
             $table->id();
@@ -49,7 +38,9 @@ return new class extends Migration
             $table->string('phone');
             $table->string('moda');
             $table->string('fleet');
+            $table->string('type')->default('Perseroan Terbatas');
             $table->text('area_service_coverage');
+            $table->integer('due_date')->default(0);
             $table->timestamps();
         });
 
@@ -57,12 +48,14 @@ return new class extends Migration
         Schema::create('customers', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->text('address');
+            $table->text('address')->nullable();
+            $table->string('city')->nullable();
             $table->string('phone');
-            $table->string('email');
-            $table->string('npwp');
-            $table->string('pic_name');
-            $table->string('pic_phone');
+            $table->string('email')->nullable();
+            $table->string('npwp')->nullable();
+            $table->string('pic_name')->nullable();
+            $table->string('pic_phone')->nullable();
+            $table->integer('due_date')->default(0);
             $table->timestamps();
         });
 
@@ -70,28 +63,12 @@ return new class extends Migration
         Schema::create('consignees', function (Blueprint $table) {
             $table->id();
             $table->string('company');
-            $table->text('address');
-            $table->string('phone');
-            $table->string('email');
-            $table->timestamps();
-        });
-
-        Schema::create('experiences', function (Blueprint $table) {
-            $table->id();
-            $table->integer('month')->array_range(1, 12);
-            $table->integer('year');
-            $table->date('date_start');
-            $table->date('date_end');
-            $table->text('title')->nullable();
-            $table->text('description')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('experience_files', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('experience_id')->constrained('experiences');
-            $table->string('file');
-            $table->enum('type', ['image', 'video']);
+            $table->text('address')->nullable();
+            $table->string('city')->nullable();
+            $table->string('phone')->nullable();
+            $table->string('email')->nullable();
+            $table->string('pic')->nullable();
+            $table->string('title_pic')->nullable();
             $table->timestamps();
         });
     }
@@ -105,9 +82,6 @@ return new class extends Migration
         Schema::dropIfExists('customers');
         Schema::dropIfExists('vendors');
         Schema::dropIfExists('fleet_types');
-        Schema::dropIfExists('routes');
         Schema::dropIfExists('industry_sectors');
-        Schema::dropIfExists('experiences');
-        Schema::dropIfExists('experience_files');
     }
 };

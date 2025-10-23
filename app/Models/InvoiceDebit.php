@@ -10,54 +10,34 @@ class InvoiceDebit extends Model
 {
     use HasFactory;
 
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<string>
+     */
     protected $fillable = [
         'invoice_id',
-        'date',
-        'amount',
+        'file',
         'description',
-        'attachment',
-        'created_by',
-    ];
-
-    protected $casts = [
-        'date' => 'date',
-        'amount' => 'integer',
-    ];
-
-    protected $appends = [
-        'attachment_url',
-        'formatted_amount',
+        'amount',
     ];
 
     /**
-     * Get the invoice that owns the debit.
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'amount' => 'integer',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
+
+    /**
+     * Get the invoice that owns the invoice debit.
      */
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
-    }
-
-    /**
-     * Get the user who created the debit.
-     */
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by');
-    }
-
-    /**
-     * Get the formatted amount.
-     */
-    public function getFormattedAmountAttribute(): string
-    {
-        return 'IDR ' . number_format($this->amount, 0, ',', '.');
-    }
-
-    /**
-     * Get attachment URL.
-     */
-    public function getAttachmentUrlAttribute(): ?string
-    {
-        return $this->attachment ? \Illuminate\Support\Facades\Storage::url($this->attachment) : null;
     }
 }

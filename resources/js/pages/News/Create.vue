@@ -172,6 +172,7 @@ const submitForm = () => {
         }
     })
     
+    
     router.post(route('news.store'), formData, {
         forceFormData: true,
         onStart: () => {
@@ -194,6 +195,7 @@ const getFileIcon = (type: string) => {
     const fileType = fileTypes.find(ft => ft.value === type)
     return fileType?.icon || File
 }
+
 
 </script>
 

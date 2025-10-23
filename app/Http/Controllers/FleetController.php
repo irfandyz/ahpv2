@@ -6,80 +6,99 @@ use App\Models\Fleet;
 use App\Models\FleetType;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class FleetController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display a listing of fleets.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Fleet::query()
-            ->with(['fleetType', 'expeditions'])
-            ->withCount('expeditions')
-            ->orderBy('plate_number');
+        $perPage = $request->get('per_page', 15);
+        $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
+        $search = trim((string) $request->get('search', ''));
+        
+        $fleetsQuery = Fleet::with(['fleetType'])->withCount('orderCosts');
 
-        // Search functionality
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('plate_number', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%")
-                  ->orWhereHas('fleetType', function ($q2) use ($search) {
-                      $q2->where('name', 'like', "%{$search}%");
-                  });
+        if ($search !== '') {
+            $fleetsQuery->where(function ($query) use ($search) {
+                $like = "%{$search}%";
+                $query->where('plate_number', 'like', $like)
+                      ->orWhere('description', 'like', $like)
+                      ->orWhereHas('fleetType', function ($q) use ($like) {
+                          $q->where('name', 'like', $like);
+                      });
             });
         }
 
-        $fleets = $query->paginate(15)->withQueryString();
+        $fleets = $fleetsQuery->orderBy('plate_number')
+            ->paginate($perPage)
+            ->withQueryString();
 
         return Inertia::render('MasterData/Fleets/Index', [
             'fleets' => $fleets,
-            'filters' => $request->only(['search']),
+            'filters' => [
+                'search' => $search,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Show the form for creating a new fleet.
      */
-    public function create()
+    public function create(): Response
     {
         $fleetTypes = FleetType::orderBy('name')->get();
-
+        
         return Inertia::render('MasterData/Fleets/Create', [
             'fleetTypes' => $fleetTypes,
         ]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Store a newly created fleet.
      */
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'plate_number' => 'required|string|max:255|unique:fleets',
+            'description' => 'nullable|string',
             'fleet_type_id' => 'required|exists:fleet_types,id',
-            'plate_number' => 'required|string|max:20|unique:shippings,plate_number',
-            'description' => 'nullable|string|max:500',
         ]);
 
         Fleet::create($validated);
 
         return redirect()->route('fleets.index')
-            ->with('success', 'Fleet vehicle created successfully.');
+            ->with('success', 'Fleet created successfully!');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified fleet.
      */
-    public function show(Fleet $fleet)
+    public function show(Fleet $fleet): Response
     {
-        $fleet->load(['fleetType', 'expeditions' => function ($query) {
-            $query->with(['fleetCosts'])
-                  ->latest();
-        }]);
+        $fleet->load([
+            'fleetType',
+            'orderCosts' => function ($query) {
+                $query->with([
+                    'order' => function ($orderQuery) {
+                        $orderQuery->with('customer:id,name');
+                    },
+                    'orderCostDetails',
+                ])->orderBy('created_at', 'desc');
+            }
+        ]);
 
         // Calculate analytics data
         $analytics = $this->calculateFleetAnalytics($fleet);
+
+        // Add total cost to each order cost
+        $fleet->order_costs = $fleet->orderCosts->map(function ($orderCost) {
+            $orderCost->total_cost = $orderCost->orderCostDetails->sum('amount');
+            return $orderCost;
+        });
 
         return Inertia::render('MasterData/Fleets/Show', [
             'fleet' => $fleet,
@@ -88,12 +107,12 @@ class FleetController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Show the form for editing the specified fleet.
      */
-    public function edit(Fleet $fleet)
+    public function edit(Fleet $fleet): Response
     {
         $fleetTypes = FleetType::orderBy('name')->get();
-
+        
         return Inertia::render('MasterData/Fleets/Edit', [
             'fleet' => $fleet,
             'fleetTypes' => $fleetTypes,
@@ -101,95 +120,54 @@ class FleetController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Update the specified fleet.
      */
     public function update(Request $request, Fleet $fleet)
     {
         $validated = $request->validate([
+            'plate_number' => 'required|string|max:255|unique:fleets,plate_number,' . $fleet->id,
+            'description' => 'nullable|string',
             'fleet_type_id' => 'required|exists:fleet_types,id',
-            'plate_number' => 'required|string|max:20|unique:fleets,plate_number,' . $fleet->id,
-            'description' => 'nullable|string|max:500',
         ]);
 
         $fleet->update($validated);
 
         return redirect()->route('fleets.index')
-            ->with('success', 'Fleet vehicle updated successfully.');
+            ->with('success', 'Fleet updated successfully!');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified fleet.
      */
     public function destroy(Fleet $fleet)
     {
-        // Check if fleet has associated expeditions
-        if ($fleet->expeditions()->exists()) {
+        // Check if fleet has order costs
+        if ($fleet->orderCosts()->count() > 0) {
             return redirect()->route('fleets.index')
-                ->with('error', 'Cannot delete fleet vehicle. It has associated expeditions.');
+                ->with('error', 'Cannot delete fleet with existing order costs!');
         }
 
         $fleet->delete();
 
         return redirect()->route('fleets.index')
-            ->with('success', 'Fleet vehicle deleted successfully.');
+            ->with('success', 'Fleet deleted successfully!');
     }
 
     /**
-     * Calculate fleet analytics based on expeditions
+     * Calculate fleet analytics (simplified)
      */
     private function calculateFleetAnalytics(Fleet $fleet): array
     {
-        $expeditions = $fleet->expeditions;
-        
-        $completedExpeditions = $expeditions->where('status', 'completed');
-        $otherExpeditions = $expeditions->where('status', '!=', 'completed');
-        
-        $completedSales = 0;
-        $completedCosts = 0;
-        $otherSales = 0;
-        $otherCosts = 0;
-        
-        foreach ($expeditions as $expedition) {
-            $salesAmount = 0;
-            $totalCost = 0;
-            
-            if ($expedition->fleetCosts) {
-                $salesAmount = $expedition->fleetCosts->sales_amount ?? 0;
-                $totalCost = $expedition->fleetCosts->total_cost ?? 0;
-            }
-            
-            if ($expedition->status === 'completed') {
-                $completedSales += $salesAmount;
-                $completedCosts += $totalCost;
-            } else {
-                $otherSales += $salesAmount;
-                $otherCosts += $totalCost;
-            }
-        }
+        $orderCosts = $fleet->orderCosts;
         
         return [
-            'completed' => [
-                'count' => $completedExpeditions->count(),
-                'sales' => $completedSales,
-                'costs' => $completedCosts,
-                'profit' => $completedSales - $completedCosts,
-                'profit_margin' => $completedSales > 0 ? (($completedSales - $completedCosts) / $completedSales) * 100 : 0,
-            ],
-            'other' => [
-                'count' => $otherExpeditions->count(),
-                'sales' => $otherSales,
-                'costs' => $otherCosts,
-                'profit' => $otherSales - $otherCosts,
-                'profit_margin' => $otherSales > 0 ? (($otherSales - $otherCosts) / $otherSales) * 100 : 0,
-            ],
             'total' => [
-                'count' => $expeditions->count(),
-                'sales' => $completedSales + $otherSales,
-                'costs' => $completedCosts + $otherCosts,
-                'profit' => ($completedSales + $otherSales) - ($completedCosts + $otherCosts),
-                'profit_margin' => ($completedSales + $otherSales) > 0 ? 
-                    ((($completedSales + $otherSales) - ($completedCosts + $otherCosts)) / ($completedSales + $otherSales)) * 100 : 0,
-            ]
+                'count' => $orderCosts->count(),
+                'sales' => 0,
+                'costs' => 0,
+                'profit' => 0,
+                'profit_margin' => 0,
+            ],
         ];
     }
 }

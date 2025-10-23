@@ -17,6 +17,8 @@ class Fleet extends Model
         'fleet_type_id',
         'plate_number',
         'description',
+        'capacity',
+        'status',
     ];
 
     /**
@@ -28,11 +30,11 @@ class Fleet extends Model
     }
 
     /**
-     * Get the expeditions for this fleet.
+     * Get the order costs for this fleet.
      */
-    public function expeditions(): HasMany
+    public function orderCosts(): HasMany
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(OrderCost::class);
     }
     
 }

@@ -13,21 +13,20 @@ import {
     Users, 
     Tag, 
     Building2, 
-    BarChart3, 
     Plus,
     Settings,
     FileText,
-    MapPin,
     UserCheck,
     Newspaper,
     Images,
+    ShoppingCart,
     Receipt
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 import { useRole } from '@/composables/useRole';
 import { computed } from 'vue';
 
-const { canAccessExpeditions, canAccessMasterData, canAccessAnalytics, canAccessContent, canAccessFinance, isDeveloper } = useRole();
+const { canAccessOrders, canAccessInvoices, canAccessMasterData, canAccessContent, isDeveloper } = useRole();
 
 const sidebarSections = computed((): SidebarSection[] => {
     const sections: SidebarSection[] = [
@@ -43,54 +42,40 @@ const sidebarSections = computed((): SidebarSection[] => {
         },
     ];
 
-    // Add Analytics if user has access (developer, superadmin, operator, finance)
-    if (canAccessAnalytics()) {
-        sections[0].items.push({
-            title: 'Cost & Sales Analytics',
-            href: '/analytics',
-            icon: BarChart3,
-        });
-    }
-
-    // Add Expeditions section if user has access (developer, superadmin, operator)
-    if (canAccessExpeditions()) {
+    // Add Orders section if user has access (developer, superadmin, operator)
+    if (canAccessOrders()) {
         sections.push({
-            title: 'Expeditions',
+            title: 'Orders',
             items: [
                 {
-                    title: 'All Expeditions',
-                    href: '/expeditions',
-                    icon: Truck,
+                    title: 'All Orders',
+                    href: '/orders',
+                    icon: ShoppingCart,
                 },
                 {
                     title: 'Create New',
-                    href: '/expeditions/create',
+                    href: '/orders/create',
                     icon: Plus,
                 }
             ],
         });
     }
 
-    // Add Finance section (accessible to developer and finance only)
-    if (canAccessFinance()) {
+    // Add Invoice section if user has access (finance, developer)
+    if (canAccessInvoices()) {
         sections.push({
-            title: 'Finance',
+            title: 'Invoice',
             items: [
                 {
-                    title: 'Invoices',
+                    title: 'All Invoices',
                     href: '/invoices',
-                    icon: FileText,
-                },
-                {
-                    title: 'Overhead',
-                    href: '/overheads',
                     icon: Receipt,
                 },
                 {
-                    title: 'Overhead Categories',
-                    href: '/overhead-categories',
-                    icon: Tag,
-                },
+                    title: 'Create New',
+                    href: '/invoices/create-step1',
+                    icon: Plus,
+                }
             ],
         });
     }
@@ -114,11 +99,6 @@ const sidebarSections = computed((): SidebarSection[] => {
                     title: 'Customers',
                     href: '/customers',
                     icon: Users,
-                },
-                {
-                    title: 'Routes',
-                    href: '/routes',
-                    icon: Tag,
                 },
                 {
                     title: 'Fleet Types',

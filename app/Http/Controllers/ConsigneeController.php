@@ -14,7 +14,7 @@ class ConsigneeController extends Controller
      */
     public function index(): Response
     {
-        $consignees = Consignee::withCount('expeditions')
+        $consignees = Consignee::withCount('orders')
             ->orderBy('company')
             ->paginate(10);
 
@@ -54,7 +54,7 @@ class ConsigneeController extends Controller
      */
     public function show(Consignee $consignee): Response
     {
-        $consignee->load(['expeditions' => function ($query) {
+        $consignee->load(['orders' => function ($query) {
             $query->latest()->take(5);
         }]);
 
@@ -96,9 +96,9 @@ class ConsigneeController extends Controller
      */
     public function destroy(Consignee $consignee)
     {
-        if ($consignee->expeditions()->exists()) {
+        if ($consignee->orders()->exists()) {
             return redirect()->route('consignees.index')
-                ->with('error', 'Cannot delete consignee with associated expeditions.');
+                ->with('error', 'Cannot delete consignee with associated orders.');
         }
 
         $consignee->delete();

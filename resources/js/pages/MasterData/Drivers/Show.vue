@@ -5,7 +5,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-2xl font-bold">Driver Details</h1>
-          <p class="text-muted-foreground">View driver information and associated expeditions</p>
+          <p class="text-muted-foreground">View driver information and associated orders</p>
         </div>
         <div class="flex space-x-3">
           <Link :href="route('drivers.edit', driver.id)" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
@@ -58,8 +58,8 @@
                 <p class="text-base">{{ formatDate(driver.updated_at) }}</p>
               </div>
                              <div>
-                 <Label class="text-sm font-medium text-gray-500">Total Expeditions</Label>
-                 <p class="text-base font-semibold">{{ driver.expeditions?.length || 0 }}</p>
+                 <Label class="text-sm font-medium text-gray-500">Total Orders</Label>
+                 <p class="text-base font-semibold">{{ driver.orders?.length || 0 }}</p>
                </div>
             </div>
           </div>
@@ -68,16 +68,16 @@
 
       <!-- Analytics Section -->
       <div v-if="analytics" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Completed Expeditions Analytics -->
+        <!-- Completed Orders Analytics -->
         <Card>
           <CardHeader>
             <CardTitle class="flex items-center">
               <Icon name="trending-up" class="h-5 w-5 mr-2 text-green-600" />
-              Completed Expeditions
+              Completed Orders
               <Badge variant="secondary" class="ml-2">{{ analytics.completed.count }}</Badge>
             </CardTitle>
             <CardDescription>
-              Financial performance for completed expeditions
+              Financial performance for completed orders
             </CardDescription>
           </CardHeader>
           <CardContent class="space-y-4">
@@ -110,7 +110,7 @@
           </CardContent>
         </Card>
 
-        <!-- Other Status Expeditions Analytics -->
+        <!-- Other Status Orders Analytics -->
         <Card>
         <CardHeader>
             <CardTitle class="flex items-center">
@@ -119,7 +119,7 @@
               <Badge variant="secondary" class="ml-2">{{ analytics.other.count }}</Badge>
             </CardTitle>
           <CardDescription>
-              Financial performance for pending/in-progress expeditions
+              Financial performance for pending/in-progress orders
           </CardDescription>
         </CardHeader>
           <CardContent class="space-y-4">
@@ -200,90 +200,90 @@
         <CardContent class="text-center py-8">
           <Icon name="bar-chart" class="mx-auto h-12 w-12 text-gray-400 mb-4" />
           <h3 class="text-lg font-medium text-gray-900 mb-2">Analytics Not Available</h3>
-          <p class="text-gray-500">Financial analytics will be displayed here when the driver has associated expeditions with cost data.</p>
+          <p class="text-gray-500">Financial analytics will be displayed here when the driver has associated orders with cost data.</p>
         </CardContent>
       </Card>
 
-      <!-- Expedition History Section -->
+      <!-- Order History Section -->
       <Card>
         <CardHeader>
           <CardTitle class="flex items-center">
             <Icon name="history" class="h-5 w-5 mr-2 text-orange-600" />
-            Expedition History
-            <Badge variant="secondary" class="ml-2">{{ driver.expeditions?.length || 0 }}</Badge>
+            Order History
+            <Badge variant="secondary" class="ml-2">{{ driver.orders?.length || 0 }}</Badge>
           </CardTitle>
           <CardDescription>
-            Complete history of expeditions associated with this driver with financial details
+            Complete history of orders associated with this driver with financial details
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div v-if="driver.expeditions && driver.expeditions.length > 0" class="space-y-4">
-            <!-- Display expeditions based on current page -->
-            <div v-for="expedition in displayedExpeditions" :key="expedition.id" 
+          <div v-if="driver.orders && driver.orders.length > 0" class="space-y-4">
+            <!-- Display orders based on current page -->
+            <div v-for="order in displayedOrders" :key="order.id" 
                  class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
               <div class="flex items-center space-x-4">
                 <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
                   <Icon name="package" class="h-5 w-5 text-blue-600" />
                 </div>
                 <div>
-                  <h4 class="font-medium text-gray-900">{{ getExpeditionTitle(expedition) }}</h4>
-                  <p v-if="expedition.description" class="text-sm text-gray-600">
-                    {{ expedition.description }}
+                  <h4 class="font-medium text-gray-900">{{ getOrderTitle(order) }}</h4>
+                  <p v-if="order.description" class="text-sm text-gray-600">
+                    {{ order.description }}
                   </p>
                   <div class="flex items-center space-x-4 mt-2">
                     <div class="flex items-center space-x-2">
                       <Icon name="calendar" class="h-3 w-3 text-gray-400" />
                       <span class="text-xs text-gray-500">
-                        {{ formatDate(expedition.created_at) }}
+                        {{ formatDate(order.created_at) }}
                       </span>
                     </div>
                     <div class="flex items-center space-x-2">
                       <span class="text-xs text-gray-500">
-                        Sales: {{ formatCurrency(getExpeditionSales(expedition)) }}
+                        Sales: {{ formatCurrency(getOrderSales(order)) }}
                       </span>
                     </div>
                     <div class="flex items-center space-x-2">
                       <span class="text-xs text-gray-500">
-                        Cost: {{ formatCurrency(getExpeditionCost(expedition)) }}
+                        Cost: {{ formatCurrency(getOrderCost(order)) }}
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
               <div class="flex flex-col items-end space-y-2">
-                <Badge variant="outline">{{ expedition.status || 'Unknown' }}</Badge>
-                <Badge variant="secondary" class="text-xs">{{ expedition.expedition_type || 'N/A' }}</Badge>
+                <Badge variant="outline">{{ order.status || 'Unknown' }}</Badge>
+                <Badge variant="secondary" class="text-xs">{{ order.order_type || 'N/A' }}</Badge>
               </div>
             </div>
             
             <!-- Load More Button -->
-            <div v-if="hasMoreExpeditions" class="text-center pt-4">
+            <div v-if="hasMoreOrders" class="text-center pt-4">
               <Button 
                 variant="outline" 
-                @click="loadMoreExpeditions"
+                @click="loadMoreOrders"
                 class="w-full"
               >
                 <Icon name="chevron-down" class="mr-2 h-4 w-4" />
-                Show {{ Math.min(10, remainingExpeditions) }} More
+                Show {{ Math.min(10, remainingOrders) }} More
               </Button>
             </div>
             
             <!-- Show All Button -->
-            <div v-if="!hasMoreExpeditions && driver.expeditions && driver.expeditions.length > 10" class="text-center pt-4">
+            <div v-if="!hasMoreOrders && driver.orders && driver.orders.length > 10" class="text-center pt-4">
               <Button 
                 variant="outline" 
-                @click="showAllExpeditions"
+                @click="showAllOrders"
                 class="w-full"
               >
                 <Icon name="eye" class="mr-2 h-4 w-4" />
-                Show All Expeditions
+                Show All Orders
               </Button>
             </div>
           </div>
           <div v-else class="text-center py-8">
             <Icon name="package" class="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 class="text-lg font-medium text-gray-900 mb-2">No Expeditions Yet</h3>
-            <p class="text-gray-500">This driver hasn't been associated with any expeditions yet.</p>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">No Orders Yet</h3>
+            <p class="text-gray-500">This driver hasn't been associated with any orders yet.</p>
           </div>
         </CardContent>
       </Card>
@@ -361,12 +361,12 @@ import DialogHeader from '@/components/ui/dialog/DialogHeader.vue'
 import DialogTitle from '@/components/ui/dialog/DialogTitle.vue'
 import Label from '@/components/ui/label/Label.vue'
 
-interface Expedition {
+interface Order {
   id: number
   order_number: string
   origin: string
   destination: string
-  expedition_type?: string
+  order_type?: string
   description?: string
   status?: string
   created_at: string
@@ -412,7 +412,7 @@ interface Driver {
   address?: string
   created_at: string
   updated_at: string
-  expeditions?: Expedition[]
+  orders?: Order[]
 }
 
 interface Props {
@@ -425,7 +425,7 @@ const showDeleteDialog = ref(false)
 const isDeleting = ref(false)
 
 // Pagination state
-const expeditionsPerPage = ref(10)
+const ordersPerPage = ref(10)
 const currentPage = ref(1)
 const showAll = ref(false)
 
@@ -450,47 +450,47 @@ const formatCurrency = (amount: number | undefined) => {
   }).format(amount)
 }
 
-const getExpeditionTitle = (expedition: Expedition) => {
-  return `${expedition.order_number} - ${expedition.origin} → ${expedition.destination}`;
+const getOrderTitle = (order: Order) => {
+  return `${order.order_number} - ${order.origin} → ${order.destination}`;
 };
 
-const getExpeditionSales = (expedition: Expedition) => {
-  if (expedition.expedition_type === 'fleet' && expedition.fleet_costs?.sales_amount) {
-    return expedition.fleet_costs.sales_amount;
+const getOrderSales = (order: Order) => {
+  if (order.order_type === 'fleet' && order.fleet_costs?.sales_amount) {
+    return order.fleet_costs.sales_amount;
   }
-  if (expedition.expedition_type === 'vendor' && expedition.vendor_costs?.sales_amount) {
-    return expedition.vendor_costs.sales_amount;
+  if (order.order_type === 'vendor' && order.vendor_costs?.sales_amount) {
+    return order.vendor_costs.sales_amount;
   }
   return 0;
 };
 
-const getExpeditionCost = (expedition: Expedition) => {
-  if (expedition.expedition_type === 'fleet' && expedition.fleet_costs?.total_cost) {
-    return expedition.fleet_costs.total_cost;
+const getOrderCost = (order: Order) => {
+  if (order.order_type === 'fleet' && order.fleet_costs?.total_cost) {
+    return order.fleet_costs.total_cost;
   }
-  if (expedition.expedition_type === 'vendor' && expedition.vendor_costs?.total_cost) {
-    return expedition.vendor_costs.total_cost;
+  if (order.order_type === 'vendor' && order.vendor_costs?.total_cost) {
+    return order.vendor_costs.total_cost;
   }
   return 0;
 };
 
 // Computed properties for pagination
-const displayedExpeditions = computed(() => {
-  if (!props.driver.expeditions) return []
-  if (showAll.value) return props.driver.expeditions
-  return props.driver.expeditions.slice(0, currentPage.value * expeditionsPerPage.value)
+const displayedOrders = computed(() => {
+  if (!props.driver.orders) return []
+  if (showAll.value) return props.driver.orders
+  return props.driver.orders.slice(0, currentPage.value * ordersPerPage.value)
 })
 
-const hasMoreExpeditions = computed(() => {
-  if (!props.driver.expeditions) return false
+const hasMoreOrders = computed(() => {
+  if (!props.driver.orders) return false
   if (showAll.value) return false
-  return currentPage.value * expeditionsPerPage.value < props.driver.expeditions.length
+  return currentPage.value * ordersPerPage.value < props.driver.orders.length
 })
 
-const remainingExpeditions = computed(() => {
-  if (!props.driver.expeditions) return 0
+const remainingOrders = computed(() => {
+  if (!props.driver.orders) return 0
   if (showAll.value) return 0
-  return props.driver.expeditions.length - (currentPage.value * expeditionsPerPage.value)
+  return props.driver.orders.length - (currentPage.value * ordersPerPage.value)
 })
 
 const getStatusVariant = (status: string | undefined) => {
@@ -508,11 +508,11 @@ const getStatusVariant = (status: string | undefined) => {
 }
 
 // Pagination methods
-const loadMoreExpeditions = () => {
+const loadMoreOrders = () => {
   currentPage.value++
 }
 
-const showAllExpeditions = () => {
+const showAllOrders = () => {
   showAll.value = true
 }
 

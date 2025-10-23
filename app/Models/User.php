@@ -45,11 +45,11 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the expeditions for this user.
+     * Get the orders created by this user.
      */
-    public function expeditions(): HasMany
+    public function createdOrders(): HasMany
     {
-        return $this->hasMany(Expedition::class);
+        return $this->hasMany(Order::class, 'created_by');
     }
 
     /**
@@ -84,35 +84,4 @@ class User extends Authenticatable
         return $this->hasRole('superadmin');
     }
 
-    /**
-     * Get the invoices created by the user.
-     */
-    public function createdInvoices()
-    {
-        return $this->hasMany(Invoice::class, 'created_by');
-    }
-
-    /**
-     * Get the invoice credits created by the user.
-     */
-    public function createdInvoiceCredits()
-    {
-        return $this->hasMany(InvoiceCredit::class, 'created_by');
-    }
-
-    /**
-     * Get the invoice debits created by the user.
-     */
-    public function createdInvoiceDebits()
-    {
-        return $this->hasMany(InvoiceDebit::class, 'created_by');
-    }
-
-    /**
-     * Get the overheads approved by the user.
-     */
-    public function approvedOverheads()
-    {
-        return $this->hasMany(Overhead::class, 'approved_by');
-    }
 }
