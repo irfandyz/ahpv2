@@ -4,28 +4,28 @@
     <!-- Modern Header with Gradient Background -->
     <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900">
       <div class="absolute inset-0 bg-black/20"></div>
-      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div class="text-center">
-          <div class="flex items-center justify-center mb-6">
-            <div class="p-4 bg-white/10 backdrop-blur-sm rounded-2xl">
-              <Car class="h-12 w-12 text-white" />
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-8 lg:space-y-0">
+          <div class="flex items-center space-x-5">
+            <div class="flex-shrink-0">
+              <div class="relative">
+                <div class="h-16 w-16 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-lg">
+                  <Car class="h-8 w-8 text-white" />
+                </div>
+              </div>
+            </div>
+            <div class="text-white">
+              <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Drivers</h1>
+              <p class="mt-2 text-lg text-blue-200">Manage your driver database and track performance</p>
             </div>
           </div>
-          <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">
-            Drivers
-          </h1>
-          <p class="text-xl text-white/80 mb-8 max-w-2xl mx-auto">
-            Manage drivers for shipping operations and fleet management
-          </p>
-          
-          <!-- Action Buttons -->
-          <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
             <Link
               v-if="canManageMasterData()"
               :href="route('drivers.create')"
-              class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 font-semibold"
+              class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300"
             >
-              <Plus class="h-5 w-5 mr-2" />
+              <Plus class="mr-3 h-5 w-5" />
               Add New Driver
             </Link>
           </div>
@@ -48,33 +48,45 @@
       <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl mb-8">
         <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
           <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
-            <div class="p-2 bg-blue-100 rounded-lg">
-              <Search class="h-5 w-5 text-blue-600" />
-            </div>
-            <span>Search & Filter</span>
+            <Search class="h-6 w-6 text-blue-600" />
+            <span>Search & Filters</span>
           </CardTitle>
+          <CardDescription class="text-gray-600 mt-2">
+            Find drivers quickly by name, contact, or address details.
+          </CardDescription>
         </CardHeader>
         <CardContent class="p-6">
-          <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:space-y-0 sm:space-x-4">
-            <div class="flex-1 relative">
-              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search class="h-5 w-5 text-gray-400" />
-              </div>
+          <div class="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-4">
+            <div class="flex-1 relative w-full">
+              <Search class="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
               <Input
                 v-model="searchQuery"
+                type="text"
                 placeholder="Search drivers by name, phone, email, or address..."
-                class="pl-10 w-full rounded-xl border-gray-200 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300"
+                class="pl-12 pr-12 h-12 rounded-xl border-gray-200 bg-white transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
               />
+              <button
+                v-if="searchQuery"
+                @click="clearSearch"
+                class="absolute right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400 hover:text-gray-600 transition-colors duration-200"
+              >
+                <X class="h-5 w-5" />
+              </button>
             </div>
-            <Button
-              v-if="searchQuery"
-              variant="outline"
-              @click="clearSearch"
-              class="shrink-0 rounded-xl border-gray-200 hover:border-gray-300 transition-all duration-300"
-            >
-              <X class="mr-2 h-4 w-4" />
-              Clear
-            </Button>
+            <div class="flex items-center space-x-3">
+              <Label for="per-page-select" class="text-sm font-medium text-gray-700 whitespace-nowrap">Show:</Label>
+              <select 
+                id="per-page-select" 
+                v-model="pageSize" 
+                @change="changePageSize"
+                class="w-[80px] h-12 rounded-xl border-gray-200 bg-white px-3 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-300"
+              >
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+              </select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -279,6 +291,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Plus, Search, Edit, Trash2, Eye, Car, Mail, Phone, FileText, X, ArrowRight, IdCard, Circle } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -316,6 +329,7 @@ const breadcrumbItems: BreadcrumbItem[] = [
 const { canManageMasterData } = useRole();
 
 const searchQuery = ref('');
+const pageSize = ref('15');
 
 const deleteForm = useForm({});
 
@@ -351,6 +365,11 @@ const deleteDriver = (driver: Driver) => {
 
 const clearSearch = () => {
     searchQuery.value = '';
+};
+
+const changePageSize = (event: Event) => {
+    const target = event.target as HTMLSelectElement;
+    pageSize.value = target.value;
 };
 </script>
 

@@ -4,28 +4,28 @@
     <!-- Modern Header with Gradient Background -->
     <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900">
       <div class="absolute inset-0 bg-black/20"></div>
-      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div class="text-center">
-          <div class="flex items-center justify-center mb-6">
-            <div class="p-4 bg-white/10 backdrop-blur-sm rounded-2xl">
-              <Building2 class="h-12 w-12 text-white" />
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-8 lg:space-y-0">
+          <div class="flex items-center space-x-5">
+            <div class="flex-shrink-0">
+              <div class="relative">
+                <div class="h-16 w-16 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-lg">
+                  <Building2 class="h-8 w-8 text-white" />
+                </div>
+              </div>
+            </div>
+            <div class="text-white">
+              <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Consignees</h1>
+              <p class="mt-2 text-lg text-blue-200">Manage your consignee master data efficiently</p>
             </div>
           </div>
-          <h1 class="text-4xl md:text-5xl font-bold text-white mb-4">
-            Consignees
-          </h1>
-          <p class="text-xl text-white/80 mb-8 max-w-2xl mx-auto">
-            Manage your consignee master data and delivery destinations
-          </p>
-          
-          <!-- Action Buttons -->
-          <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
             <Link
               v-if="canManageMasterData()"
               :href="route('consignees.create')"
-              class="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 font-semibold"
+              class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300"
             >
-              <Plus class="h-5 w-5 mr-2" />
+              <Plus class="mr-3 h-5 w-5" />
               Add New Consignee
             </Link>
           </div>
