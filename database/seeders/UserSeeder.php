@@ -21,8 +21,8 @@ class UserSeeder extends Seeder
                 'role' => 'developer',
             ],
             [
-                'name' => 'Super Admin',
-                'email' => 'superadmin@example.com',
+                'name' => 'Operation Manager',
+                'email' => 'operationmanager@example.com',
                 'password' => Hash::make('password'),
                 'role' => 'superadmin',
             ],
