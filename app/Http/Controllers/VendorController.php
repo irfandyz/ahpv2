@@ -94,6 +94,9 @@ class VendorController extends Controller
                     },
                     'orderCostDetails'
                 ])->orderBy('created_at', 'desc');
+            },
+            'priceLists' => function ($query) {
+                $query->orderBy('origin')->orderBy('destination');
             }
         ]);
 

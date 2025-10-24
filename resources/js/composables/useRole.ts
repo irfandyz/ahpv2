@@ -42,6 +42,20 @@ export function useRole() {
     };
 
     /**
+     * Check if user can view orders (developer, superadmin, operator, finance)
+     */
+    const canViewOrders = (): boolean => {
+        return hasAnyRole(['developer', 'superadmin', 'operator', 'finance']);
+    };
+
+    /**
+     * Check if user can manage orders (developer, superadmin, operator)
+     */
+    const canManageOrders = (): boolean => {
+        return hasAnyRole(['developer', 'superadmin', 'operator']);
+    };
+
+    /**
      * Check if user can access invoices (finance, developer)
      */
     const canAccessInvoices = (): boolean => {
@@ -77,6 +91,26 @@ export function useRole() {
         return hasRole('superadmin');
     };
 
+      /**
+     * Check if user can access price lists (all authenticated users)
+     */
+    const canAccessPriceLists = (): boolean => {
+        return !!user.value; // All authenticated users can access
+    };
+
+    /**
+     * Check if user can view price lists (all authenticated users)
+     */
+    const canViewPriceLists = (): boolean => {
+        return !!user.value; // All authenticated users can view
+    };
+
+    /**
+     * Check if user can manage price lists (all authenticated users)
+     */
+    const canManagePriceLists = (): boolean => {
+        return !!user.value; // All authenticated users can manage
+    };
 
     return {
         user,
@@ -85,10 +119,15 @@ export function useRole() {
         isDeveloper,
         isSuperAdmin,
         canAccessOrders,
+        canViewOrders,
+        canManageOrders,
         canAccessInvoices,
         canAccessMasterData,
         canManageMasterData,
         canAccessContent,
         canManageContent,
+        canAccessPriceLists,
+        canViewPriceLists,
+        canManagePriceLists,
     };
 }

@@ -9,6 +9,9 @@ use App\Http\Middleware\CheckAnalyticsAccess;
 use App\Http\Middleware\CheckContentManagementAccess;
 use App\Http\Middleware\CheckFinanceAccess;
 use App\Http\Middleware\CheckInvoiceAccess;
+use App\Http\Middleware\CheckPriceListAccess;
+use App\Http\Middleware\CheckOrderViewAccess;
+use App\Http\Middleware\CheckPriceListViewAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -38,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'content.management' => CheckContentManagementAccess::class,
             'finance.access' => CheckFinanceAccess::class,
             'invoice.access' => CheckInvoiceAccess::class,
+            'price-list.access' => CheckPriceListAccess::class,
+            'order.view' => CheckOrderViewAccess::class,
+            'price-list.view' => CheckPriceListViewAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -327,20 +327,20 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { 
-  ArrowLeft, 
-  Edit, 
-  Trash2, 
-  Star, 
-  StarOff, 
-  Eye, 
-  EyeOff,
-  Calendar,
-  User,
-  FileText,
+    ArrowLeft, 
+    Edit, 
+    Trash2, 
+    Star, 
+    StarOff, 
+    Eye, 
+    EyeOff,
+    Calendar,
+    User,
+    FileText,
   ImageIcon,
-  Video,
-  File,
-  Download,
+    Video,
+    File,
+    Download,
   ExternalLink,
   Newspaper,
   Plus
@@ -349,33 +349,33 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { useRole } from '@/composables/useRole'
 
 interface NewsFile {
-  id: number
-  file: string
-  original_name: string
-  alt_text: string
-  type: 'image' | 'video' | 'document'
-  sort_order: number
-  full_path: string
-  formatted_file_size: string
+    id: number
+    file: string
+    original_name: string
+    alt_text: string
+    type: 'image' | 'video' | 'document'
+    sort_order: number
+    full_path: string
+    formatted_file_size: string
 }
 
 interface News {
-  id: number
-  title: string
-  content: string
-  date: string
-  author: string
-  status: 'draft' | 'published'
-  is_featured: boolean
-  created_at: string
-  updated_at: string
-  files: NewsFile[]
-  formatted_date: string
-  excerpt: string
+    id: number
+    title: string
+    content: string
+    date: string
+    author: string
+    status: 'draft' | 'published'
+    is_featured: boolean
+    created_at: string
+    updated_at: string
+    files: NewsFile[]
+    formatted_date: string
+    excerpt: string
 }
 
 interface Props {
-  news: News
+    news: News
 }
 
 const props = defineProps<Props>()
@@ -396,49 +396,49 @@ const isDeleting = ref(false)
 
 // Methods
 const confirmDelete = () => {
-  showDeleteModal.value = true
+    showDeleteModal.value = true
 }
 
 const deleteNews = () => {
-  isDeleting.value = true
-  router.delete(route('news.destroy', props.news.id), {
-    onSuccess: () => {
-      showDeleteModal.value = false
-      isDeleting.value = false
-    },
-    onError: () => {
-      isDeleting.value = false
-    }
-  })
+    isDeleting.value = true
+    router.delete(route('news.destroy', props.news.id), {
+        onSuccess: () => {
+            showDeleteModal.value = false
+            isDeleting.value = false
+        },
+        onError: () => {
+            isDeleting.value = false
+        }
+    })
 }
 
 const toggleFeatured = () => {
-  router.patch(route('news.toggle-featured', props.news.id), {}, {
-    preserveState: true
-  })
+    router.patch(route('news.toggle-featured', props.news.id), {}, {
+        preserveState: true
+    })
 }
 
 const toggleStatus = () => {
-  router.patch(route('news.toggle-status', props.news.id), {}, {
-    preserveState: true
-  })
+    router.patch(route('news.toggle-status', props.news.id), {}, {
+        preserveState: true
+    })
 }
 
 const getFileIcon = (type: string) => {
-  switch (type) {
-    case 'image': return ImageIcon
-    case 'video': return Video
-    case 'document': return File
-    default: return FileText
-  }
+    switch (type) {
+        case 'image': return ImageIcon
+        case 'video': return Video
+        case 'document': return File
+        default: return FileText
+    }
 }
 
 const formatDate = (dateString: string) => {
-  return new Date(dateString).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+    return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    })
 }
 
 const openFilePreview = (file: NewsFile) => {
@@ -448,10 +448,10 @@ const openFilePreview = (file: NewsFile) => {
 
 const downloadFile = (file: NewsFile | null) => {
   if (!file) return
-  const link = document.createElement('a')
+        const link = document.createElement('a')
   link.href = file.full_path
   link.download = file.original_name
-  link.click()
+        link.click()
 }
 </script>
 
@@ -465,12 +465,12 @@ const downloadFile = (file: NewsFile | null) => {
 }
 
 .prose {
-  color: #374151;
+    color: #374151;
   line-height: 1.625;
 }
 
 .prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
-  color: #111827;
+    color: #111827;
   font-weight: 600;
 }
 
@@ -484,14 +484,14 @@ const downloadFile = (file: NewsFile | null) => {
 }
 
 .prose li {
-  margin-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
 .prose blockquote {
   border-left: 4px solid #d1d5db;
   padding-left: 1rem;
-  font-style: italic;
-  color: #4b5563;
+    font-style: italic;
+    color: #4b5563;
 }
 
 .prose img {

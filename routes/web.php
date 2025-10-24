@@ -74,9 +74,19 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
     Route::get('fleets', [App\Http\Controllers\FleetController::class, 'index'])->name('fleets.index');
 });
 
+// Orders Routes - View Access (developer, superadmin, operator, finance)
+Route::middleware(['auth', 'order.view'])->group(function () {
+    Route::get('orders', [App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order}', [App\Http\Controllers\OrderController::class, 'show'])->name('orders.show');
+});
+
 // Orders Routes - CRUD Access (only developer, superadmin, operator)
 Route::middleware(['auth', 'masterdata.crud'])->group(function () {
-    Route::resource('orders', App\Http\Controllers\OrderController::class);
+    Route::post('orders', [App\Http\Controllers\OrderController::class, 'store'])->name('orders.store');
+    Route::get('orders/create', [App\Http\Controllers\OrderController::class, 'create'])->name('orders.create');
+    Route::get('orders/{order}/edit', [App\Http\Controllers\OrderController::class, 'edit'])->name('orders.edit');
+    Route::put('orders/{order}', [App\Http\Controllers\OrderController::class, 'update'])->name('orders.update');
+    Route::delete('orders/{order}', [App\Http\Controllers\OrderController::class, 'destroy'])->name('orders.destroy');
     Route::patch('orders/{order}/forward', [App\Http\Controllers\OrderController::class, 'forward'])->name('orders.forward');
     Route::patch('orders/{order}/complete', [App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
     Route::patch('orders/{order}/cancel', [App\Http\Controllers\OrderController::class, 'cancel'])->name('orders.cancel');
@@ -146,6 +156,27 @@ Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     Route::put('fleets/{fleet}', [App\Http\Controllers\FleetController::class, 'update'])->name('fleets.update');
     Route::delete('fleets/{fleet}', [App\Http\Controllers\FleetController::class, 'destroy'])->name('fleets.destroy');
     
+});
+
+// Price List AHP Routes - CRUD Access (developer, superadmin, operator)
+Route::middleware(['auth', 'price-list.access'])->group(function () {
+    Route::post('price-lists', [App\Http\Controllers\PriceListController::class, 'store'])->name('price-lists.store');
+    Route::get('price-lists/{priceList}/edit', [App\Http\Controllers\PriceListController::class, 'edit'])->name('price-lists.edit');
+    Route::put('price-lists/{priceList}', [App\Http\Controllers\PriceListController::class, 'update'])->name('price-lists.update');
+    Route::delete('price-lists/{priceList}', [App\Http\Controllers\PriceListController::class, 'destroy'])->name('price-lists.destroy');
+});
+
+// Price List AHP Routes - View Access (developer, superadmin, operator, finance)
+Route::middleware(['auth', 'price-list.view'])->group(function () {
+    Route::get('price-lists', [App\Http\Controllers\PriceListController::class, 'index'])->name('price-lists.index');
+    Route::get('price-lists/{priceList}', [App\Http\Controllers\PriceListController::class, 'show'])->name('price-lists.show');
+});
+
+// Price List Vendor API Routes - Access for all authenticated users
+Route::middleware(['auth'])->group(function () {
+    Route::post('api/vendors/{vendor}/price-lists', [App\Http\Controllers\PriceListVendorController::class, 'store'])->name('api.vendors.price-lists.store');
+    Route::put('api/price-list-vendors/{priceListVendor}', [App\Http\Controllers\PriceListVendorController::class, 'update'])->name('api.price-list-vendors.update');
+    Route::delete('api/price-list-vendors/{priceListVendor}', [App\Http\Controllers\PriceListVendorController::class, 'destroy'])->name('api.price-list-vendors.destroy');
 });
 
 // Master Data Routes - Show Access (developer, superadmin, operator, finance)
@@ -222,6 +253,49 @@ Route::middleware(['auth'])->group(function () {
     Route::get('news/{news}', [App\Http\Controllers\NewsController::class, 'show'])->name('news.show');
 });
 
+
+// Test routes for debugging authentication
+Route::get('/test-auth', function () {
+    $user = auth()->user();
+    return response()->json([
+        'authenticated' => auth()->check(),
+        'user' => $user ? [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ] : null,
+    ]);
+})->middleware('auth');
+
+Route::get('/test-no-auth', function () {
+    return response()->json([
+        'message' => 'This route works without authentication',
+        'timestamp' => now(),
+    ]);
+});
+
+Route::get('/test-orders-create', function () {
+    $user = auth()->user();
+    if (!$user) {
+        return response()->json(['error' => 'Not authenticated'], 401);
+    }
+    
+    $canAccess = $user->hasAnyRole(['developer', 'superadmin', 'operator']);
+    if (!$canAccess) {
+        return response()->json(['error' => 'No access'], 403);
+    }
+    
+    return response()->json([
+        'message' => 'You can access orders/create',
+        'user' => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+        ],
+    ]);
+})->middleware(['auth', 'masterdata.crud']);
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

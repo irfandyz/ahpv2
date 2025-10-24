@@ -42,8 +42,8 @@ class DashboardController extends Controller
             ]);
         } catch (\Exception $e) {
             \Log::error('Dashboard error: ' . $e->getMessage());
-            
-            return Inertia::render('Dashboard', [
+
+        return Inertia::render('Dashboard', [
                 'stats' => [
                     'total_customers' => 0,
                     'total_vendors' => 0,

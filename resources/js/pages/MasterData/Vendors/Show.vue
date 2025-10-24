@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { ref, computed } from 'vue';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { 
     ArrowLeft, 
     Edit, 
@@ -21,7 +25,12 @@ import {
     Ship,
     Train,
     Plane,
-    Package
+    Package,
+    DollarSign,
+    Eye,
+    Plus,
+    Search,
+    X
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
@@ -39,17 +48,33 @@ interface OrderCost {
         description?: string;
     }[];
     order: {
-        id: number;
-        order_number: string;
-        status: string;
+    id: number;
+    order_number: string;
+    status: string;
         customer: {
             name: string;
         };
     };
 }
 
-interface Vendor {
+interface PriceListVendor {
     id: number;
+    vendor_id: number;
+    origin: string;
+    destination: string;
+    price_per_kg: number;
+    price_per_unit: number;
+    unit_type: string;
+    min_weight_kg: number;
+    description?: string;
+    formatted_price_per_kg: string;
+    formatted_price_per_unit: string;
+    created_at: string;
+    updated_at: string;
+}
+
+interface Vendor {
+        id: number;
     company: string;
     type: string;
     address: string;
@@ -63,6 +88,7 @@ interface Vendor {
     due_date: number;
     order_costs: OrderCost[];
     order_costs_count: number;
+    price_lists: PriceListVendor[];
     created_at: string;
     updated_at: string;
 }
@@ -139,145 +165,429 @@ const getTotalCost = (orderCost: OrderCost) => {
     
     return 0;
 };
+
+// Dialog state
+const showAddDialog = ref(false);
+const showEditDialog = ref(false);
+const showDeleteDialog = ref(false);
+const selectedPriceList = ref<PriceListVendor | null>(null);
+
+// Search state
+const searchQuery = ref('');
+
+// Computed properties
+const filteredPriceLists = computed(() => {
+    if (!props.vendor.price_lists) return [];
+    
+    if (!searchQuery.value.trim()) {
+        return props.vendor.price_lists;
+    }
+    
+    const query = searchQuery.value.toLowerCase().trim();
+    return props.vendor.price_lists.filter((priceList: PriceListVendor) => 
+        priceList.origin.toLowerCase().includes(query) ||
+        priceList.destination.toLowerCase().includes(query) ||
+        priceList.unit_type.toLowerCase().includes(query) ||
+        (priceList.description && priceList.description.toLowerCase().includes(query))
+    );
+});
+
+// Search functions
+const clearSearch = () => {
+    searchQuery.value = '';
+};
+
+// Forms
+const addForm = useForm({
+    origin: '',
+    destination: '',
+    price_per_kg: '0',
+    price_per_unit: '0',
+    unit_type: '',
+    min_weight_kg: '0',
+    description: '',
+});
+
+const editForm = useForm({
+    origin: '',
+    destination: '',
+    price_per_kg: '0',
+    price_per_unit: '0',
+    unit_type: '',
+    min_weight_kg: '0',
+    description: '',
+});
+
+const deleteForm = useForm({});
+
+// Dialog functions
+const openAddDialog = () => {
+    addForm.reset();
+    showAddDialog.value = true;
+};
+
+const closeAddDialog = () => {
+    showAddDialog.value = false;
+    addForm.reset();
+};
+
+const openEditDialog = (priceList: PriceListVendor) => {
+    selectedPriceList.value = priceList;
+    editForm.origin = priceList.origin;
+    editForm.destination = priceList.destination;
+    editForm.price_per_kg = priceList.price_per_kg.toString();
+    editForm.price_per_unit = priceList.price_per_unit.toString();
+    editForm.unit_type = priceList.unit_type;
+    editForm.min_weight_kg = priceList.min_weight_kg.toString();
+    editForm.description = priceList.description || '';
+    showEditDialog.value = true;
+};
+
+const closeEditDialog = () => {
+    showEditDialog.value = false;
+    selectedPriceList.value = null;
+    editForm.reset();
+};
+
+const openDeleteDialog = (priceList: PriceListVendor) => {
+    selectedPriceList.value = priceList;
+    showDeleteDialog.value = true;
+};
+
+const closeDeleteDialog = () => {
+    showDeleteDialog.value = false;
+    selectedPriceList.value = null;
+};
+
+// Form submissions
+const submitAddForm = () => {
+    addForm.post(route('api.vendors.price-lists.store', props.vendor.id), {
+        onSuccess: () => {
+            closeAddDialog();
+        },
+    });
+};
+
+const submitEditForm = () => {
+    if (!selectedPriceList.value) return;
+    
+    editForm.put(route('api.price-list-vendors.update', selectedPriceList.value.id), {
+        onSuccess: () => {
+            closeEditDialog();
+        },
+    });
+};
+
+const confirmDelete = () => {
+    if (!selectedPriceList.value) return;
+    
+    deleteForm.delete(route('api.price-list-vendors.destroy', selectedPriceList.value.id), {
+        onSuccess: () => {
+            closeDeleteDialog();
+        },
+    });
+};
 </script>
 
 <template>
-    <Head :title="`${vendor.company} - Vendor Details`" />
-    
+        <Head :title="`${props.vendor.company} - Vendor Details`" />
+        
+        <!-- Flash Messages -->
+        <div v-if="($page.props.flash as any)?.success" class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-lg">
+            {{ ($page.props.flash as any)?.success }}
+        </div>
+
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="space-y-6 p-5">
-            <!-- Header Actions -->
-            <div class="flex items-center justify-between">
+        <!-- Modern Header with Gradient Background -->
+        <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900">
+            <div class="absolute inset-0 bg-black/20"></div>
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
                 <div class="flex items-center space-x-4">
-                    <Link :href="route('vendors.index')">
-                        <Button variant="outline" size="sm">
-                            <ArrowLeft class="h-4 w-4 mr-2" />
-                            Back to Vendors
-                        </Button>
-                    </Link>
+                        <div class="flex-shrink-0">
+                            <div class="relative">
+                                <div class="h-12 w-12 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-lg">
+                                    <Building2 class="h-6 w-6 text-white" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-white">
+                            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ vendor.company }}</h1>
+                            <p class="mt-1 text-sm text-blue-200">Vendor details and information</p>
+                    </div>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <Link :href="route('vendors.edit', vendor.id)">
-                        <Button variant="outline" size="sm">
-                            <Edit class="h-4 w-4 mr-2" />
-                            Edit
-                        </Button>
+                    <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                        <Link :href="route('vendors.index')" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300">
+                            <ArrowLeft class="mr-2 h-4 w-4" />
+                            Back to Vendors
+                        </Link>
+                        <Link :href="route('vendors.edit', vendor.id)" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300">
+                            <Edit class="mr-2 h-4 w-4" />
+                            Edit Vendor
                     </Link>
                 </div>
             </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="p-6">
+            <div class="space-y-6">
 
             <!-- Vendor Information -->
-            <Card>
-                <CardHeader>
-                    <CardTitle class="flex items-center space-x-2">
-                        <Building2 class="h-5 w-5" />
-                        <span>{{ vendor.company }}</span>
-                    </CardTitle>
-                    <CardDescription>
-                        Vendor information and contact details
+                <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl overflow-hidden">
+                    <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
+                    <CardTitle class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center">
+                            <Building2 class="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                            <span class="text-lg font-semibold text-gray-900">{{ vendor.company }}</span>
+                            <Badge variant="secondary" class="ml-3 bg-blue-100 text-blue-800 border-blue-200">{{ vendor.type.toUpperCase() }}</Badge>
+                        </div>
+                        </CardTitle>
+                    <CardDescription class="text-gray-600">
+                        Vendor details and contact information
                     </CardDescription>
-                </CardHeader>
-                <CardContent class="space-y-4">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <Building2 class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Company Type</span>
-                            </div>
-                            <p class="text-sm text-gray-600 ml-6">
-                                <Badge :variant="vendor.type === 'pt' ? 'default' : 'secondary'">
-                                    {{ vendor.type === 'pt' ? 'Perseroan Terbatas (PT)' : 'Perorangan/CV' }}
-                                </Badge>
-                            </p>
+                    </CardHeader>
+                <CardContent>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
+                                    <MapPin class="h-4 w-4 text-blue-600" />
                         </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <MapPin class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Address</span>
+                                <div>
+                                    <p class="font-medium">{{ vendor.address }}</p>
+                                    <p class="text-sm text-gray-600">{{ vendor.city }}</p>
+                                </div>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ vendor.address }}</p>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <Globe class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">City</span>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                                    <Phone class="h-4 w-4 text-green-600" />
+                                </div>
+                                <p>{{ vendor.phone }}</p>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ vendor.city }}</p>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-purple-100 to-pink-100 rounded-lg flex items-center justify-center">
+                                    <User class="h-4 w-4 text-purple-600" />
                         </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <Phone class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Phone</span>
+                            <div>
+                                    <p class="font-medium">{{ vendor.pic }}</p>
+                                <p class="text-sm text-gray-600">{{ vendor.title_pic }}</p>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ vendor.phone }}</p>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <User class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">PIC</span>
+                                </div>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ vendor.pic }} ({{ vendor.title_pic }})</p>
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-orange-100 to-red-100 rounded-lg flex items-center justify-center">
+                                    <Car class="h-4 w-4 text-orange-600" />
                         </div>
-                    </div>
+                                <div>
+                                    <p class="font-medium">Fleet Type</p>
+                                    <p class="text-sm text-gray-600">{{ vendor.fleet }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-lg flex items-center justify-center">
+                                    <Globe class="h-4 w-4 text-indigo-600" />
+                            </div>
+                                <div>
+                                    <p class="font-medium">Service Coverage</p>
+                                    <p class="text-sm text-gray-600">{{ vendor.area_service_coverage }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <div class="w-8 h-8 bg-gradient-to-br from-teal-100 to-cyan-100 rounded-lg flex items-center justify-center">
+                                    <Calendar class="h-4 w-4 text-teal-600" />
+                                </div>
+                                <div>
+                                    <p class="font-medium">Payment Terms</p>
+                                    <p class="text-sm text-gray-600 ml-6">{{ vendor.due_date }} days</p>
+                                </div>
+                            </div>
+                        </div>
+            </div>
+
+                    <Separator class="my-6" />
                     
-                    <Separator />
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <component :is="getModaIcon(vendor.moda[0])" class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Moda</span>
-                            </div>
-                            <div class="flex flex-wrap gap-1 ml-6">
-                                <Badge 
-                                    v-for="moda in vendor.moda" 
-                                    :key="moda"
-                                    variant="secondary"
-                                    class="text-xs"
-                                >
-                                    {{ moda.charAt(0).toUpperCase() + moda.slice(1) }}
-                                </Badge>
+                            <div>
+                        <h4 class="font-medium mb-3">Transportation Modes</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <Badge 
+                                v-for="moda in vendor.moda" 
+                                :key="moda" 
+                                variant="secondary"
+                                class="flex items-center space-x-1"
+                            >
+                                <component :is="getModaIcon(moda)" class="h-3 w-3" />
+                                <span>{{ moda.toUpperCase() }}</span>
+                            </Badge>
                             </div>
                         </div>
-                        <div class="space-y-2">
-                            <div class="flex items-center space-x-2">
-                                <Car class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Fleet</span>
+                    </CardContent>
+                </Card>
+
+            <!-- Price Lists -->
+            <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl overflow-hidden">
+                <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
+                    <CardTitle class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center">
+                                <DollarSign class="h-5 w-5 text-blue-600" />
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ vendor.fleet }}</p>
+                            <div>
+                                <span class="text-lg font-semibold text-gray-900">Price Lists</span>
+                                <Badge variant="secondary" class="ml-3 bg-blue-100 text-blue-800 border-blue-200">{{ props.vendor.price_lists?.length || 0 }}</Badge>
+                            </div>
                         </div>
-                    </div>
-                    
-                    <div class="space-y-2">
+                        <Button @click="openAddDialog" size="sm" class="bg-blue-100 hover:bg-blue-200 text-blue-800 border-blue-200 transition-all duration-300">
+                            <Plus class="h-4 w-4 mr-2" />
+                            Add Price List
+                        </Button>
+                        </CardTitle>
+                    <CardDescription class="text-gray-600">
+                        Manage pricing information for different routes and services
+                        </CardDescription>
+                    </CardHeader>
+                <CardContent class="p-4">
+                    <!-- Search Section -->
+                    <div v-if="props.vendor.price_lists && props.vendor.price_lists.length > 0" class="mb-4">
                         <div class="flex items-center space-x-2">
-                            <Globe class="h-4 w-4 text-gray-500" />
-                            <span class="text-sm font-medium">Service Coverage</span>
+                            <div class="relative flex-1">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                    <Search class="h-4 w-4 text-gray-400" />
+                                </div>
+                                <Input
+                                    v-model="searchQuery"
+                                    placeholder="Search price lists by origin, destination, unit type, or description..."
+                                    class="pl-10 pr-10"
+                                />
+                            </div>
+                            <Button
+                                v-if="searchQuery"
+                                variant="outline"
+                                size="sm"
+                                @click="clearSearch"
+                                class="shrink-0"
+                            >
+                                <X class="h-4 w-4" />
+                            </Button>
                         </div>
-                        <p class="text-sm text-gray-600 ml-6">{{ vendor.area_service_coverage }}</p>
+                        <div v-if="searchQuery" class="mt-2 text-sm text-gray-600">
+                            Showing {{ filteredPriceLists.length }} of {{ props.vendor.price_lists.length }} price lists
+                        </div>
+                    </div>
+
+                    <div v-if="filteredPriceLists && filteredPriceLists.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div 
+                            v-for="priceList in filteredPriceLists" 
+                            :key="priceList.id"
+                            class="group relative bg-white border border-gray-200 rounded-lg p-3 hover:shadow-sm hover:border-gray-300 transition-all duration-200"
+                        >
+                            <!-- Header with Origin/Destination -->
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-6 h-6 bg-blue-100 rounded flex items-center justify-center">
+                                        <DollarSign class="h-3 w-3 text-blue-600" />
+                            </div>
+                            <div>
+                                        <h3 class="text-sm font-semibold text-gray-900">
+                                            {{ priceList.origin }} → {{ priceList.destination }}
+                                        </h3>
+                                        <p class="text-xs text-gray-600">{{ priceList.unit_type }} • Min: {{ priceList.min_weight_kg }} kg</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-1">
+                                    <Button 
+                                        @click="openEditDialog(priceList)" 
+                                        variant="outline" 
+                                        size="sm"
+                                        class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 h-6 w-6 p-0"
+                                    >
+                                        <Edit class="h-3 w-3" />
+                                    </Button>
+                                    <Button 
+                                        @click="openDeleteDialog(priceList)" 
+                                        variant="outline" 
+                                        size="sm"
+                                        class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                                    >
+                                        <Trash2 class="h-3 w-3" />
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <!-- Price Information -->
+                            <div class="grid grid-cols-2 gap-2 mb-2">
+                                <div class="bg-gray-50 rounded p-2">
+                                    <div class="flex items-center space-x-1 mb-1">
+                                        <div class="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                                        <span class="text-xs font-medium text-gray-700">Price per KG</span>
+                                    </div>
+                                    <p class="text-sm font-bold text-green-600">{{ priceList.formatted_price_per_kg }}</p>
+                                </div>
+                                <div class="bg-gray-50 rounded p-2">
+                                    <div class="flex items-center space-x-1 mb-1">
+                                        <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                                        <span class="text-xs font-medium text-gray-700">Price per Unit</span>
+                                    </div>
+                                    <p class="text-sm font-bold text-blue-600">{{ priceList.formatted_price_per_unit }}</p>
+                            </div>
+                        </div>
+
+
+                            <!-- Description (if exists) -->
+                            <div v-if="priceList.description" class="mt-2 p-2 bg-gray-50 rounded">
+                                <p class="text-xs text-gray-700">{{ priceList.description }}</p>
+                            </div>
+                            </div>
+                        </div>
+                    
+                    <!-- No search results -->
+                    <div v-else-if="searchQuery && filteredPriceLists.length === 0" class="text-center py-8">
+                        <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <Search class="h-5 w-5 text-gray-400" />
+                        </div>
+                        <h3 class="text-sm font-semibold text-gray-900 mb-1">No Results Found</h3>
+                        <p class="text-xs text-gray-500 mb-4">No price lists match your search criteria.</p>
+                        <Button @click="clearSearch" variant="outline" size="sm">
+                            <X class="h-4 w-4 mr-1" />
+                            Clear Search
+                        </Button>
                     </div>
                     
-                    <div class="space-y-2">
-                        <div class="flex items-center space-x-2">
-                            <Calendar class="h-4 w-4 text-gray-500" />
-                            <span class="text-sm font-medium">Due Date</span>
+                    <!-- No price lists -->
+                    <div v-else-if="!props.vendor.price_lists || props.vendor.price_lists.length === 0" class="text-center py-6">
+                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <DollarSign class="h-5 w-5 text-blue-600" />
                         </div>
-                        <p class="text-sm text-gray-600 ml-6">{{ vendor.due_date }} days</p>
-                    </div>
-                </CardContent>
-            </Card>
+                        <h3 class="text-sm font-semibold text-gray-900 mb-1">No Price Lists Yet</h3>
+                        <p class="text-xs text-gray-500 mb-4">This vendor doesn't have any price lists yet. Add one to get started.</p>
+                        <Button @click="openAddDialog" size="sm" class="bg-blue-600 hover:bg-blue-700">
+                            <Plus class="h-4 w-4 mr-1" />
+                            Add Price List
+                        </Button>
+                        </div>
+                    </CardContent>
+                </Card>
 
             <!-- Analytics -->
-            <Card>
-                <CardHeader>
-                    <CardTitle class="flex items-center space-x-2">
-                        <Package class="h-5 w-5" />
-                        <span>Analytics</span>
-                        <Badge variant="secondary" class="ml-2">{{ vendor.order_costs_count }}</Badge>
-                    </CardTitle>
-                    <CardDescription>
+                <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl overflow-hidden">
+                    <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
+                    <CardTitle class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center">
+                            <Package class="h-5 w-5 text-blue-600" />
+                        </div>
+                            <div>
+                            <span class="text-lg font-semibold text-gray-900">Analytics</span>
+                            <Badge variant="secondary" class="ml-3 bg-blue-100 text-blue-800 border-blue-200">{{ vendor.order_costs_count }}</Badge>
+                        </div>
+                        </CardTitle>
+                        <CardDescription class="text-gray-600">
                         Performance metrics based on order costs
-                    </CardDescription>
-                </CardHeader>
+                        </CardDescription>
+                    </CardHeader>
                 <CardContent>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div class="text-center">
@@ -286,29 +596,33 @@ const getTotalCost = (orderCost: OrderCost) => {
                         </div>
                         <div class="text-center">
                             <p class="text-2xl font-bold text-green-600">{{ formatCurrency(analytics.total.sales) }}</p>
-                            <p class="text-sm text-gray-600">Total Sales</p>
-                        </div>
+                                <p class="text-sm text-gray-600">Total Sales</p>
+                            </div>
                         <div class="text-center">
                             <p class="text-2xl font-bold text-red-600">{{ formatCurrency(analytics.total.costs) }}</p>
-                            <p class="text-sm text-gray-600">Total Costs</p>
-                        </div>
+                                <p class="text-sm text-gray-600">Total Costs</p>
+                            </div>
                         <div class="text-center">
                             <p class="text-2xl font-bold text-blue-600">{{ formatCurrency(analytics.total.profit) }}</p>
-                            <p class="text-sm text-gray-600">Total Profit</p>
+                                <p class="text-sm text-gray-600">Total Profit</p>
+                            </div>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
 
             <!-- Order Costs History -->
-            <Card>
-                <CardHeader>
-                    <CardTitle class="flex items-center space-x-2">
-                        <Package class="h-5 w-5" />
-                        <span>Order Costs History</span>
-                        <Badge variant="secondary" class="ml-2">{{ vendor.order_costs?.length || 0 }}</Badge>
+            <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl overflow-hidden">
+                <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
+                    <CardTitle class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center">
+                            <Package class="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                            <span class="text-lg font-semibold text-gray-900">Order Costs History</span>
+                            <Badge variant="secondary" class="ml-3 bg-blue-100 text-blue-800 border-blue-200">{{ vendor.order_costs?.length || 0 }}</Badge>
+            </div>
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription class="text-gray-600">
                         Complete history of order costs associated with this vendor
                     </CardDescription>
                 </CardHeader>
@@ -317,37 +631,272 @@ const getTotalCost = (orderCost: OrderCost) => {
                         <div 
                             v-for="orderCost in vendor.order_costs" 
                             :key="orderCost.id"
-                            class="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors"
+                            class="group relative bg-white/60 backdrop-blur-sm border border-blue-100/50 rounded-xl p-6 hover:shadow-lg hover:shadow-blue-100/50 transition-all duration-300 hover:-translate-y-1"
                         >
                             <div class="flex items-center justify-between">
-                                <div class="flex items-center space-x-4">
-                                    <div class="flex items-center space-x-2">
+                            <div class="flex items-center space-x-4">
+                                        <div class="flex items-center space-x-2">
                                         <component :is="getModaIcon(orderCost.moda)" class="h-4 w-4 text-gray-500" />
                                         <span class="font-medium">{{ orderCost.order.order_number }}</span>
-                                    </div>
+                                        </div>
                                     <Badge :class="getStatusColor(orderCost.order.status)">
                                         {{ orderCost.order.status.replace('_', ' ').toUpperCase() }}
                                     </Badge>
                                 </div>
-                                <div class="text-sm text-gray-500">
-                                    {{ formatDate(orderCost.created_at) }}
-                                </div>
-                            </div>
-                            <div class="mt-2 text-sm text-gray-600">
-                                <p><strong>Customer:</strong> {{ orderCost.order.customer.name }}</p>
-                                <p><strong>Moda:</strong> {{ orderCost.moda }}</p>
-                                <p><strong>Type:</strong> {{ orderCost.type }}</p>
+                                <div class="text-right">
+                                    <p class="font-semibold text-lg">{{ formatCurrency(getTotalCost(orderCost)) }}</p>
+                                    <p class="text-sm text-gray-600">{{ orderCost.order.customer.name }}</p>
+                                        </div>
+                                        </div>
+                            <div class="mt-3 text-sm text-gray-600">
+                                <p><strong>Type:</strong> {{ orderCost.type.toUpperCase() }}</p>
+                                <p><strong>Moda:</strong> {{ orderCost.moda.toUpperCase() }}</p>
                                 <p><strong>Total Cost:</strong> <span class="font-semibold text-red-600">{{ formatCurrency(getTotalCost(orderCost)) }}</span></p>
                                 <p v-if="orderCost.description"><strong>Description:</strong> {{ orderCost.description }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                    <div v-else class="text-center py-12">
+                        <div class="w-20 h-20 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <Package class="h-10 w-10 text-blue-600" />
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">No Order Costs Yet</h3>
+                        <p class="text-gray-500">This vendor hasn't been associated with any order costs yet.</p>
+                            </div>
+                    </CardContent>
+                </Card>
                             </div>
                         </div>
+                        
+        <!-- Dialog Forms -->
+        <!-- Add Price List Dialog -->
+        <Dialog v-model:open="showAddDialog">
+            <DialogContent class="sm:max-w-[600px]">
+                <DialogHeader>
+                    <DialogTitle>Add Price List</DialogTitle>
+                    <DialogDescription>
+                        Add a new price list for {{ vendor.company }}
+                    </DialogDescription>
+                </DialogHeader>
+                <form @submit.prevent="submitAddForm" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="add-origin">Origin</Label>
+                            <Input
+                                id="add-origin"
+                                v-model="addForm.origin"
+                                placeholder="Enter origin"
+                                :class="{ 'border-red-500': addForm.errors.origin }"
+                            />
+                            <p v-if="addForm.errors.origin" class="text-red-500 text-sm mt-1">{{ addForm.errors.origin }}</p>
+                                </div>
+                                <div>
+                            <Label for="add-destination">Destination</Label>
+                            <Input
+                                id="add-destination"
+                                v-model="addForm.destination"
+                                placeholder="Enter destination"
+                                :class="{ 'border-red-500': addForm.errors.destination }"
+                            />
+                            <p v-if="addForm.errors.destination" class="text-red-500 text-sm mt-1">{{ addForm.errors.destination }}</p>
+                                        </div>
+                                        </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="add-price-per-kg">Price per KG</Label>
+                            <Input
+                                id="add-price-per-kg"
+                                v-model="addForm.price_per_kg"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': addForm.errors.price_per_kg }"
+                            />
+                            <p v-if="addForm.errors.price_per_kg" class="text-red-500 text-sm mt-1">{{ addForm.errors.price_per_kg }}</p>
+                                        </div>
+                        <div>
+                            <Label for="add-price-per-unit">Price per Unit</Label>
+                            <Input
+                                id="add-price-per-unit"
+                                v-model="addForm.price_per_unit"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': addForm.errors.price_per_unit }"
+                            />
+                            <p v-if="addForm.errors.price_per_unit" class="text-red-500 text-sm mt-1">{{ addForm.errors.price_per_unit }}</p>
+                                    </div>
+                                </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="add-unit-type">Unit Type</Label>
+                            <Input
+                                id="add-unit-type"
+                                v-model="addForm.unit_type"
+                                placeholder="e.g., kg, ton, 20ft, 40ft"
+                                :class="{ 'border-red-500': addForm.errors.unit_type }"
+                            />
+                            <p v-if="addForm.errors.unit_type" class="text-red-500 text-sm mt-1">{{ addForm.errors.unit_type }}</p>
+                            </div>
+                        <div>
+                            <Label for="add-min-weight">Min Weight (KG)</Label>
+                            <Input
+                                id="add-min-weight"
+                                v-model="addForm.min_weight_kg"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': addForm.errors.min_weight_kg }"
+                            />
+                            <p v-if="addForm.errors.min_weight_kg" class="text-red-500 text-sm mt-1">{{ addForm.errors.min_weight_kg }}</p>
+                            </div>
+                        </div>
+                    <div>
+                        <Label for="add-description">Description</Label>
+                        <Textarea
+                            id="add-description"
+                            v-model="addForm.description"
+                            placeholder="Enter additional description or notes"
+                            :rows="3"
+                        />
                     </div>
-                    <div v-else class="text-center py-8">
-                        <Package class="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                        <p class="text-gray-500">This vendor hasn't been associated with any order costs yet.</p>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" @click="closeAddDialog">Cancel</Button>
+                        <Button type="submit" :disabled="addForm.processing">
+                            <span v-if="addForm.processing">Adding...</span>
+                            <span v-else>Add Price List</span>
+                            </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Edit Price List Dialog -->
+        <Dialog v-model:open="showEditDialog">
+            <DialogContent class="sm:max-w-[600px]">
+                <DialogHeader>
+                    <DialogTitle>Edit Price List</DialogTitle>
+                    <DialogDescription>
+                        Update price list for {{ vendor.company }}
+                    </DialogDescription>
+                </DialogHeader>
+                <form @submit.prevent="submitEditForm" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="edit-origin">Origin</Label>
+                            <Input
+                                id="edit-origin"
+                                v-model="editForm.origin"
+                                placeholder="Enter origin"
+                                :class="{ 'border-red-500': editForm.errors.origin }"
+                            />
+                            <p v-if="editForm.errors.origin" class="text-red-500 text-sm mt-1">{{ editForm.errors.origin }}</p>
+                        </div>
+                        <div>
+                            <Label for="edit-destination">Destination</Label>
+                            <Input
+                                id="edit-destination"
+                                v-model="editForm.destination"
+                                placeholder="Enter destination"
+                                :class="{ 'border-red-500': editForm.errors.destination }"
+                            />
+                            <p v-if="editForm.errors.destination" class="text-red-500 text-sm mt-1">{{ editForm.errors.destination }}</p>
+                        </div>
                     </div>
-                </CardContent>
-            </Card>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="edit-price-per-kg">Price per KG</Label>
+                            <Input
+                                id="edit-price-per-kg"
+                                v-model="editForm.price_per_kg"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': editForm.errors.price_per_kg }"
+                            />
+                            <p v-if="editForm.errors.price_per_kg" class="text-red-500 text-sm mt-1">{{ editForm.errors.price_per_kg }}</p>
+                        </div>
+                        <div>
+                            <Label for="edit-price-per-unit">Price per Unit</Label>
+                            <Input
+                                id="edit-price-per-unit"
+                                v-model="editForm.price_per_unit"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': editForm.errors.price_per_unit }"
+                            />
+                            <p v-if="editForm.errors.price_per_unit" class="text-red-500 text-sm mt-1">{{ editForm.errors.price_per_unit }}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <Label for="edit-unit-type">Unit Type</Label>
+                            <Input
+                                id="edit-unit-type"
+                                v-model="editForm.unit_type"
+                                placeholder="e.g., kg, ton, 20ft, 40ft"
+                                :class="{ 'border-red-500': editForm.errors.unit_type }"
+                            />
+                            <p v-if="editForm.errors.unit_type" class="text-red-500 text-sm mt-1">{{ editForm.errors.unit_type }}</p>
+                        </div>
+                        <div>
+                            <Label for="edit-min-weight">Min Weight (KG)</Label>
+                            <Input
+                                id="edit-min-weight"
+                                v-model="editForm.min_weight_kg"
+                                type="number"
+                                min="0"
+                                placeholder="0"
+                                :class="{ 'border-red-500': editForm.errors.min_weight_kg }"
+                            />
+                            <p v-if="editForm.errors.min_weight_kg" class="text-red-500 text-sm mt-1">{{ editForm.errors.min_weight_kg }}</p>
+                        </div>
+                    </div>
+                    <div>
+                        <Label for="edit-description">Description</Label>
+                        <Textarea
+                            id="edit-description"
+                            v-model="editForm.description"
+                            placeholder="Enter additional description or notes"
+                            :rows="3"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" @click="closeEditDialog">Cancel</Button>
+                        <Button type="submit" :disabled="editForm.processing">
+                            <span v-if="editForm.processing">Updating...</span>
+                            <span v-else>Update Price List</span>
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Delete Confirmation Dialog -->
+        <Dialog v-model:open="showDeleteDialog">
+            <DialogContent class="sm:max-w-[400px]">
+                <DialogHeader>
+                    <DialogTitle>Delete Price List</DialogTitle>
+                    <DialogDescription>
+                        Are you sure you want to delete this price list? This action cannot be undone.
+                    </DialogDescription>
+                </DialogHeader>
+                <div v-if="selectedPriceList" class="py-4">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="font-medium">{{ selectedPriceList.origin }} → {{ selectedPriceList.destination }}</p>
+                        <p class="text-sm text-gray-600">{{ selectedPriceList.formatted_price_per_kg }} / {{ selectedPriceList.formatted_price_per_unit }}</p>
+                        <p class="text-sm text-gray-600">{{ selectedPriceList.unit_type }} - Min: {{ selectedPriceList.min_weight_kg }} kg</p>
+                    </div>
         </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" @click="closeDeleteDialog">Cancel</Button>
+                    <Button type="button" variant="destructive" @click="confirmDelete" :disabled="deleteForm.processing">
+                        <span v-if="deleteForm.processing">Deleting...</span>
+                        <span v-else>Delete Price List</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </AppLayout>
 </template>

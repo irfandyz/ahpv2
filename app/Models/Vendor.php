@@ -44,4 +44,12 @@ class Vendor extends Model
     {
         return $this->hasMany(OrderCost::class);
     }
+
+    /**
+     * Get the price lists for this vendor.
+     */
+    public function priceLists(): HasMany
+    {
+        return $this->hasMany(PriceListVendor::class);
+    }
 }

@@ -20,13 +20,14 @@ import {
     Newspaper,
     Images,
     ShoppingCart,
-    Receipt
+    Receipt,
+    DollarSign
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 import { useRole } from '@/composables/useRole';
 import { computed } from 'vue';
 
-const { canAccessOrders, canAccessInvoices, canAccessMasterData, canAccessContent, isDeveloper } = useRole();
+const { canAccessOrders, canViewOrders, canAccessInvoices, canAccessMasterData, canAccessContent, isDeveloper } = useRole();
 
 const sidebarSections = computed((): SidebarSection[] => {
     const sections: SidebarSection[] = [
@@ -42,22 +43,28 @@ const sidebarSections = computed((): SidebarSection[] => {
         },
     ];
 
-    // Add Orders section if user has access (developer, superadmin, operator)
-    if (canAccessOrders()) {
+    // Add Orders section if user has access (developer, superadmin, operator, finance)
+    if (canViewOrders()) {
+        const orderItems = [
+            {
+                title: 'All Orders',
+                href: '/orders',
+                icon: ShoppingCart,
+            }
+        ];
+        
+        // Add Create New button only for users who can manage orders
+        if (canAccessOrders()) {
+            orderItems.push({
+                title: 'Create New',
+                href: '/orders/create',
+                icon: Plus,
+            });
+        }
+        
         sections.push({
             title: 'Orders',
-            items: [
-                {
-                    title: 'All Orders',
-                    href: '/orders',
-                    icon: ShoppingCart,
-                },
-                {
-                    title: 'Create New',
-                    href: '/orders/create',
-                    icon: Plus,
-                }
-            ],
+            items: orderItems,
         });
     }
 
@@ -120,10 +127,16 @@ const sidebarSections = computed((): SidebarSection[] => {
                     href: '/industry-sectors',
                     icon: Building2,
                 },
+                {
+                    title: 'Price Lists',
+                    href: '/price-lists',
+                    icon: DollarSign,
+                },
             ],
         });
 
     }
+
 
     // Add Terminology section (accessible to all authenticated users)
     if (canAccessContent()) {
