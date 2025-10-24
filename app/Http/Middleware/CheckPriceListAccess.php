@@ -21,7 +21,11 @@ class CheckPriceListAccess
             return redirect()->route('login');
         }
 
-        // Allow access for all authenticated users
+        // Check if user can perform CRUD operations on price lists (developer, operator, sales, manager_operation)
+        if (!$user->hasAnyRole(['developer', 'operator', 'sales', 'manager_operation'])) {
+            abort(403, 'Anda tidak memiliki akses untuk mengelola price lists. Hanya developer, operator, sales, dan manager_operation yang dapat mengakses.');
+        }
+
         return $next($request);
     }
 }

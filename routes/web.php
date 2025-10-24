@@ -41,8 +41,8 @@ Route::middleware(['auth', 'order.view'])->group(function () {
     Route::get('orders', [App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
 });
 
-// Orders Routes - CRUD Access (only developer, superadmin, operator)
-Route::middleware(['auth', 'masterdata.crud'])->group(function () {
+// Orders Routes - CRUD Access (only developer, operator, manager_operation)
+Route::middleware(['auth', 'order.crud'])->group(function () {
     Route::post('orders', [App\Http\Controllers\OrderController::class, 'store'])->name('orders.store');
     Route::get('orders/create', [App\Http\Controllers\OrderController::class, 'create'])->name('orders.create');
     Route::get('orders/{order}/edit', [App\Http\Controllers\OrderController::class, 'edit'])->name('orders.edit');
@@ -71,7 +71,7 @@ Route::middleware(['auth', 'invoice.access'])->group(function () {
     Route::delete('invoices/{invoice}', [App\Http\Controllers\InvoiceController::class, 'destroy'])->name('invoices.destroy');
 });
 
-// Master Data Routes - CRUD Access (only developer, superadmin, operator)
+// Master Data Routes - CRUD Access (developer, operator, sales, manager_operation)
 Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     // Vendors - CRUD operations
     Route::get('vendors/create', [App\Http\Controllers\VendorController::class, 'create'])->name('vendors.create');
@@ -125,7 +125,7 @@ Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     
 });
 
-// Price List AHP Routes - CRUD Access (developer, superadmin, operator)
+// Price List AHP Routes - CRUD Access (developer, operator, sales, manager_operation)
 Route::middleware(['auth', 'price-list.access'])->group(function () {
     Route::post('price-lists', [App\Http\Controllers\PriceListController::class, 'store'])->name('price-lists.store');
     Route::get('price-lists/{priceList}/edit', [App\Http\Controllers\PriceListController::class, 'edit'])->name('price-lists.edit');
@@ -133,7 +133,7 @@ Route::middleware(['auth', 'price-list.access'])->group(function () {
     Route::delete('price-lists/{priceList}', [App\Http\Controllers\PriceListController::class, 'destroy'])->name('price-lists.destroy');
 });
 
-// Price List AHP Routes - View Access (developer, superadmin, operator, finance)
+// Price List AHP Routes - View Access (developer, operator, finance, sales, manager_operation)
 Route::middleware(['auth', 'price-list.view'])->group(function () {
     Route::get('price-lists', [App\Http\Controllers\PriceListController::class, 'index'])->name('price-lists.index');
     Route::get('price-lists/{priceList}', [App\Http\Controllers\PriceListController::class, 'show'])->name('price-lists.show');

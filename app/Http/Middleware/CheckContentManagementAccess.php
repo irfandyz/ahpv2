@@ -21,9 +21,9 @@ class CheckContentManagementAccess
             return redirect()->route('login');
         }
 
-        // Only superadmin can manage content (Dictionary, Experience, News & Articles)
-        if (!$user->hasRole('superadmin')) {
-            abort(403, 'You do not have permission to manage content. Only superadmin can perform this action.');
+        // Only developer and manager_operation can manage content (Dictionary, Experience, News & Articles)
+        if (!$user->hasAnyRole(['developer', 'manager_operation'])) {
+            abort(403, 'You do not have permission to manage content. Only developer and manager_operation can perform this action.');
         }
 
         return $next($request);

@@ -22,8 +22,8 @@ class CheckMasterDataCrudAccess
             return redirect()->route('login');
         }
         
-        // Check if user can perform CRUD operations on master data (developer, superadmin, operator)
-        if (!$user->hasAnyRole(['developer', 'superadmin', 'operator'])) {
+        // Check if user can perform CRUD operations on master data (developer, operator, sales, manager_operation)
+        if (!$user->hasAnyRole(['developer', 'operator', 'sales', 'manager_operation'])) {
             abort(403, 'Anda tidak memiliki akses untuk mengelola master data. Hanya dapat melihat data.');
         }
         

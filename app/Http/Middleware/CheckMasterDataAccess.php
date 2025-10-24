@@ -22,8 +22,8 @@ class CheckMasterDataAccess
             return redirect()->route('login');
         }
         
-        // Check if user has access to master data (developer, superadmin, operator, finance)
-        if (!$user->hasAnyRole(['developer', 'superadmin', 'operator', 'finance'])) {
+        // Check if user has access to master data (developer, operator, finance, sales, manager_operation)
+        if (!$user->hasAnyRole(['developer', 'operator', 'finance', 'sales', 'manager_operation'])) {
             abort(403, 'Anda tidak memiliki akses untuk mengakses halaman master data.');
         }
         

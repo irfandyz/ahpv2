@@ -27,7 +27,7 @@ import AppLogo from './AppLogo.vue';
 import { useRole } from '@/composables/useRole';
 import { computed } from 'vue';
 
-const { canAccessOrders, canViewOrders, canAccessInvoices, canAccessMasterData, canAccessContent, isDeveloper } = useRole();
+const { canAccessOrders, canViewOrders, canManageOrders, canAccessInvoices, canAccessMasterData, canManageMasterData, canAccessContent, canManageContent, canViewPriceLists, canManagePriceLists, isDeveloper } = useRole();
 
 const sidebarSections = computed((): SidebarSection[] => {
     const sections: SidebarSection[] = [
@@ -43,7 +43,7 @@ const sidebarSections = computed((): SidebarSection[] => {
         },
     ];
 
-    // Add Orders section if user has access (developer, superadmin, operator, finance)
+    // Add Orders section if user has access (developer, operator, finance, sales, manager_operation)
     if (canViewOrders()) {
         const orderItems = [
             {
@@ -54,7 +54,7 @@ const sidebarSections = computed((): SidebarSection[] => {
         ];
         
         // Add Create New button only for users who can manage orders
-        if (canAccessOrders()) {
+        if (canManageOrders()) {
             orderItems.push({
                 title: 'Create New',
                 href: '/orders/create',
@@ -87,87 +87,115 @@ const sidebarSections = computed((): SidebarSection[] => {
         });
     }
 
-    // Add Master Data section if user has access (developer, superadmin, operator, finance)
+    // Add Master Data section if user has access (developer, operator, finance, sales, manager_operation)
     if (canAccessMasterData()) {
+        const masterDataItems = [
+            {
+                title: 'Vendors',
+                href: '/vendors',
+                icon: Users,
+            },
+            {
+                title: 'Consignees',
+                href: '/consignees',
+                icon: Building2,
+            },
+            {
+                title: 'Customers',
+                href: '/customers',
+                icon: Users,
+            },
+            {
+                title: 'Fleet Types',
+                href: '/fleet-types',
+                icon: Truck,
+            },
+            {
+                title: 'Drivers',
+                href: '/drivers',
+                icon: UserCheck,
+            },
+            {
+                title: 'Fleets',
+                href: '/fleets',
+                icon: Truck,
+            },
+            {
+                title: 'Industry Sectors',
+                href: '/industry-sectors',
+                icon: Building2,
+            },
+            {
+                title: 'Price Lists',
+                href: '/price-lists',
+                icon: DollarSign,
+            },
+        ];
+
         sections.push({
             title: 'Master Data',
-            items: [
-                {
-                    title: 'Vendors',
-                    href: '/vendors',
-                    icon: Users,
-                },
-                {
-                    title: 'Consignees',
-                    href: '/consignees',
-                    icon: Building2,
-                },
-                {
-                    title: 'Customers',
-                    href: '/customers',
-                    icon: Users,
-                },
-                {
-                    title: 'Fleet Types',
-                    href: '/fleet-types',
-                    icon: Truck,
-                },
-                {
-                    title: 'Drivers',
-                    href: '/drivers',
-                    icon: UserCheck,
-                },
-                {
-                    title: 'Fleets',
-                    href: '/fleets',
-                    icon: Truck,
-                },
-                {
-                    title: 'Industry Sectors',
-                    href: '/industry-sectors',
-                    icon: Building2,
-                },
-                {
-                    title: 'Price Lists',
-                    href: '/price-lists',
-                    icon: DollarSign,
-                },
-            ],
+            items: masterDataItems,
         });
-
     }
 
 
     // Add Terminology section (accessible to all authenticated users)
     if (canAccessContent()) {
+        const terminologyItems = [
+            {
+                title: 'Dictionary',
+                href: '/terminology',
+                icon: BookOpen,
+            }
+        ];
+
+        // Add Create New button only for users who can manage content
+        if (canManageContent()) {
+            terminologyItems.push({
+                title: 'Create New Term',
+                href: '/terminology/create',
+                icon: Plus,
+            });
+        }
+
         sections.push({
             title: 'Terminology',
-            items: [
-                {
-                    title: 'Dictionary',
-                    href: '/terminology',
-                    icon: BookOpen,
-                }
-            ],
+            items: terminologyItems,
         });
     }
 
     // Add Gallery section (accessible to all authenticated users)
     if (canAccessContent()) {
+        const galleryItems = [
+            {
+                title: 'Experiences',
+                href: '/experiences',
+                icon: Images,
+            },
+            {
+                title: 'News & Articles',
+                href: '/news',
+                icon: Newspaper,
+            },
+        ];
+
+        // Add Create New buttons only for users who can manage content
+        if (canManageContent()) {
+            galleryItems.push({
+                title: 'Create New Experience',
+                href: '/experiences/create',
+                icon: Plus,
+            });
+            galleryItems.push({
+                title: 'Create New Article',
+                href: '/news/create',
+                icon: Plus,
+            });
+        }
+
         sections.push({
             title: 'Gallery',
-            items: [
-                {
-                    title: 'Experiences',
-                    href: '/experiences',
-                    icon: Images,
-                },
-                {
-                    title: 'News & Articles',
-                    href: '/news',
-                    icon: Newspaper,
-                },
-            ],
+            items: galleryItems,
         });
     }
 

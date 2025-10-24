@@ -35,24 +35,24 @@ export function useRole() {
     };
 
     /**
-     * Check if user can access orders (developer, superadmin, operator)
+     * Check if user can access orders (developer, operator, manager_operation)
      */
     const canAccessOrders = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator']);
+        return hasAnyRole(['developer', 'operator', 'manager_operation']);
     };
 
     /**
-     * Check if user can view orders (developer, superadmin, operator, finance)
+     * Check if user can view orders (developer, operator, finance, sales, manager_operation)
      */
     const canViewOrders = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator', 'finance']);
+        return hasAnyRole(['developer', 'operator', 'finance', 'sales', 'manager_operation']);
     };
 
     /**
-     * Check if user can manage orders (developer, superadmin, operator)
+     * Check if user can manage orders (developer, operator, manager_operation)
      */
     const canManageOrders = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator']);
+        return hasAnyRole(['developer', 'operator', 'manager_operation']);
     };
 
     /**
@@ -63,17 +63,17 @@ export function useRole() {
     };
 
     /**
-     * Check if user can access master data (developer, superadmin, operator, finance)
+     * Check if user can access master data (developer, operator, finance, sales, manager_operation)
      */
     const canAccessMasterData = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator', 'finance']);
+        return hasAnyRole(['developer', 'operator', 'finance', 'sales', 'manager_operation']);
     };
 
     /**
-     * Check if user can perform CRUD operations on master data (developer, superadmin, operator)
+     * Check if user can perform CRUD operations on master data (developer, operator, sales, manager_operation)
      */
     const canManageMasterData = (): boolean => {
-        return hasAnyRole(['developer', 'superadmin', 'operator']);
+        return hasAnyRole(['developer', 'operator', 'sales', 'manager_operation']);
     };
 
 
@@ -85,10 +85,10 @@ export function useRole() {
     };
 
     /**
-     * Check if user can manage content (Dictionary, Experience, News & Articles) - only superadmin
+     * Check if user can manage content (Dictionary, Experience, News & Articles) - developer, manager_operation
      */
     const canManageContent = (): boolean => {
-        return hasRole('superadmin');
+        return hasAnyRole(['developer', 'manager_operation']);
     };
 
       /**
@@ -99,17 +99,17 @@ export function useRole() {
     };
 
     /**
-     * Check if user can view price lists (all authenticated users)
+     * Check if user can view price lists (developer, operator, finance, sales, manager_operation)
      */
     const canViewPriceLists = (): boolean => {
-        return !!user.value; // All authenticated users can view
+        return hasAnyRole(['developer', 'operator', 'finance', 'sales', 'manager_operation']);
     };
 
     /**
-     * Check if user can manage price lists (all authenticated users)
+     * Check if user can manage price lists (developer, operator, sales, manager_operation)
      */
     const canManagePriceLists = (): boolean => {
-        return !!user.value; // All authenticated users can manage
+        return hasAnyRole(['developer', 'operator', 'sales', 'manager_operation']);
     };
 
     return {

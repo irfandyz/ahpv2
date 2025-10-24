@@ -21,7 +21,11 @@ class CheckPriceListViewAccess
             return redirect()->route('login');
         }
 
-        // Allow view access for all authenticated users
+        // Allow view access for developer, operator, finance, sales, manager_operation
+        if (!$user->hasAnyRole(['developer', 'operator', 'finance', 'sales', 'manager_operation'])) {
+            abort(403, 'Anda tidak memiliki akses untuk melihat price lists.');
+        }
+
         return $next($request);
     }
 }

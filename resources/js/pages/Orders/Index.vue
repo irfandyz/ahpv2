@@ -78,7 +78,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const { canAccessOrders } = useRole();
+const { canManageOrders } = useRole();
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Orders', href: '/orders' },
@@ -334,7 +334,7 @@ const cancelOrder = async () => {
                         <p class="text-purple-200 text-sm">Manage your logistics orders efficiently</p>
                     </div>
                     <div class="flex items-center space-x-4">
-                        <Link v-if="canAccessOrders()" :href="route('orders.create')">
+                        <Link v-if="canManageOrders()" :href="route('orders.create')">
                             <Button class="bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm transition-all duration-300 hover:scale-105">
                                 <Plus class="h-4 w-4 mr-2" />
                                 Create Order
