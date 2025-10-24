@@ -50,7 +50,7 @@ return new class extends Migration
             $table->string('name');
             $table->text('address')->nullable();
             $table->string('city')->nullable();
-            $table->string('phone');
+            $table->string('phone')->nullable();
             $table->string('email')->nullable();
             $table->string('npwp')->nullable();
             $table->string('pic_name')->nullable();
