@@ -11,44 +11,6 @@ Route::get('dashboard', [App\Http\Controllers\DashboardController::class, 'index
     ->middleware(['auth'])
     ->name('dashboard');
 
-// Test route for year filtering
-Route::get('test-year-filter', [App\Http\Controllers\DashboardController::class, 'testYearFilter'])
-    ->middleware(['auth'])
-    ->name('test.year.filter');
-
-
-// Temporary test route for debugging dashboard
-Route::get('/test-dashboard', function () {
-    $controller = new App\Http\Controllers\DashboardController();
-    $reflection = new ReflectionClass($controller);
-    $method = $reflection->getMethod('index');
-    $method->setAccessible(true);
-    
-    try {
-        $response = $method->invoke($controller);
-        
-        // Extract data from Inertia response using reflection
-        $reflectionResponse = new ReflectionClass($response);
-        $props = $reflectionResponse->getProperty('props');
-        $props->setAccessible(true);
-        $data = $props->getValue($response);
-        
-        return response()->json([
-            'success' => true,
-            'response_type' => get_class($response),
-            'data' => $data
-        ]);
-    } catch (Exception $e) {
-        return response()->json([
-            'success' => false,
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ]);
-    }
-});
-
-
-
 // Master Data Routes - View Access (all roles with masterdata.access)
 Route::middleware(['auth', 'masterdata.access'])->group(function () {
     // Vendors - View only
@@ -77,7 +39,6 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
 // Orders Routes - View Access (developer, superadmin, operator, finance)
 Route::middleware(['auth', 'order.view'])->group(function () {
     Route::get('orders', [App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
-    Route::get('orders/{order}', [App\Http\Controllers\OrderController::class, 'show'])->name('orders.show');
 });
 
 // Orders Routes - CRUD Access (only developer, superadmin, operator)
@@ -91,6 +52,12 @@ Route::middleware(['auth', 'masterdata.crud'])->group(function () {
     Route::patch('orders/{order}/complete', [App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
     Route::patch('orders/{order}/cancel', [App\Http\Controllers\OrderController::class, 'cancel'])->name('orders.cancel');
 });
+
+// Orders Routes - Show Access (developer, superadmin, operator, finance)
+Route::middleware(['auth', 'order.view'])->group(function () {
+    Route::get('orders/{order}', [App\Http\Controllers\OrderController::class, 'show'])->name('orders.show');
+});
+
 
 // Invoice Routes - Access (only finance, developer)
 Route::middleware(['auth', 'invoice.access'])->group(function () {
@@ -252,50 +219,6 @@ Route::patch('news/{news}/toggle-status', [App\Http\Controllers\NewsController::
 Route::middleware(['auth'])->group(function () {
     Route::get('news/{news}', [App\Http\Controllers\NewsController::class, 'show'])->name('news.show');
 });
-
-
-// Test routes for debugging authentication
-Route::get('/test-auth', function () {
-    $user = auth()->user();
-    return response()->json([
-        'authenticated' => auth()->check(),
-        'user' => $user ? [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-        ] : null,
-    ]);
-})->middleware('auth');
-
-Route::get('/test-no-auth', function () {
-    return response()->json([
-        'message' => 'This route works without authentication',
-        'timestamp' => now(),
-    ]);
-});
-
-Route::get('/test-orders-create', function () {
-    $user = auth()->user();
-    if (!$user) {
-        return response()->json(['error' => 'Not authenticated'], 401);
-    }
-    
-    $canAccess = $user->hasAnyRole(['developer', 'superadmin', 'operator']);
-    if (!$canAccess) {
-        return response()->json(['error' => 'No access'], 403);
-    }
-    
-    return response()->json([
-        'message' => 'You can access orders/create',
-        'user' => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'role' => $user->role,
-        ],
-    ]);
-})->middleware(['auth', 'masterdata.crud']);
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
