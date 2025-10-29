@@ -142,6 +142,8 @@ Route::middleware(['auth', 'price-list.view'])->group(function () {
 // Price List Vendor API Routes - Access for all authenticated users
 Route::middleware(['auth'])->group(function () {
     Route::post('api/vendors/{vendor}/price-lists', [App\Http\Controllers\PriceListVendorController::class, 'store'])->name('api.vendors.price-lists.store');
+    Route::post('api/vendors/{vendor}/price-lists/preview-import', [App\Http\Controllers\PriceListVendorController::class, 'previewImport'])->name('api.vendors.price-lists.preview-import');
+    Route::post('api/vendors/{vendor}/price-lists/import', [App\Http\Controllers\PriceListVendorController::class, 'import'])->name('api.vendors.price-lists.import');
     Route::put('api/price-list-vendors/{priceListVendor}', [App\Http\Controllers\PriceListVendorController::class, 'update'])->name('api.price-list-vendors.update');
     Route::delete('api/price-list-vendors/{priceListVendor}', [App\Http\Controllers\PriceListVendorController::class, 'destroy'])->name('api.price-list-vendors.destroy');
 });

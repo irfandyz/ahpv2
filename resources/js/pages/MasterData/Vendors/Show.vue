@@ -30,7 +30,9 @@ import {
     Eye,
     Plus,
     Search,
-    X
+    X,
+    Upload,
+    Download
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
@@ -170,7 +172,13 @@ const getTotalCost = (orderCost: OrderCost) => {
 const showAddDialog = ref(false);
 const showEditDialog = ref(false);
 const showDeleteDialog = ref(false);
+const showImportDialog = ref(false);
 const selectedPriceList = ref<PriceListVendor | null>(null);
+
+// Import preview state
+const previewData = ref<any[]>([]);
+const importErrors = ref<string[]>([]);
+const isValidatingFile = ref(false);
 
 // Search state
 const searchQuery = ref('');
@@ -220,8 +228,17 @@ const editForm = useForm({
 
 const deleteForm = useForm({});
 
+const importForm = useForm({
+    file: null as File | null,
+});
+
 // Dialog functions
 const openAddDialog = () => {
+    // Close any other open dialogs first
+    showImportDialog.value = false;
+    showEditDialog.value = false;
+    showDeleteDialog.value = false;
+    
     addForm.reset();
     showAddDialog.value = true;
 };
@@ -232,6 +249,11 @@ const closeAddDialog = () => {
 };
 
 const openEditDialog = (priceList: PriceListVendor) => {
+    // Close any other open dialogs first
+    showAddDialog.value = false;
+    showImportDialog.value = false;
+    showDeleteDialog.value = false;
+    
     selectedPriceList.value = priceList;
     editForm.origin = priceList.origin;
     editForm.destination = priceList.destination;
@@ -250,6 +272,11 @@ const closeEditDialog = () => {
 };
 
 const openDeleteDialog = (priceList: PriceListVendor) => {
+    // Close any other open dialogs first
+    showAddDialog.value = false;
+    showEditDialog.value = false;
+    showImportDialog.value = false;
+    
     selectedPriceList.value = priceList;
     showDeleteDialog.value = true;
 };
@@ -257,6 +284,30 @@ const openDeleteDialog = (priceList: PriceListVendor) => {
 const closeDeleteDialog = () => {
     showDeleteDialog.value = false;
     selectedPriceList.value = null;
+};
+
+const openImportDialog = () => {
+    // Close any other open dialogs first
+    showAddDialog.value = false;
+    showEditDialog.value = false;
+    showDeleteDialog.value = false;
+    
+    // Reset all form data
+    previewData.value = [];
+    importErrors.value = [];
+    importForm.file = null;
+    isValidatingFile.value = false;
+    
+    // Set dialog to open
+    showImportDialog.value = true;
+};
+
+const closeImportDialog = () => {
+    showImportDialog.value = false;
+    previewData.value = [];
+    importErrors.value = [];
+    importForm.file = null;
+    isValidatingFile.value = false;
 };
 
 // Form submissions
@@ -284,6 +335,103 @@ const confirmDelete = () => {
     deleteForm.delete(route('api.price-list-vendors.destroy', selectedPriceList.value.id), {
         onSuccess: () => {
             closeDeleteDialog();
+        },
+    });
+};
+
+const handleFileChange = async (event: Event) => {
+    const target = event.target as HTMLInputElement;
+    if (target.files && target.files[0]) {
+        importForm.file = target.files[0];
+        isValidatingFile.value = true;
+        previewData.value = [];
+        importErrors.value = [];
+        
+        try {
+            const formData = new FormData();
+            formData.append('file', importForm.file);
+            
+            const response = await fetch(route('api.vendors.price-lists.preview-import', props.vendor.id), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                    'Accept': 'application/json',
+                },
+                body: formData,
+            });
+            
+            let result;
+            try {
+                result = await response.json();
+            } catch (parseError) {
+                throw new Error('Failed to parse server response');
+            }
+            
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || 'Failed to read file');
+            }
+            
+            console.log('Import preview result:', result);
+            
+            previewData.value = result.data || [];
+            importErrors.value = result.errors || [];
+            
+            if (previewData.value.length === 0) {
+                // No valid rows found
+                let errorMsg = 'No valid data rows found. ';
+                if (importErrors.value.length > 0) {
+                    errorMsg += 'Errors: ' + importErrors.value.join('; ');
+                } else if (result.debug) {
+                    errorMsg += `Debug: total_rows=${result.debug.total_rows_processed}`;
+                }
+                importErrors.value = [errorMsg];
+            }
+        } catch (error) {
+            importErrors.value = [error instanceof Error ? error.message : 'Failed to validate file'];
+            console.error('Preview error:', error);
+        } finally {
+            isValidatingFile.value = false;
+        }
+    }
+};
+
+const downloadTemplate = () => {
+    // Create CSV template with UTF-8 BOM for Excel compatibility
+    const headers = 'origin,destination,price_per_kg,price_per_unit,unit_type,min_weight_kg,description\n';
+    const example1 = 'Jakarta,Bandung,5000,10000,Unit,100,Regular shipping\n';
+    const example2 = 'Surabaya,Yogyakarta,6000,12000,Unit,150,Express shipping';
+    
+    const csv = headers + example1 + example2;
+    
+    // Add BOM for proper Excel encoding
+    const blobWithBOM = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blobWithBOM);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'price_list_template.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
+const submitImportForm = () => {
+    if (!importForm.file || previewData.value.length === 0) {
+        return;
+    }
+    
+    // Submit using Inertia router with data as separate property
+    importForm.transform((data) => ({
+        ...data,
+        import_data: previewData.value,
+    })).post(route('api.vendors.price-lists.import', props.vendor.id), {
+        onSuccess: () => {
+            closeImportDialog();
+        },
+        onError: (errors) => {
+            console.error('Import errors:', errors);
         },
     });
 };
@@ -441,10 +589,16 @@ const confirmDelete = () => {
                                 <Badge variant="secondary" class="ml-3 bg-blue-100 text-blue-800 border-blue-200">{{ props.vendor.price_lists?.length || 0 }}</Badge>
                             </div>
                         </div>
-                        <Button @click="openAddDialog" size="sm" class="bg-blue-100 hover:bg-blue-200 text-blue-800 border-blue-200 transition-all duration-300">
-                            <Plus class="h-4 w-4 mr-2" />
-                            Add Price List
-                        </Button>
+                        <div class="flex items-center space-x-2">
+                            <Button @click="openImportDialog" size="sm" variant="outline" class="border-green-300 hover:bg-green-50 text-green-700 transition-all duration-300" type="button">
+                                <Upload class="h-4 w-4 mr-2" />
+                                Import Excel
+                            </Button>
+                            <Button @click="openAddDialog" size="sm" class="bg-blue-600 hover:bg-blue-700 text-white transition-all duration-300" type="button">
+                                <Plus class="h-4 w-4 mr-2" />
+                                Add Price List
+                            </Button>
+                        </div>
                         </CardTitle>
                     <CardDescription class="text-gray-600">
                         Manage pricing information for different routes and services
@@ -896,6 +1050,100 @@ const confirmDelete = () => {
                         <span v-else>Delete Price List</span>
                     </Button>
                 </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Import Excel Dialog -->
+        <Dialog :open="showImportDialog" @update:open="(val) => showImportDialog = val">
+            <DialogContent class="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle>Import Price Lists from Excel</DialogTitle>
+                    <DialogDescription>
+                        Upload a CSV file (.csv) to import price lists for {{ vendor.company }}
+                    </DialogDescription>
+                </DialogHeader>
+                <form @submit.prevent="submitImportForm" class="space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <Label for="file">CSV File (.csv)</Label>
+                            <Button type="button" variant="outline" size="sm" @click="downloadTemplate" class="text-xs">
+                                <Download class="h-3 w-3 mr-1" />
+                                Download Template
+                            </Button>
+                        </div>
+                        <Input
+                            id="file"
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            @change="handleFileChange"
+                            :class="{ 'border-red-500': importForm.errors.file }"
+                            :disabled="importForm.processing"
+                        />
+                        <p v-if="importForm.errors.file" class="text-red-500 text-sm mt-1">{{ importForm.errors.file }}</p>
+                        <p class="text-xs text-gray-500 mt-2">
+                            Upload a file with header row: origin, destination, price_per_kg, price_per_unit, unit_type, min_weight_kg, description
+                            <br>
+                            <span class="text-amber-600 font-medium">Note: First row must contain column headers. Download the template to see the correct format.</span>
+                        </p>
+                        <div v-if="isValidatingFile" class="mt-2 text-sm text-blue-600">
+                            Validating file...
+                        </div>
+                    </div>
+
+                    <!-- Errors -->
+                    <div v-if="importErrors.length > 0" class="p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <p class="text-sm font-medium text-red-800 mb-1">Errors found:</p>
+                        <ul class="text-xs text-red-700 list-disc list-inside">
+                            <li v-for="(error, index) in importErrors" :key="index">{{ error }}</li>
+                        </ul>
+                    </div>
+
+                    <!-- Preview Data -->
+                    <div v-if="previewData.length > 0" class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <Label class="text-sm font-semibold text-gray-700">Preview ({{ previewData.length }} rows will be imported)</Label>
+                            <Badge variant="secondary" class="bg-green-100 text-green-800 border-green-200">
+                                Valid Data
+                            </Badge>
+                        </div>
+                        <div class="border border-gray-200 rounded-lg overflow-x-auto max-h-60">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">No</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Origin</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Destination</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Price/KG</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Price/Unit</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Unit Type</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Min Weight</th>
+                                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-600 uppercase">Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="(row, index) in previewData" :key="index" class="hover:bg-gray-50">
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ index + 1 }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ row.origin }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ row.destination }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ formatCurrency(row.price_per_kg) }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ formatCurrency(row.price_per_unit) }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ row.unit_type }}</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ row.min_weight_kg }} kg</td>
+                                        <td class="px-3 py-2 text-xs text-gray-900">{{ row.description || '-' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <Button type="button" variant="outline" @click="closeImportDialog">Cancel</Button>
+                        <Button type="submit" :disabled="importForm.processing || previewData.length === 0">
+                            <span v-if="importForm.processing">Importing...</span>
+                            <span v-else>Import {{ previewData.length > 0 ? previewData.length : '' }} Price Lists</span>
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     </AppLayout>
