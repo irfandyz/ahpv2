@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderCost;
 use App\Models\Customer;
 use App\Models\Driver;
 use App\Models\Consignee;
@@ -25,9 +26,12 @@ class OrderController extends Controller
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         $search = trim((string) $request->get('search', ''));
+        $statusFilter = $request->get('status', '');
+        $routeFilter = $request->get('route_type', '');
         
-        $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy']);
+        $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy', 'orderCosts']);
 
+        // Search filter
         if ($search !== '') {
             $ordersQuery->where(function ($query) use ($search) {
                 $like = "%{$search}%";
@@ -42,20 +46,61 @@ class OrderController extends Controller
                       })
                       ->orWhereHas('consignee', function ($q) use ($like) {
                           $q->where('company', 'like', $like);
+                      })
+                      ->orWhereHas('industrySector', function ($q) use ($like) {
+                          $q->where('name', 'like', $like);
+                      })
+                      ->orWhereHas('orderCosts', function ($q) use ($like) {
+                          $q->where('moda', 'like', $like)
+                            ->orWhereHas('vendor', function ($v) use ($like) {
+                                $v->where('company', 'like', $like);
+                            });
                       });
             });
+        }
+
+        // Status filter
+        if ($statusFilter !== '') {
+            $ordersQuery->where('status', $statusFilter);
+        }
+
+        // Route type filter
+        if ($routeFilter !== '') {
+            $ordersQuery->where('route_type', $routeFilter);
         }
 
         $orders = $ordersQuery->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
+        // Calculate statistics for all orders (not paginated)
+        // Get total cost from order costs with their details
+        $totalCost = OrderCost::with('orderCostDetails')
+            ->get()
+            ->sum(function($orderCost) {
+                return $orderCost->orderCostDetails->sum('amount') ?? 0;
+            });
+
+        $statistics = [
+            'total_orders' => Order::count(),
+            'total_sales' => Order::sum('sales_amount'),
+            'total_cost' => $totalCost,
+            'delivery_order' => Order::where('status', 'delivery_order')->count(),
+            'pick_up' => Order::where('status', 'pick_up')->count(),
+            'on_going' => Order::where('status', 'on_going')->count(),
+            'delivered' => Order::where('status', 'delivered')->count(),
+            'cancelled' => Order::where('status', 'cancelled')->count(),
+        ];
+
         return Inertia::render('Orders/Index', [
             'orders' => $orders,
             'filters' => [
                 'search' => $search,
                 'per_page' => $perPage,
+                'status' => $statusFilter,
+                'route_type' => $routeFilter,
             ],
+            'statistics' => $statistics,
         ]);
     }
 

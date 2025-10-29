@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import { 
     Dialog,
     DialogContent,
@@ -27,7 +28,10 @@ import {
     ArrowRight,
     CheckCircle,
     X,
-    XCircle
+    XCircle,
+    ChevronDown,
+    Filter,
+    ChevronUp
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -74,6 +78,18 @@ interface Props {
     filters: {
         search: string;
         per_page: number;
+        status?: string;
+        route_type?: string;
+    };
+    statistics?: {
+        total_orders: number;
+        total_sales: number;
+        total_cost: number;
+        delivery_order: number;
+        pick_up: number;
+        on_going: number;
+        delivered: number;
+        cancelled: number;
     };
 }
 
@@ -86,6 +102,11 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const search = ref(props.filters.search);
 const perPage = ref(props.filters.per_page);
+
+// Filter states
+const isFilterOpen = ref(false);
+const statusFilter = ref(props.filters.status || '');
+const routeFilter = ref(props.filters.route_type || '');
 
 // Dialog state
 const showForwardDialog = ref(false);
@@ -101,24 +122,32 @@ const orderToCancel = ref<Order | null>(null);
 const isCancelling = ref(false);
 const cancelCharge = ref('');
 
-// Analysis computed properties
-const totalOrders = computed(() => props.orders.total);
-const deliveredOrders = computed(() => props.orders.data.filter(order => order.status === 'delivered').length);
-const activeOrders = computed(() => props.orders.data.filter(order => ['delivery_order', 'pick_up', 'on_going'].includes(order.status)).length);
-const cancelledOrders = computed(() => props.orders.data.filter(order => order.status === 'cancelled').length);
+// Analysis computed properties - Use statistics from backend if available
+const totalOrders = computed(() => props.statistics?.total_orders || props.orders.total);
 
-const totalSalesValue = computed(() => {
+// Calculate status counts from backend statistics or fallback to paginated data
+const deliveryOrderCount = computed(() => props.statistics?.delivery_order || props.orders.data.filter(order => order.status === 'delivery_order').length);
+const pickUpCount = computed(() => props.statistics?.pick_up || props.orders.data.filter(order => order.status === 'pick_up').length);
+const onGoingCount = computed(() => props.statistics?.on_going || props.orders.data.filter(order => order.status === 'on_going').length);
+const deliveredOrders = computed(() => props.statistics?.delivered || props.orders.data.filter(order => order.status === 'delivered').length);
+const cancelledOrders = computed(() => props.statistics?.cancelled || props.orders.data.filter(order => order.status === 'cancelled').length);
+
+// Calculate status percentages
+const deliveryOrderPercentage = computed(() => totalOrders.value > 0 ? ((deliveryOrderCount.value / totalOrders.value) * 100).toFixed(1) : '0.0');
+const pickUpPercentage = computed(() => totalOrders.value > 0 ? ((pickUpCount.value / totalOrders.value) * 100).toFixed(1) : '0.0');
+const onGoingPercentage = computed(() => totalOrders.value > 0 ? ((onGoingCount.value / totalOrders.value) * 100).toFixed(1) : '0.0');
+const deliveredPercentage = computed(() => totalOrders.value > 0 ? ((deliveredOrders.value / totalOrders.value) * 100).toFixed(1) : '0.0');
+const cancelledPercentage = computed(() => totalOrders.value > 0 ? ((cancelledOrders.value / totalOrders.value) * 100).toFixed(1) : '0.0');
+
+// Calculate total sales and cost from backend statistics or fallback to paginated data
+const totalSales = computed(() => {
+    if (props.statistics?.total_sales) return props.statistics.total_sales;
     return props.orders.data.reduce((total, order) => total + (order.sales_amount || 0), 0);
 });
 
-const averageOrderValue = computed(() => {
-    if (totalOrders.value === 0) return 0;
-    return totalSalesValue.value / totalOrders.value;
-});
-
-const completionRate = computed(() => {
-    if (totalOrders.value === 0) return 0;
-    return (deliveredOrders.value / totalOrders.value) * 100;
+const totalCost = computed(() => {
+    if (props.statistics?.total_cost) return props.statistics.total_cost;
+    return props.orders.data.reduce((total, order) => total + ((order as any).total_cost || 0), 0);
 });
 
 const formatCurrency = (amount: number) => {
@@ -176,6 +205,35 @@ const clearSearch = () => {
     router.get(route('orders.index'), {
         search: '',
         per_page: perPage.value,
+        status: statusFilter.value,
+        route_type: routeFilter.value,
+    }, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
+const applyFilters = () => {
+    router.get(route('orders.index'), {
+        search: search.value,
+        per_page: perPage.value,
+        status: statusFilter.value,
+        route_type: routeFilter.value,
+    }, {
+        preserveState: true,
+        replace: true,
+    });
+};
+
+const clearFilters = () => {
+    search.value = '';
+    statusFilter.value = '';
+    routeFilter.value = '';
+    router.get(route('orders.index'), {
+        search: '',
+        per_page: perPage.value,
+        status: '',
+        route_type: '',
     }, {
         preserveState: true,
         replace: true,
@@ -346,23 +404,10 @@ const cancelOrder = async () => {
         </div>
 
         <div class="space-y-8 p-8 bg-gradient-to-br from-gray-50 via-purple-50/30 to-indigo-50/30 min-h-screen">
-
-            <!-- Orders Analysis Header -->
-            <div class="bg-white/80 backdrop-blur-sm border-0 shadow-xl shadow-blue-500/10 hover:shadow-2xl hover:shadow-blue-500/20 transition-all duration-500 hover:-translate-y-1 rounded-2xl">
-                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50 px-6 py-4">
-                    <div class="flex items-center space-x-3">
-                        <div class="p-2 bg-blue-100 rounded-lg">
-                            <Package class="h-5 w-5 text-blue-600" />
-                        </div>
-                        <div>
-                            <h2 class="text-xl font-semibold text-gray-800">Orders Analysis</h2>
-                            <p class="text-sm text-gray-600">Financial and business metrics overview</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="p-6">
-                    <!-- 2x2 Grid Layout -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Orders Analysis Cards -->
+            <div class="space-y-6 -mt-12 relative z-10">
+                    <!-- Summary Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                         <!-- Total Orders -->
                         <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                             <div class="flex items-center justify-between">
@@ -375,13 +420,10 @@ const cancelOrder = async () => {
                                         <div class="text-2xl font-bold text-emerald-700">{{ totalOrders }}</div>
                                     </div>
                                 </div>
-                                <div class="text-right">
-                                    <div class="text-sm text-gray-500">All Time</div>
-                                </div>
                             </div>
                         </div>
 
-                        <!-- Total Sales Value -->
+                        <!-- Total Sales -->
                         <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-3">
@@ -389,35 +431,14 @@ const cancelOrder = async () => {
                                         <Package class="h-6 w-6 text-blue-600" />
                                     </div>
                                     <div>
-                                        <div class="text-sm font-medium text-gray-600 mb-1">Total Sales Value</div>
-                                        <div class="text-2xl font-bold text-blue-700">{{ formatCurrency(totalSalesValue) }}</div>
+                                        <div class="text-sm font-medium text-gray-600 mb-1">Total Sales</div>
+                                        <div class="text-xl font-bold text-blue-700">{{ formatCurrency(totalSales) }}</div>
                                     </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-sm text-gray-500">Revenue</div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Delivered Orders -->
-                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-12 h-12 bg-gradient-to-br from-green-100 to-emerald-100 rounded-xl flex items-center justify-center">
-                                        <CheckCircle class="h-6 w-6 text-green-600" />
-                                    </div>
-                                    <div>
-                                        <div class="text-sm font-medium text-gray-600 mb-1">Delivered Orders</div>
-                                        <div class="text-2xl font-bold text-green-700">{{ deliveredOrders }}</div>
-                                    </div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-sm text-gray-500">{{ completionRate.toFixed(1) }}%</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Average Order Value -->
+                        <!-- Total Cost -->
                         <div class="bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center space-x-3">
@@ -425,72 +446,143 @@ const cancelOrder = async () => {
                                         <Package class="h-6 w-6 text-purple-600" />
                                     </div>
                                     <div>
-                                        <div class="text-sm font-medium text-gray-600 mb-1">Average Order Value</div>
-                                        <div class="text-2xl font-bold text-purple-700">{{ formatCurrency(averageOrderValue) }}</div>
+                                        <div class="text-sm font-medium text-gray-600 mb-1">Total Cost</div>
+                                        <div class="text-xl font-bold text-purple-700">{{ formatCurrency(totalCost) }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Orders by Status -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                        <!-- Delivery Order -->
+                        <div class="bg-gradient-to-br from-yellow-50 to-amber-50 border border-yellow-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-yellow-100 to-amber-100 rounded-lg flex items-center justify-center">
+                                        <Package class="h-5 w-5 text-yellow-600" />
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-gray-600">Delivery Order</div>
+                                        <div class="text-xl font-bold text-yellow-700">{{ deliveryOrderCount }}</div>
                                     </div>
                                 </div>
                                 <div class="text-right">
-                                    <div class="text-sm text-gray-500">Per Order</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Additional Metrics Row -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-                        <!-- Active Orders -->
-                        <div class="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
-                            <div class="flex items-center space-x-3">
-                                <div class="w-8 h-8 bg-gradient-to-br from-orange-100 to-amber-100 rounded-lg flex items-center justify-center">
-                                    <Calendar class="h-4 w-4 text-orange-600" />
-                                </div>
-                                <div>
-                                    <div class="text-xs font-medium text-gray-600">Active Orders</div>
-                                    <div class="text-lg font-bold text-orange-700">{{ activeOrders }}</div>
+                                    <div class="text-xs font-medium text-yellow-600">{{ deliveryOrderPercentage }}%</div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Cancelled Orders -->
+                        <!-- Pick Up -->
+                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
+                                        <Package class="h-5 w-5 text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-gray-600">Pick Up</div>
+                                        <div class="text-xl font-bold text-blue-700">{{ pickUpCount }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs font-medium text-blue-600">{{ pickUpPercentage }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- On Going -->
+                        <div class="bg-gradient-to-br from-purple-50 to-violet-50 border border-purple-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-purple-100 to-violet-100 rounded-lg flex items-center justify-center">
+                                        <Package class="h-5 w-5 text-purple-600" />
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-gray-600">On Going</div>
+                                        <div class="text-xl font-bold text-purple-700">{{ onGoingCount }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs font-medium text-purple-600">{{ onGoingPercentage }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Delivered -->
+                        <div class="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-green-100 to-emerald-100 rounded-lg flex items-center justify-center">
+                                        <CheckCircle class="h-5 w-5 text-green-600" />
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-gray-600">Delivered</div>
+                                        <div class="text-xl font-bold text-green-700">{{ deliveredOrders }}</div>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs font-medium text-green-600">{{ deliveredPercentage }}%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cancelled -->
                         <div class="bg-gradient-to-br from-red-50 to-rose-50 border border-red-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
-                            <div class="flex items-center space-x-3">
-                                <div class="w-8 h-8 bg-gradient-to-br from-red-100 to-rose-100 rounded-lg flex items-center justify-center">
-                                    <X class="h-4 w-4 text-red-600" />
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-red-100 to-rose-100 rounded-lg flex items-center justify-center">
+                                        <XCircle class="h-5 w-5 text-red-600" />
+                                    </div>
+                                    <div>
+                                        <div class="text-xs font-medium text-gray-600">Cancelled</div>
+                                        <div class="text-xl font-bold text-red-700">{{ cancelledOrders }}</div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <div class="text-xs font-medium text-gray-600">Cancelled Orders</div>
-                                    <div class="text-lg font-bold text-red-700">{{ cancelledOrders }}</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Completion Rate -->
-                        <div class="bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-200/50 rounded-xl p-4 shadow-sm hover:shadow-md transition-all duration-200">
-                            <div class="flex items-center space-x-3">
-                                <div class="w-8 h-8 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-lg flex items-center justify-center">
-                                    <CheckCircle class="h-4 w-4 text-indigo-600" />
-                                </div>
-                                <div>
-                                    <div class="text-xs font-medium text-gray-600">Completion Rate</div>
-                                    <div class="text-lg font-bold text-indigo-700">{{ completionRate.toFixed(1) }}%</div>
+                                <div class="text-right">
+                                    <div class="text-xs font-medium text-red-600">{{ cancelledPercentage }}%</div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
             </div>
 
-            <!-- Enhanced Filters -->
+            <!-- Enhanced Filters Collapse -->
             <div class="bg-white/80 backdrop-blur-sm border-0 shadow-xl shadow-blue-500/10 hover:shadow-2xl hover:shadow-blue-500/20 transition-all duration-500 hover:-translate-y-1 rounded-2xl">
-                <div class="p-6">
-                    <div class="flex items-center space-x-4">
-                        <div class="flex-1">
+                <!-- Collapse Header -->
+                <button
+                    @click="isFilterOpen = !isFilterOpen"
+                    class="w-full p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors"
+                >
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-blue-100 rounded-lg">
+                            <Filter class="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div class="text-left">
+                            <h3 class="text-lg font-semibold text-gray-800">Filters</h3>
+                            <p class="text-sm text-gray-600">Filter orders by status, route, and more</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <ChevronDown 
+                            :class="['h-5 w-5 text-gray-600 transition-transform duration-300', isFilterOpen ? 'transform rotate-180' : '']" 
+                        />
+                    </div>
+                </button>
+
+                <!-- Collapse Content -->
+                <div v-show="isFilterOpen" class="px-6 pb-6 border-t border-gray-200/50">
+                    <div class="pt-6 space-y-6">
+                        <!-- Search Box -->
+                        <div>
+                            <Label class="text-sm font-semibold text-gray-700 mb-2 block">Search</Label>
                             <div class="relative">
                                 <Search class="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                                 <Input
                                     v-model="search"
                                     type="text"
-                                    placeholder="Search by order number, customer name, origin, destination..."
+                                    placeholder="Search by customer, vendor, order number, industry sector, load..."
                                     class="pl-12 pr-12 h-12 rounded-xl border-gray-200 bg-white transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
                                 />
                                 <button
@@ -502,18 +594,65 @@ const cancelOrder = async () => {
                                 </button>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-3">
-                            <span class="text-sm font-semibold text-gray-700">Show:</span>
-                            <select 
-                                :value="perPage.toString()" 
-                                @change="handlePerPageChange(($event.target as HTMLSelectElement).value)"
-                                class="w-24 h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer px-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
-                            >
-                                <option value="10">10</option>
-                                <option value="15">15</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                            </select>
+
+                        <!-- Filters Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Status Filter -->
+                            <div>
+                                <Label class="text-sm font-semibold text-gray-700 mb-2 block">Status</Label>
+                                <select 
+                                    v-model="statusFilter"
+                                    class="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
+                                >
+                                    <option value="">All Status</option>
+                                    <option value="delivery_order">Delivery Order</option>
+                                    <option value="pick_up">Pick Up</option>
+                                    <option value="on_going">On Going</option>
+                                    <option value="delivered">Delivered</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+
+                            <!-- Route Filter -->
+                            <div>
+                                <Label class="text-sm font-semibold text-gray-700 mb-2 block">Route Type</Label>
+                                <select 
+                                    v-model="routeFilter"
+                                    class="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
+                                >
+                                    <option value="">All Routes</option>
+                                    <option value="one_way">One Way</option>
+                                    <option value="round_trip">PP / Round Trip</option>
+                                    <option value="daily">Daily</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Filter Actions -->
+                        <div class="flex items-center justify-between pt-4 border-t border-gray-200/50">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-sm font-semibold text-gray-700">Show:</span>
+                                <select 
+                                    :value="perPage.toString()" 
+                                    @change="handlePerPageChange(($event.target as HTMLSelectElement).value)"
+                                    class="w-24 h-10 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer px-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
+                                >
+                                    <option value="10">10</option>
+                                    <option value="15">15</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <Button @click="clearFilters" variant="outline" class="border-gray-300 hover:bg-gray-50">
+                                    <X class="h-4 w-4 mr-2" />
+                                    Clear Filters
+                                </Button>
+                                <Button @click="applyFilters" class="bg-blue-600 hover:bg-blue-700">
+                                    <Search class="h-4 w-4 mr-2" />
+                                    Apply Filters
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </div>
