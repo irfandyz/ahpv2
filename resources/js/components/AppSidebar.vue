@@ -27,7 +27,7 @@ import AppLogo from './AppLogo.vue';
 import { useRole } from '@/composables/useRole';
 import { computed } from 'vue';
 
-const { canAccessOrders, canViewOrders, canManageOrders, canAccessInvoices, canAccessMasterData, canManageMasterData, canAccessContent, canManageContent, canViewPriceLists, canManagePriceLists, isDeveloper } = useRole();
+const { canAccessOrders, canViewOrders, canManageOrders, canAccessInvoices, canAccessMasterData, canManageMasterData, canAccessContent, canManageContent, canViewPriceLists, canManagePriceLists, canAccessVendorOrderCredits, canAccessVendorOrderCreditsFinance, isDeveloper } = useRole();
 
 const sidebarSections = computed((): SidebarSection[] => {
     const sections: SidebarSection[] = [
@@ -62,6 +62,15 @@ const sidebarSections = computed((): SidebarSection[] => {
             });
         }
         
+        // Add Vendor Order Credits if user has access (developer, operator, manager_operation)
+        if (canAccessVendorOrderCredits()) {
+            orderItems.push({
+                title: 'Vendor Order Credits',
+                href: '/vendor-order-credits',
+                icon: Receipt,
+            });
+        }
+        
         sections.push({
             title: 'Orders',
             items: orderItems,
@@ -70,20 +79,31 @@ const sidebarSections = computed((): SidebarSection[] => {
 
     // Add Invoice section if user has access (finance, developer)
     if (canAccessInvoices()) {
+        const invoiceItems = [
+            {
+                title: 'All Invoices',
+                href: '/invoices',
+                icon: Receipt,
+            },
+            {
+                title: 'Create New',
+                href: '/invoices/create-step1',
+                icon: Plus,
+            }
+        ];
+
+        // Add Vendor Order Credits if user has finance access
+        if (canAccessVendorOrderCreditsFinance()) {
+            invoiceItems.push({
+                title: 'Vendor Order Credits',
+                href: '/vendor-order-credits',
+                icon: FileText,
+            });
+        }
+        
         sections.push({
             title: 'Invoice',
-            items: [
-                {
-                    title: 'All Invoices',
-                    href: '/invoices',
-                    icon: Receipt,
-                },
-                {
-                    title: 'Create New',
-                    href: '/invoices/create-step1',
-                    icon: Plus,
-                }
-            ],
+            items: invoiceItems,
         });
     }
 
@@ -178,20 +198,6 @@ const sidebarSections = computed((): SidebarSection[] => {
                 icon: Newspaper,
             },
         ];
-
-        // Add Create New buttons only for users who can manage content
-        if (canManageContent()) {
-            galleryItems.push({
-                title: 'Create New Experience',
-                href: '/experiences/create',
-                icon: Plus,
-            });
-            galleryItems.push({
-                title: 'Create New Article',
-                href: '/news/create',
-                icon: Plus,
-            });
-        }
 
         sections.push({
             title: 'Gallery',

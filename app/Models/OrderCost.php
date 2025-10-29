@@ -63,6 +63,11 @@ class OrderCost extends Model
         return $this->hasMany(InvoiceOrderCost::class);
     }
 
+    public function vendorOrderCreditCostOrders(): HasMany
+    {
+        return $this->hasMany(VendorOrderCreditCostOrder::class);
+    }
+
     /**
      * Get the total cost from order cost details.
      */

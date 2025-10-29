@@ -17,17 +17,17 @@ class DatabaseSeeder extends Seeder
         // Use comprehensive transportation seeder
         $this->call([
             UserSeeder::class,
-            // IndustrySectorSeeder::class,
-            // VendorSeeder::class,
-            // FleetTypeSeeder::class,
-            // DriverSeeder::class,
-            // FleetSeeder::class,
-            // CustomerSeeder::class,
-            // ConsigneeSeeder::class,
-            // TerminologySeeder::class,
-            // NewsSeeder::class,
-            // ExperienceSeeder::class,
-            // OrderSeeder::class,
+            IndustrySectorSeeder::class,
+            VendorSeeder::class,
+            FleetTypeSeeder::class,
+            DriverSeeder::class,
+            FleetSeeder::class,
+            CustomerSeeder::class,
+            ConsigneeSeeder::class,
+            TerminologySeeder::class,
+            NewsSeeder::class,
+            ExperienceSeeder::class,
+            OrderSeeder::class,
         ]);
 
     }

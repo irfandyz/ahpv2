@@ -112,6 +112,20 @@ export function useRole() {
         return hasAnyRole(['developer', 'operator', 'sales', 'manager_operation']);
     };
 
+    /**
+     * Check if user can access vendor order credits (developer, operator, manager_operation)
+     */
+    const canAccessVendorOrderCredits = (): boolean => {
+        return hasAnyRole(['developer', 'operator', 'manager_operation', 'finance']);
+    };
+
+    /**
+     * Check if user can access vendor order credits in finance section (finance, developer)
+     */
+    const canAccessVendorOrderCreditsFinance = (): boolean => {
+        return hasAnyRole(['finance', 'developer']);
+    };
+
     return {
         user,
         hasRole,
@@ -129,5 +143,7 @@ export function useRole() {
         canAccessPriceLists,
         canViewPriceLists,
         canManagePriceLists,
+        canAccessVendorOrderCredits,
+        canAccessVendorOrderCreditsFinance,
     };
 }

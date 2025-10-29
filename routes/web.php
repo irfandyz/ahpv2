@@ -220,5 +220,37 @@ Route::middleware(['auth'])->group(function () {
     Route::get('news/{news}', [App\Http\Controllers\NewsController::class, 'show'])->name('news.show');
 });
 
+// Vendor Order Credits Routes - Management (developer, operator, manager_operation)
+Route::middleware(['auth', 'order.crud'])->group(function () {
+    Route::get('vendor-order-credits/create', [App\Http\Controllers\VendorOrderCreditController::class, 'create'])->name('vendor-order-credits.create');
+});
+
+// Vendor Order Credits Routes - Orders Section (developer, operator, manager_operation, finance)
+Route::middleware(['auth', 'vendor-order-credit.access'])->group(function () {
+    Route::get('vendor-order-credits', [App\Http\Controllers\VendorOrderCreditController::class, 'index'])->name('vendor-order-credits.index');
+});
+
+// Vendor Order Credits Routes - Store (developer, operator, manager_operation)
+Route::middleware(['auth', 'order.crud'])->group(function () {
+    Route::post('vendor-order-credits', [App\Http\Controllers\VendorOrderCreditController::class, 'store'])->name('vendor-order-credits.store');
+});
+
+// Vendor Order Credits Routes - Show (developer, operator, manager_operation, finance)
+Route::middleware(['auth', 'vendor-order-credit.access'])->group(function () {
+    Route::get('vendor-order-credits/{vendor_order_credit}', [App\Http\Controllers\VendorOrderCreditController::class, 'show'])->name('vendor-order-credits.show');
+});
+
+// Vendor Order Credits Routes - Payment Proposals (developer, operator, manager_operation)
+Route::middleware(['auth', 'order.crud'])->group(function () {
+    Route::post('vendor-order-credits/{vendor_order_credit}/payment-proposals', [App\Http\Controllers\VendorOrderCreditController::class, 'storePaymentProposal'])->name('vendor-order-credits.store-payment-proposal');
+    Route::post('vendor-order-credits/{vendor_order_credit}/payment-proposals/{vendor_order_credit_detail}', [App\Http\Controllers\VendorOrderCreditController::class, 'updatePaymentProposal'])->name('vendor-order-credits.update-payment-proposal');
+    Route::delete('vendor-order-credits/{vendor_order_credit}/payment-proposals/{vendor_order_credit_detail}', [App\Http\Controllers\VendorOrderCreditController::class, 'deletePaymentProposal'])->name('vendor-order-credits.delete-payment-proposal');
+});
+
+// Vendor Order Credits Routes - Finance Section (finance, developer)
+Route::middleware(['auth', 'vendor-order-credit.finance'])->group(function () {
+    Route::post('vendor-order-credits/{vendor_order_credit}/payment-proposals/{vendor_order_credit_detail}/approve', [App\Http\Controllers\VendorOrderCreditController::class, 'approvePayment'])->name('vendor-order-credits.approve-payment');
+});
+
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

@@ -10,6 +10,8 @@ use App\Http\Middleware\CheckPriceListAccess;
 use App\Http\Middleware\CheckOrderViewAccess;
 use App\Http\Middleware\CheckOrderCrudAccess;
 use App\Http\Middleware\CheckPriceListViewAccess;
+use App\Http\Middleware\CheckVendorOrderCreditAccess;
+use App\Http\Middleware\CheckVendorOrderCreditFinanceAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -40,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'order.view' => CheckOrderViewAccess::class,
             'order.crud' => CheckOrderCrudAccess::class,
             'price-list.view' => CheckPriceListViewAccess::class,
+            'vendor-order-credit.access' => CheckVendorOrderCreditAccess::class,
+            'vendor-order-credit.finance' => CheckVendorOrderCreditFinanceAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
