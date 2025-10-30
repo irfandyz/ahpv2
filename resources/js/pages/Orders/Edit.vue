@@ -493,9 +493,9 @@ const submit = () => {
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="space-y-2">
-                                    <Label for="load">Load *</Label>
+                                    <Label for="load">Goods *</Label>
                                     <Input id="load" v-model="form.load" type="text"
-                                        placeholder="Enter load type (e.g., General Cargo, Container, etc.)"
+                                        placeholder="Enter goods type (e.g., General Cargo, Container, etc.)"
                                         :class="form.errors.load ? 'border-red-500' : ''" />
                                     <p v-if="form.errors.load" class="text-sm text-red-600">
                                         {{ form.errors.load }}
@@ -503,9 +503,9 @@ const submit = () => {
                                 </div>
 
                                 <div class="space-y-2">
-                                    <Label for="load_notes">Load Notes</Label>
+                                    <Label for="load_notes">Goods Notes</Label>
                                     <Textarea id="load_notes" v-model="form.load_notes"
-                                        placeholder="Additional notes for load" :rows="3"
+                                        placeholder="Additional notes for goods" :rows="3"
                                         :class="form.errors.load_notes ? 'border-red-500' : ''" />
                                     <p v-if="form.errors.load_notes" class="text-sm text-red-600">
                                         {{ form.errors.load_notes }}
