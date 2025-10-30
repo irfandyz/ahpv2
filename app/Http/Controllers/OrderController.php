@@ -127,6 +127,37 @@ class OrderController extends Controller
     }
 
     /**
+     * Generate next order number based on current date.
+     */
+    public function generateOrderNumber(Request $request)
+    {
+        $today = now()->format('Ymd'); // Format: YYYYMMDD
+        $prefix = "ORD-{$today}-";
+        
+        // Get the last order number with today's prefix
+        $lastOrder = Order::where('order_number', 'like', "{$prefix}%")
+            ->orderBy('order_number', 'desc')
+            ->first();
+        
+        if ($lastOrder) {
+            // Extract the sequence number from last order
+            $lastSequence = (int) substr($lastOrder->order_number, -3);
+            $nextSequence = $lastSequence + 1;
+        } else {
+            // First order for today
+            $nextSequence = 1;
+        }
+        
+        // Format sequence as 3-digit number (001, 002, etc.)
+        $sequence = str_pad($nextSequence, 3, '0', STR_PAD_LEFT);
+        $orderNumber = "{$prefix}{$sequence}";
+        
+        return response()->json([
+            'order_number' => $orderNumber,
+        ]);
+    }
+
+    /**
      * Store a newly created order.
      */
     public function store(Request $request)
@@ -162,7 +193,7 @@ class OrderController extends Controller
             'order_costs.*.order_cost_details.*.description' => 'nullable|string',
             'attachments' => 'nullable|array',
             'attachments.*.file' => 'nullable|file|max:10240', // 10MB max, nullable for existing files
-            'attachments.*.type' => 'required|in:image,video,document',
+            'attachments.*.type' => 'required_with:attachments.*.file|in:image,video,document',
             'attachments.*.description' => 'nullable|string',
         ], [
             // Custom error messages
@@ -199,10 +230,9 @@ class OrderController extends Controller
             'order_costs.*.order_cost_details.*.amount.required' => 'Cost detail amount is required.',
             'order_costs.*.order_cost_details.*.amount.numeric' => 'Cost detail amount must be a number.',
             'order_costs.*.order_cost_details.*.amount.min' => 'Cost detail amount must be at least 0.',
-            'attachments.*.file.required' => 'File is required for each attachment.',
             'attachments.*.file.file' => 'Must be a valid file.',
             'attachments.*.file.max' => 'File size must not exceed 10MB.',
-            'attachments.*.type.required' => 'File type is required.',
+            'attachments.*.type.required_with' => 'File type is required when a file is uploaded.',
             'attachments.*.type.in' => 'Invalid file type selected.',
         ]);
 
@@ -235,19 +265,21 @@ class OrderController extends Controller
 
         // Create order attachments
         foreach ($attachments as $attachmentData) {
-            $file = $attachmentData['file'];
-            $originalName = $file->getClientOriginalName();
-            $fileName = time() . '_' . $originalName;
-            
-            // Store file
-            $file->storeAs('order-attachments', $fileName, 'public');
-            
-            $order->orderAttachments()->create([
-                'file' => $fileName,
-                'original_name' => $originalName,
-                'type' => $attachmentData['type'],
-                'description' => $attachmentData['description'] ?? null,
-            ]);
+            if (isset($attachmentData['file']) && $attachmentData['file']) {
+                $file = $attachmentData['file'];
+                $originalName = $file->getClientOriginalName();
+                $fileName = time() . '_' . $originalName;
+                
+                // Store file
+                $file->storeAs('order-attachments', $fileName, 'public');
+                
+                $order->orderAttachments()->create([
+                    'file' => $fileName,
+                    'original_name' => $originalName,
+                    'type' => $attachmentData['type'],
+                    'description' => $attachmentData['description'] ?? null,
+                ]);
+            }
         }
 
         return redirect()->route('orders.show', $order)
@@ -281,6 +313,11 @@ class OrderController extends Controller
      */
     public function edit(Order $order): Response
     {
+        // Prevent editing delivered orders
+        if ($order->status === 'delivered') {
+            return back()->withErrors(['status' => 'Delivered orders cannot be edited.']);
+        }
+
         $customers = Customer::orderBy('name')->get();
         $consignees = Consignee::orderBy('company')->get();
         $industrySectors = IndustrySector::orderBy('name')->get();
@@ -312,6 +349,11 @@ class OrderController extends Controller
      */
     public function update(Request $request, Order $order)
     {
+        // Block updates for delivered orders
+        if ($order->status === 'delivered') {
+            return back()->withErrors(['status' => 'Delivered orders cannot be updated.']);
+        }
+
         $validated = $request->validate([
             'order_number' => 'required|string|max:255|unique:orders,order_number,' . $order->id,
             'customer_id' => 'required|exists:customers,id',

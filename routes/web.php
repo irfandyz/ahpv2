@@ -45,6 +45,7 @@ Route::middleware(['auth', 'order.view'])->group(function () {
 Route::middleware(['auth', 'order.crud'])->group(function () {
     Route::post('orders', [App\Http\Controllers\OrderController::class, 'store'])->name('orders.store');
     Route::get('orders/create', [App\Http\Controllers\OrderController::class, 'create'])->name('orders.create');
+    Route::get('api/orders/generate-order-number', [App\Http\Controllers\OrderController::class, 'generateOrderNumber'])->name('api.orders.generate-order-number');
     Route::get('orders/{order}/edit', [App\Http\Controllers\OrderController::class, 'edit'])->name('orders.edit');
     Route::put('orders/{order}', [App\Http\Controllers\OrderController::class, 'update'])->name('orders.update');
     Route::delete('orders/{order}', [App\Http\Controllers\OrderController::class, 'destroy'])->name('orders.destroy');

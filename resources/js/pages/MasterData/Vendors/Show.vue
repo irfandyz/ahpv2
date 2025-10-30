@@ -1042,7 +1042,7 @@ const submitImportForm = () => {
                         <p class="text-sm text-gray-600">{{ selectedPriceList.formatted_price_per_kg }} / {{ selectedPriceList.formatted_price_per_unit }}</p>
                         <p class="text-sm text-gray-600">{{ selectedPriceList.unit_type }} - Min: {{ selectedPriceList.min_weight_kg }} kg</p>
                     </div>
-        </div>
+                </div>
                 <DialogFooter>
                     <Button type="button" variant="outline" @click="closeDeleteDialog">Cancel</Button>
                     <Button type="button" variant="destructive" @click="confirmDelete" :disabled="deleteForm.processing">

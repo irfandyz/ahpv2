@@ -170,6 +170,8 @@ const routeTypeOptions = [
     { value: 'daily', label: 'Daily' },
 ];
 
+const isGeneratingOrderNumber = ref(false);
+
 // Computed properties for selected entities
 const selectedCustomer = computed(() => {
     if (!form.customer_id) return null;
@@ -325,13 +327,40 @@ const getError = (key: string) => {
     return (form.errors as any)[key];
 };
 
-const generateOrderNumber = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    form.order_number = `ORD-${year}${month}${day}-${random}`;
+const generateOrderNumber = async () => {
+    isGeneratingOrderNumber.value = true;
+    try {
+        const response = await fetch(route('api.orders.generate-order-number'), {
+            method: 'GET',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+                'Accept': 'application/json',
+            },
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            form.order_number = data.order_number;
+        } else {
+            // Fallback if API fails
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+            form.order_number = `ORD-${year}${month}${day}-${random}`;
+        }
+    } catch (error) {
+        // Fallback if API fails
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+        form.order_number = `ORD-${year}${month}${day}-${random}`;
+    } finally {
+        isGeneratingOrderNumber.value = false;
+    }
 };
 
 const submit = () => {
@@ -410,20 +439,15 @@ generateOrderNumber();
                                     <Package class="h-4 w-4 mr-2 text-blue-500" />
                                     Order Number
                                 </Label>
-                                <div class="flex space-x-3">
-                                    <Input
-                                        id="order_number"
-                                        v-model="form.order_number"
-                                        type="text"
-                                        placeholder="Order number will be generated"
-                                        class="flex-1 transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
-                                        :class="{ 'border-red-500 focus:ring-red-500/20': form.errors.order_number }"
-                                    />
-                                    <Button type="button" variant="outline" @click="generateOrderNumber" 
-                                        class="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100 hover:border-blue-300 transition-all duration-300 hover:scale-105">
-                                        Generate
-                                    </Button>
-                                </div>
+                                <Input
+                                    id="order_number"
+                                    v-model="form.order_number"
+                                    type="text"
+                                    placeholder="Order number will be generated automatically"
+                                    class="transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
+                                    :class="{ 'border-red-500 focus:ring-red-500/20': form.errors.order_number }"
+                                    readonly
+                                />
                                 <p v-if="form.errors.order_number" class="text-sm text-red-600 flex items-center animate-pulse">
                                     <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
                                     {{ form.errors.order_number }}

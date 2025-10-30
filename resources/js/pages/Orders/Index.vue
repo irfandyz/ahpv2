@@ -853,7 +853,7 @@ const cancelOrder = async () => {
                                                 <Eye class="h-4 w-4" />
                                             </Button>
                                         </Link>
-                                        <Link v-if="order.status === 'delivery_order'" :href="route('orders.edit', order.id)">
+                                        <Link v-if="order.status !== 'delivered'" :href="route('orders.edit', order.id)">
                                             <Button variant="outline" size="sm" class="bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-300 transition-all duration-300 hover:scale-105">
                                                 <Edit class="h-4 w-4" />
                                             </Button>

@@ -293,7 +293,7 @@ const cancelOrder = async () => {
                         <p class="text-indigo-200 text-sm">Order details and information</p>
                     </div>
                     <div class="flex items-center space-x-2">
-                        <Link v-if="order.status === 'delivery_order'" :href="route('orders.edit', order.id)">
+                        <Link v-if="order.status !== 'delivered'" :href="route('orders.edit', order.id)">
                             <Button variant="outline" size="sm" class="bg-white/10 border-white/20 text-white hover:bg-white/20 backdrop-blur-sm transition-all duration-300 hover:scale-105">
                                 <Edit class="h-4 w-4 mr-2" />
                                 Edit Order
