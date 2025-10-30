@@ -122,14 +122,14 @@
                 <div class="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
                 <span class="text-xs font-medium text-gray-700">Price per KG</span>
               </div>
-              <p class="text-sm font-bold text-green-600">{{ priceList.formatted_price_per_kg }}</p>
+              <p class="text-sm font-bold text-green-600">{{ displayPricePerKg(priceList) }}</p>
             </div>
             <div class="bg-gray-50 rounded p-2">
               <div class="flex items-center space-x-1 mb-1">
                 <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
                 <span class="text-xs font-medium text-gray-700">Price per Unit</span>
               </div>
-              <p class="text-sm font-bold text-blue-600">{{ priceList.formatted_price_per_unit }}</p>
+              <p class="text-sm font-bold text-blue-600">{{ displayPricePerUnit(priceList) }}</p>
             </div>
           </div>
 
@@ -457,6 +457,19 @@ const breadcrumbItems: BreadcrumbItem[] = [
 const searchQuery = ref(props.filters.search || '');
 const currentPage = ref(1);
 const pageSize = ref(12);
+// Formatting helpers
+const formatCurrency = (amount: number) => {
+  if (amount === null || amount === undefined) return '';
+  try {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+  } catch {
+    return amount.toString();
+  }
+};
+
+const displayPricePerKg = (pl: PriceList) => pl.formatted_price_per_kg || formatCurrency(pl.price_per_kg);
+const displayPricePerUnit = (pl: PriceList) => pl.formatted_price_per_unit || formatCurrency(pl.price_per_unit);
+
 
 // Dialog state
 const showAddDialog = ref(false);
