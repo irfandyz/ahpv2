@@ -192,6 +192,7 @@ class VendorOrderCreditController extends Controller
         $vendorOrderCredit->load([
             'createdBy',
             'vendorOrderCreditCostOrders.orderCost.vendor',
+            'vendorOrderCreditCostOrders.orderCost.order.customer',
             'vendorOrderCreditCostOrders.orderCost.order',
             'vendorOrderCreditCostOrders.orderCost.orderCostDetails',
             'vendorOrderCreditDetails.approvedBy',

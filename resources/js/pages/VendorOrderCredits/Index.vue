@@ -117,10 +117,10 @@ const getStatusColor = (status: string) => {
 
 const getStatusLabel = (status: string) => {
     const labels = {
-        unpaid: 'Belum Dibayar',
-        pending_approval: 'Menunggu Approval',
-        partially_paid: 'Sebagian Dibayar',
-        paid: 'Lunas',
+        unpaid: 'Unpaid',
+        pending_approval: 'Pending Approval',
+        partially_paid: 'Partially Paid',
+        paid: 'Paid',
     };
     return labels[status as keyof typeof labels] || status;
 };
@@ -133,7 +133,7 @@ const getStatusIcon = (status: string) => {
 };
 
 const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
+    return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'IDR',
         minimumFractionDigits: 0,
@@ -152,7 +152,7 @@ const getUnpaidAmount = (voc: VendorOrderCredit): number => {
 };
 
 const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('id-ID', {
+    return new Date(dateString).toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -178,7 +178,7 @@ const formatDate = (dateString: string) => {
                         </div>
                         <div class="text-white">
                             <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">Vendor Order Credits</h1>
-                            <p class="mt-2 text-lg text-blue-200">Kelola pembayaran cost vendor order</p>
+                            <p class="mt-2 text-lg text-blue-200">Manage vendor order cost payments</p>
                         </div>
                     </div>
                     <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
@@ -188,7 +188,7 @@ const formatDate = (dateString: string) => {
                             class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300"
                         >
                             <Plus class="mr-3 h-5 w-5" />
-                            Buat Baru
+                            Create New
                         </button>
                     </div>
                 </div>
@@ -207,7 +207,7 @@ const formatDate = (dateString: string) => {
                         <Input
                             v-model="search"
                             type="text"
-                            placeholder="Cari invoice number..."
+                            placeholder="Search invoice number..."
                             class="pl-10 pr-4 h-11"
                         />
                     </div>
@@ -218,7 +218,7 @@ const formatDate = (dateString: string) => {
                             v-model="vendorId"
                             class="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                         >
-                            <option value="">Semua Vendor</option>
+                            <option value="">All Vendors</option>
                             <option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id.toString()">
                                 {{ vendor.company }}
                             </option>
@@ -230,11 +230,11 @@ const formatDate = (dateString: string) => {
                         v-model="status"
                         class="h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
-                        <option value="">Semua Status</option>
-                        <option value="unpaid">Belum Dibayar</option>
-                        <option value="pending_approval">Menunggu Approval</option>
-                        <option value="partially_paid">Sebagian Dibayar</option>
-                        <option value="paid">Lunas</option>
+                        <option value="">All Statuses</option>
+                        <option value="unpaid">Unpaid</option>
+                        <option value="pending_approval">Pending Approval</option>
+                        <option value="partially_paid">Partially Paid</option>
+                        <option value="paid">Paid</option>
                     </select>
                 </div>
             </div>
@@ -254,7 +254,7 @@ const formatDate = (dateString: string) => {
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm text-gray-600">Belum Dibayar</p>
+                            <p class="text-sm text-gray-600">Unpaid</p>
                             <p class="text-2xl font-bold text-gray-900 mt-1">
                                 {{ props.vendorOrderCredits.data.filter(v => v.status === 'unpaid').length }}
                             </p>
@@ -278,7 +278,7 @@ const formatDate = (dateString: string) => {
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <div class="flex items-center justify-between">
                         <div>
-                            <p class="text-sm text-gray-600">Lunas</p>
+                            <p class="text-sm text-gray-600">Paid</p>
                             <p class="text-2xl font-bold text-gray-900 mt-1">
                                 {{ props.vendorOrderCredits.data.filter(v => v.status === 'paid').length }}
                             </p>
@@ -304,7 +304,7 @@ const formatDate = (dateString: string) => {
                                     Total Cost
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Sisa Tagihan
+                                    Outstanding Amount
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                     Status
@@ -313,7 +313,7 @@ const formatDate = (dateString: string) => {
                                     Created By
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    Tanggal
+                                    Date
                                 </th>
                                 <th class="px-6 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                     Actions
@@ -355,7 +355,7 @@ const formatDate = (dateString: string) => {
                                         class="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                                     >
                                         <Eye class="mr-1 h-4 w-4" />
-                                        Detail
+                                        Details
                                     </Button>
                                 </td>
                             </tr>

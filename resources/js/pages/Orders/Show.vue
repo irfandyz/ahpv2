@@ -362,7 +362,7 @@ const cancelOrder = async () => {
                         <div class="space-y-2">
                             <div class="flex items-center space-x-2">
                                 <Package class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">Load</span>
+                                <span class="text-sm font-medium">Goods</span>
                             </div>
                             <p class="text-sm text-gray-600 ml-6">{{ order.load ? formatLoad(order.load) : 'N/A' }}</p>
                         </div>
@@ -433,10 +433,10 @@ const cancelOrder = async () => {
                         <p class="text-sm text-gray-600 ml-6">{{ order.route_notes }}</p>
                     </div>
                     
-                    <div v-if="order.load_notes" class="space-y-2">
+                            <div v-if="order.load_notes" class="space-y-2">
                         <div class="flex items-center space-x-2">
                             <FileText class="h-4 w-4 text-gray-500" />
-                            <span class="text-sm font-medium">Load Notes</span>
+                                    <span class="text-sm font-medium">Goods Notes</span>
                         </div>
                         <p class="text-sm text-gray-600 ml-6">{{ order.load_notes }}</p>
                     </div>

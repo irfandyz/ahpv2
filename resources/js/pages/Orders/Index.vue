@@ -582,7 +582,7 @@ const cancelOrder = async () => {
                                 <Input
                                     v-model="search"
                                     type="text"
-                                    placeholder="Search by customer, vendor, order number, industry sector, load..."
+                                    placeholder="Search by customer, vendor, order number, industry sector, goods..."
                                     class="pl-12 pr-12 h-12 rounded-xl border-gray-200 bg-white transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
                                 />
                                 <button
@@ -703,7 +703,7 @@ const cancelOrder = async () => {
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                     <div class="flex items-center space-x-2">
                                         <Package class="h-4 w-4 text-gray-500" />
-                                        <span>Load</span>
+                                        <span>Goods</span>
                                     </div>
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">

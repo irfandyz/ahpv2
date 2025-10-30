@@ -52,10 +52,6 @@
                 <h3 class="text-lg font-medium text-gray-900">Contact Information</h3>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700">Phone Number</label>
-                    <p class="mt-1 text-lg">{{ customer.phone || 'No phone provided' }}</p>
-                  </div>
-                  <div>
                     <label class="block text-sm font-medium text-gray-700">Email Address</label>
                     <p class="mt-1 text-lg text-blue-600">{{ customer.email || 'No email provided' }}</p>
                   </div>

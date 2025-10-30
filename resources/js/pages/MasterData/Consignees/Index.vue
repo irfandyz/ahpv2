@@ -140,9 +140,6 @@
                 </div>
                 <div>
                   <CardTitle class="text-lg font-semibold text-gray-900 line-clamp-1">{{ consignee.company }}</CardTitle>
-                  <CardDescription class="text-sm text-gray-600 mt-1">
-                    {{ consignee.address }}
-                  </CardDescription>
                 </div>
               </div>
               <div class="flex items-center space-x-2">

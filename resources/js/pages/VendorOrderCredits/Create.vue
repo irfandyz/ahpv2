@@ -207,7 +207,7 @@ const submitMultiple = () => {
 };
 
 const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
+    return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'IDR',
         minimumFractionDigits: 0,
@@ -227,14 +227,14 @@ const formatCurrency = (amount: number) => {
                         <ArrowLeft class="h-5 w-5" />
                     </Button>
                     <div>
-                        <h1 class="text-3xl font-bold text-gray-900">Buat Vendor Order Credit</h1>
-                        <p class="text-sm text-gray-600 mt-1">Pilih order costs untuk membuat VOC</p>
+                        <h1 class="text-3xl font-bold text-gray-900">Create Vendor Order Credit</h1>
+                        <p class="text-sm text-gray-600 mt-1">Select order costs to create a VOC</p>
                     </div>
                 </div>
 
                 <!-- Mode Toggle -->
                 <div class="flex items-center gap-3">
-                    <Label class="text-sm font-medium">Mode:</Label>
+                            <Label class="text-sm font-medium">Mode:</Label>
                     <div class="flex gap-2">
                         <Button
                             :variant="mode === 'single' ? 'default' : 'outline'"
@@ -274,7 +274,7 @@ const formatCurrency = (amount: number) => {
                                 v-model="selectedVendorId"
                                 class="mt-1 flex h-11 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm ring-offset-background placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <option value="">Semua Vendor</option>
+                                <option value="">All Vendors</option>
                                 <option v-for="vendor in vendors" :key="vendor.id" :value="vendor.id.toString()">
                                     {{ vendor.company }}
                                 </option>
@@ -283,14 +283,14 @@ const formatCurrency = (amount: number) => {
 
                         <!-- Search -->
                         <div>
-                            <Label for="search">Cari Nomor Order</Label>
+                            <Label for="search">Search Order Number</Label>
                             <div class="relative mt-1">
                                 <Search class="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                                 <Input
                                     id="search"
                                     v-model="searchQuery"
                                     type="text"
-                                    placeholder="Masukkan nomor order..."
+                                    placeholder="Enter order number..."
                                     class="pl-10"
                                 />
                             </div>
@@ -305,9 +305,9 @@ const formatCurrency = (amount: number) => {
                         <CardHeader>
                             <div class="flex items-center justify-between">
                                 <div>
-                                    <CardTitle>Order Costs Tersedia</CardTitle>
+                                    <CardTitle>Available Order Costs</CardTitle>
                                     <CardDescription>
-                                        {{ mode === 'single' ? 'Klik Create untuk membuat VOC per item' : 'Pilih order costs dengan checkbox untuk membuat satu VOC' }}
+                                        {{ mode === 'single' ? 'Click Create to make a VOC per item' : 'Select order costs with the checkbox to create a single VOC' }}
                                     </CardDescription>
                                 </div>
                                 <!-- Create Button for Multiple Mode -->
@@ -330,7 +330,7 @@ const formatCurrency = (amount: number) => {
                             <div v-if="orderCosts.length === 0" 
                                 class="text-center py-12 text-gray-500">
                                 <AlertCircle class="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                                <p>Tidak ada order cost tersedia</p>
+                                <p>No order costs available</p>
                             </div>
 
                             <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -378,7 +378,7 @@ const formatCurrency = (amount: number) => {
                                             </div>
 
                                             <div v-if="orderCost.order_cost_details && orderCost.order_cost_details.length > 0" class="mt-3">
-                                                <p class="text-sm font-medium text-gray-700 mb-2">Detail Cost:</p>
+                                                <p class="text-sm font-medium text-gray-700 mb-2">Cost Details:</p>
                                                 <div class="space-y-1">
                                                     <div v-for="detail in orderCost.order_cost_details" :key="detail.id"
                                                         class="flex justify-between text-sm">
@@ -411,9 +411,9 @@ const formatCurrency = (amount: number) => {
         <Dialog :open="showConfirmDialog" @update:open="showConfirmDialog = $event">
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Konfirmasi Create VOC</DialogTitle>
+                    <DialogTitle>Confirm Create VOC</DialogTitle>
                     <DialogDescription>
-                        Apakah Anda yakin ingin membuat Vendor Order Credit untuk order cost ini?
+                        Are you sure you want to create a Vendor Order Credit for this order cost?
                     </DialogDescription>
                 </DialogHeader>
 
@@ -436,10 +436,10 @@ const formatCurrency = (amount: number) => {
 
                 <DialogFooter>
                     <Button variant="outline" @click="closeConfirmDialog">
-                        Batal
+                        Cancel
                     </Button>
                     <Button @click="createSingle" :disabled="form.processing" class="bg-blue-600 hover:bg-blue-700">
-                        Ya, Buat VOC
+                        Yes, Create VOC
                     </Button>
                 </DialogFooter>
             </DialogContent>

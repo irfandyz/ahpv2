@@ -294,16 +294,16 @@ const getStatusColor = (status: string) => {
 
 const getStatusLabel = (status: string) => {
     const labels = {
-        unpaid: 'Belum Dibayar',
-        pending_approval: 'Menunggu Approval',
-        partially_paid: 'Sebagian Dibayar',
-        paid: 'Lunas',
+        unpaid: 'Unpaid',
+        pending_approval: 'Pending Approval',
+        partially_paid: 'Partially Paid',
+        paid: 'Paid',
     };
     return labels[status as keyof typeof labels] || status;
 };
 
 const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
+    return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'IDR',
         minimumFractionDigits: 0,
@@ -311,7 +311,7 @@ const formatCurrency = (amount: number) => {
 };
 
 const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('id-ID', {
+    return new Date(dateString).toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -343,7 +343,7 @@ const formatDate = (dateString: string) => {
                         </div>
                         <div class="text-white">
                             <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">{{ vendorOrderCredit.invoice_number }}</h1>
-                            <p class="mt-2 text-sm text-blue-200">Detail Vendor Order Credit</p>
+                            <p class="mt-2 text-sm text-blue-200">Vendor Order Credit Details</p>
                         </div>
                     </div>
                 </div>
@@ -363,7 +363,7 @@ const formatDate = (dateString: string) => {
                                 <div class="p-2 bg-blue-100 rounded-lg">
                                     <DollarSign class="h-5 w-5 text-blue-600" />
                                 </div>
-                                <span>Informasi Vendor Order Credit</span>
+                                <span>Vendor Order Credit Information</span>
                             </CardTitle>
                         </CardHeader>
                         <CardContent class="p-8 space-y-6">
@@ -378,7 +378,7 @@ const formatDate = (dateString: string) => {
                                 
                                 <div class="text-center p-4 bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border border-yellow-200/50">
                                     <Clock class="h-5 w-5 text-yellow-600 mx-auto mb-2" />
-                                    <p class="text-xs text-yellow-600 mb-1">Sedang Diajukan</p>
+                                    <p class="text-xs text-yellow-600 mb-1">Pending Proposal</p>
                                     <p class="text-lg font-bold text-yellow-900">
                                         {{ formatCurrency(totalPending) }}
                                     </p>
@@ -386,7 +386,7 @@ const formatDate = (dateString: string) => {
                                 
                                 <div class="text-center p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-200/50">
                                     <CheckCircle class="h-5 w-5 text-green-600 mx-auto mb-2" />
-                                    <p class="text-xs text-green-600 mb-1">Total Dibayar</p>
+                                    <p class="text-xs text-green-600 mb-1">Total Paid</p>
                                     <p class="text-lg font-bold text-green-900">
                                         {{ formatCurrency(totalPaid) }}
                                     </p>
@@ -394,7 +394,7 @@ const formatDate = (dateString: string) => {
                                 
                                 <div class="text-center p-4 bg-gradient-to-br from-red-50 to-rose-50 rounded-xl border border-red-200/50">
                                     <AlertCircle class="h-5 w-5 text-red-600 mx-auto mb-2" />
-                                    <p class="text-xs text-red-600 mb-1">Sisa Tagihan</p>
+                                    <p class="text-xs text-red-600 mb-1">Outstanding Amount</p>
                                     <p class="text-lg font-bold text-red-900">
                                         {{ formatCurrency(remainingAmount) }}
                                     </p>
@@ -468,7 +468,7 @@ const formatDate = (dateString: string) => {
                                 <div class="p-2 bg-slate-100 rounded-lg">
                                     <User class="h-5 w-5 text-slate-600" />
                                 </div>
-                                <span>Informasi</span>
+                                <span>Information</span>
                             </CardTitle>
                         </CardHeader>
                         <CardContent class="p-6 space-y-4">
@@ -496,7 +496,7 @@ const formatDate = (dateString: string) => {
                                     </div>
                                     <div>
                                         <CardTitle class="text-xl font-semibold text-gray-800">Payment History</CardTitle>
-                                        <CardDescription>{{ vendorOrderCredit.vendor_order_credit_details.length }} pembayaran</CardDescription>
+                                        <CardDescription>{{ vendorOrderCredit.vendor_order_credit_details.length }} payments</CardDescription>
                                     </div>
                                 </div>
                                 <Button 
@@ -505,7 +505,7 @@ const formatDate = (dateString: string) => {
                                     class="bg-blue-600 hover:bg-blue-700"
                                 >
                                     <Receipt class="mr-2 h-4 w-4" />
-                                    Buat Payment Proposal
+                                    Create Payment Proposal
                                 </Button>
                             </div>
                         </CardHeader>
@@ -513,7 +513,7 @@ const formatDate = (dateString: string) => {
                             <div v-if="vendorOrderCredit.vendor_order_credit_details.length === 0" 
                                 class="text-center py-8 text-gray-500">
                                 <Clock class="mx-auto h-12 w-12 text-gray-400 mb-2" />
-                                <p>Belum ada pembayaran</p>
+                                <p>No payments yet</p>
                             </div>
 
                             <div v-for="detail in vendorOrderCredit.vendor_order_credit_details" :key="detail.id"
@@ -539,7 +539,7 @@ const formatDate = (dateString: string) => {
                                         {{ detail.approved_at ? 'Approved' : 'Pending' }}
                                     </Badge>
                                 </div>
-                                <p class="text-sm text-gray-700 mb-4 font-medium">{{ detail.description || 'Tidak ada deskripsi' }}</p>
+                                <p class="text-sm text-gray-700 mb-4 font-medium">{{ detail.description || 'No description' }}</p>
                                 
                                 <div v-if="detail.approved_at" class="flex items-center gap-2 text-sm text-green-600">
                                     <CheckCircle class="h-4 w-4" />
@@ -579,7 +579,7 @@ const formatDate = (dateString: string) => {
                                         variant="destructive"
                                     >
                                         <Trash2 class="mr-2 h-4 w-4" />
-                                        Hapus
+                                        Delete
                                     </Button>
                                     
                                     <!-- Button Approve (finance/dev) -->
@@ -604,19 +604,19 @@ const formatDate = (dateString: string) => {
         <Dialog :open="showPaymentDialog" @update:open="showPaymentDialog = $event">
             <DialogContent class="max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>Buat Payment Proposal</DialogTitle>
+                    <DialogTitle>Create Payment Proposal</DialogTitle>
                     <DialogDescription>
-                        Ajukan pembayaran untuk vendor order credit ini
+                        Submit a payment proposal for this vendor order credit
                     </DialogDescription>
                 </DialogHeader>
 
                 <div class="space-y-4 py-4">
                     <div>
-                        <Label for="description">Deskripsi</Label>
+                        <Label for="description">Description</Label>
                         <Textarea
                             id="description"
                             v-model="paymentForm.description"
-                            placeholder="Masukkan deskripsi pembayaran..."
+                            placeholder="Enter payment description..."
                             class="mt-1"
                         />
                         <p v-if="paymentForm.errors.description" class="text-sm text-red-600 mt-1">
@@ -625,7 +625,7 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="date">Tanggal</Label>
+                        <Label for="date">Date</Label>
                         <Input
                             id="date"
                             v-model="paymentForm.date"
@@ -638,7 +638,7 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="amount">Jumlah (Max: {{ formatCurrency(vendorOrderCredit.total_cost - totalPaid - totalPending) }})</Label>
+                        <Label for="amount">Amount (Max: {{ formatCurrency(vendorOrderCredit.total_cost - totalPaid - totalPending) }})</Label>
                         <Input
                             id="amount"
                             v-model="paymentForm.amount"
@@ -671,7 +671,7 @@ const formatDate = (dateString: string) => {
                         Cancel
                     </Button>
                     <Button @click="submitPaymentProposal" :disabled="paymentForm.processing">
-                        Simpan
+                        Save
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -683,17 +683,17 @@ const formatDate = (dateString: string) => {
                 <DialogHeader>
                     <DialogTitle>Edit Payment Proposal</DialogTitle>
                     <DialogDescription>
-                        Edit pembayaran proposal yang belum di-approve
+                        Edit payment proposal that hasn't been approved
                     </DialogDescription>
                 </DialogHeader>
 
                 <div class="space-y-4 py-4">
                     <div>
-                        <Label for="edit-description">Deskripsi</Label>
+                        <Label for="edit-description">Description</Label>
                         <Textarea
                             id="edit-description"
                             v-model="editPaymentForm.description"
-                            placeholder="Masukkan deskripsi pembayaran..."
+                            placeholder="Enter payment description..."
                             class="mt-1"
                         />
                         <p v-if="editPaymentForm.errors.description" class="text-sm text-red-600 mt-1">
@@ -702,7 +702,7 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="edit-date">Tanggal</Label>
+                        <Label for="edit-date">Date</Label>
                         <Input
                             id="edit-date"
                             v-model="editPaymentForm.date"
@@ -715,7 +715,7 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="edit-amount">Jumlah</Label>
+                        <Label for="edit-amount">Amount</Label>
                         <Input
                             id="edit-amount"
                             v-model="editPaymentForm.amount"
@@ -727,7 +727,7 @@ const formatDate = (dateString: string) => {
                             {{ editPaymentForm.errors.amount }}
                         </p>
                         <p class="text-xs text-gray-500 mt-1">
-                            Maksimal: {{ (() => { 
+                            Max: {{ (() => { 
                                 const currentProposal = vendorOrderCredit.vendor_order_credit_details.find((d: VendorOrderCreditDetail) => d.id === editPaymentDetailId); 
                                 const pendingWithoutCurrent = totalPending - (currentProposal?.amount || 0); 
                                 return formatCurrency(vendorOrderCredit.total_cost - totalPaid - pendingWithoutCurrent); 
@@ -736,7 +736,7 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="edit-file">File Pendukung (Opsional)</Label>
+                        <Label for="edit-file">Supporting File (Optional)</Label>
                         <Input
                             id="edit-file"
                             type="file"
@@ -748,18 +748,18 @@ const formatDate = (dateString: string) => {
                             {{ editPaymentForm.errors.file }}
                         </p>
                         <p class="text-xs text-gray-500 mt-1">
-                            Kosongkan jika tidak ingin mengubah file
+                            Leave empty if you don't want to change the file
                         </p>
                     </div>
                 </div>
 
                 <DialogFooter>
                     <Button variant="outline" @click="closeEditPaymentDialog">
-                        Batal
+                        Cancel
                     </Button>
                     <Button @click="submitEditPayment" :disabled="editPaymentForm.processing">
                         <CheckCircle v-if="!editPaymentForm.processing" class="mr-2 h-4 w-4" />
-                        {{ editPaymentForm.processing ? 'Menyimpan...' : 'Simpan' }}
+                        {{ editPaymentForm.processing ? 'Saving...' : 'Save' }}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -771,7 +771,7 @@ const formatDate = (dateString: string) => {
                 <DialogHeader>
                     <DialogTitle>Approve Payment</DialogTitle>
                     <DialogDescription>
-                        Approve pembayaran ini
+                        Approve this payment
                     </DialogDescription>
                 </DialogHeader>
 
