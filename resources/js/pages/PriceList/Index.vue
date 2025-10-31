@@ -77,66 +77,134 @@
         </CardContent>
       </Card>
 
-      <!-- Price Lists Grid -->
-      <div v-if="filteredPriceLists.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div 
-          v-for="priceList in paginatedPriceLists" 
-          :key="priceList.id"
-          class="group relative bg-white border border-gray-200 rounded-lg p-3 hover:shadow-sm hover:border-gray-300 transition-all duration-200"
-        >
-          <!-- Header with Origin/Destination -->
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-2">
-              <div class="w-6 h-6 bg-blue-100 rounded flex items-center justify-center">
-                <DollarSign class="h-3 w-3 text-blue-600" />
-              </div>
-              <div>
-                <h3 class="text-sm font-semibold text-gray-900">
-                  {{ priceList.origin }} → {{ priceList.destination }}
-                </h3>
-                <p class="text-xs text-gray-600">{{ priceList.unit_type }} • Min: {{ priceList.min_weight_kg }} kg</p>
-              </div>
-            </div>
-            <div class="flex items-center space-x-1">
-              <button
-                v-if="canManagePriceLists()"
-                @click="openEditDialog(priceList)"
-                class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 h-6 w-6 p-0 flex items-center justify-center"
+      <!-- Price Lists Table -->
+      <div v-if="filteredPriceLists.length > 0" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gradient-to-r from-blue-50 to-indigo-50">
+              <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <MapPin class="h-4 w-4 text-gray-500" />
+                    <span>Origin</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <MapPin class="h-4 w-4 text-gray-500" />
+                    <span>Destination</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <DollarSign class="h-4 w-4 text-gray-500" />
+                    <span>Price per KG</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <DollarSign class="h-4 w-4 text-gray-500" />
+                    <span>Price per Unit</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <Package class="h-4 w-4 text-gray-500" />
+                    <span>Unit Type</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <div class="flex items-center space-x-2">
+                    <Package class="h-4 w-4 text-gray-500" />
+                    <span>Min Weight</span>
+                  </div>
+                </th>
+                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Description
+                </th>
+                <th v-if="canManagePriceLists()" class="px-6 py-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <tr 
+                v-for="priceList in paginatedPriceLists" 
+                :key="priceList.id"
+                class="hover:bg-blue-50/50 transition-colors duration-150"
               >
-                <Edit class="h-3 w-3" />
-              </button>
-              <button
-                v-if="canManagePriceLists()"
-                @click="openDeleteDialog(priceList)"
-                class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 h-6 w-6 p-0 flex items-center justify-center text-red-600 hover:text-red-700"
-              >
-                <Trash2 class="h-3 w-3" />
-              </button>
-            </div>
-          </div>
-
-          <!-- Price Information -->
-          <div class="grid grid-cols-2 gap-2 mb-2">
-            <div class="bg-gray-50 rounded p-2">
-              <div class="flex items-center space-x-1 mb-1">
-                <div class="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
-                <span class="text-xs font-medium text-gray-700">Price per KG</span>
-              </div>
-              <p class="text-sm font-bold text-green-600">{{ displayPricePerKg(priceList) }}</p>
-            </div>
-            <div class="bg-gray-50 rounded p-2">
-              <div class="flex items-center space-x-1 mb-1">
-                <div class="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
-                <span class="text-xs font-medium text-gray-700">Price per Unit</span>
-              </div>
-              <p class="text-sm font-bold text-blue-600">{{ displayPricePerUnit(priceList) }}</p>
-            </div>
-          </div>
-
-          <!-- Description (if exists) -->
-          <div v-if="priceList.description" class="mt-2 p-2 bg-gray-50 rounded">
-            <p class="text-xs text-gray-700">{{ priceList.description }}</p>
-          </div>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div class="flex-shrink-0 h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                      <MapPin class="h-4 w-4 text-green-600" />
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold text-gray-900">
+                        {{ priceList.origin }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div class="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                      <MapPin class="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <div class="text-sm font-semibold text-gray-900">
+                        {{ priceList.destination }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                    <span class="text-sm font-semibold text-green-700">{{ displayPricePerKg(priceList) }}</span>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div class="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                    <span class="text-sm font-semibold text-blue-700">{{ displayPricePerUnit(priceList) }}</span>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <Badge variant="secondary" class="bg-indigo-100 text-indigo-800 border-indigo-200">
+                    {{ priceList.unit_type }}
+                  </Badge>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span class="text-sm text-gray-700 font-medium">{{ priceList.min_weight_kg }} kg</span>
+                </td>
+                <td class="px-6 py-4">
+                  <p class="text-sm text-gray-600 max-w-xs truncate" :title="priceList.description || '-'">
+                    {{ priceList.description || '-' }}
+                  </p>
+                </td>
+                <td v-if="canManagePriceLists()" class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <div class="flex items-center justify-end space-x-2">
+                    <Button 
+                      @click="openEditDialog(priceList)" 
+                      variant="outline" 
+                      size="sm"
+                      class="h-8 w-8 p-0 hover:bg-blue-50 hover:border-blue-300"
+                    >
+                      <Edit class="h-4 w-4 text-blue-600" />
+                    </Button>
+                    <Button 
+                      @click="openDeleteDialog(priceList)" 
+                      variant="outline" 
+                      size="sm"
+                      class="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 hover:border-red-300"
+                    >
+                      <Trash2 class="h-4 w-4" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -419,7 +487,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { DollarSign, Plus, Search, Edit, Trash2, X } from 'lucide-vue-next';
+import { Badge } from '@/components/ui/badge';
+import { DollarSign, Plus, Search, Edit, Trash2, X, MapPin, Package } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
 
