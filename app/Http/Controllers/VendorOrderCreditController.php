@@ -88,7 +88,7 @@ class VendorOrderCreditController extends Controller
         // Get order costs with type vendor that haven't been used in vendor order credits
         $query = OrderCost::where('type', 'vendor')
             ->whereDoesntHave('vendorOrderCreditCostOrders')
-            ->with(['vendor', 'orderCostDetails', 'order']);
+            ->with(['vendor', 'orderCostDetails', 'order.customer']);
 
         // Filter by vendor (only if vendor_id is provided and not empty)
         if ($vendorId) {
