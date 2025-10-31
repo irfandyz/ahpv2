@@ -874,14 +874,17 @@ generateOrderNumber();
                                         <Truck class="h-4 w-4 mr-2 text-emerald-500" />
                                         Moda *
                                     </Label>
-                                    <Input
+                                    <select
                                         :id="`moda_${costIndex}`"
                                         v-model="orderCost.moda"
-                                        type="text"
-                                        placeholder="e.g., Truck, Ship, Plane"
-                                        class="transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300"
+                                        class="flex h-12 w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300"
                                         :class="{ 'border-red-500 focus:ring-red-500/20': getError(`order_costs.${costIndex}.moda`) }"
-                                    />
+                                    >
+                                        <option value="">Select Moda</option>
+                                        <option value="land">Land</option>
+                                        <option value="sea">Sea</option>
+                                        <option value="air">Air</option>
+                                    </select>
                                     <p v-if="getError(`order_costs.${costIndex}.moda`)" class="text-sm text-red-600 flex items-center animate-pulse">
                                         <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
                                         {{ getError(`order_costs.${costIndex}.moda`) }}

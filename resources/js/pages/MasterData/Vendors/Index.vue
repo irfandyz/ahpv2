@@ -81,7 +81,7 @@
 
       <!-- Vendors Stats -->
       <div v-if="filteredVendors.length > 0" class="mb-8">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
           <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent class="p-6 text-center">
               <div class="w-12 h-12 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center mx-auto mb-3">
@@ -119,6 +119,16 @@
               </div>
               <div class="text-2xl font-bold text-gray-900">{{ totalOrdersCount }}</div>
               <div class="text-sm text-gray-600">Total Orders</div>
+            </CardContent>
+          </Card>
+
+          <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300">
+            <CardContent class="p-6 text-center">
+              <div class="w-12 h-12 bg-gradient-to-br from-amber-100 to-yellow-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                <DollarSign class="h-6 w-6 text-amber-600" />
+              </div>
+              <div class="text-2xl font-bold text-gray-900">{{ totalPriceListsCount }}</div>
+              <div class="text-sm text-gray-600">Total Price Lists</div>
             </CardContent>
           </Card>
         </div>
@@ -209,14 +219,25 @@
                 </div>
               </div>
 
-              <!-- Orders Count -->
-              <div class="flex items-center space-x-3 pt-2 border-t border-gray-100">
-                <div class="w-8 h-8 bg-gradient-to-br from-orange-100 to-red-100 rounded-lg flex items-center justify-center">
-                  <FileText class="h-4 w-4 text-orange-600" />
+              <!-- Orders & Price Lists Count -->
+              <div class="grid grid-cols-2 gap-4 pt-2 border-t border-gray-100">
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 bg-gradient-to-br from-orange-100 to-red-100 rounded-lg flex items-center justify-center">
+                    <FileText class="h-4 w-4 text-orange-600" />
+                  </div>
+                  <div>
+                    <div class="text-sm font-medium text-gray-900">Orders</div>
+                    <div class="text-sm text-gray-600">{{ vendor.order_costs_count || 0 }}</div>
+                  </div>
                 </div>
-                <div>
-                  <div class="text-sm font-medium text-gray-900">Orders</div>
-                  <div class="text-sm text-gray-600">{{ vendor.order_costs_count || 0 }} orders</div>
+                <div class="flex items-center space-x-3">
+                  <div class="w-8 h-8 bg-gradient-to-br from-amber-100 to-yellow-100 rounded-lg flex items-center justify-center">
+                    <DollarSign class="h-4 w-4 text-amber-600" />
+                  </div>
+                  <div>
+                    <div class="text-sm font-medium text-gray-900">Price Lists</div>
+                    <div class="text-sm text-gray-600">{{ vendor.price_lists_count || 0 }}</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -317,7 +338,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, Search, Edit, Trash2, Eye, Building2, Mail, Phone, MapPin, User, FileText, Car, Globe, X, ArrowRight } from 'lucide-vue-next';
+import { Plus, Search, Edit, Trash2, Eye, Building2, Mail, Phone, MapPin, User, FileText, Car, Globe, X, ArrowRight, DollarSign } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
 
@@ -334,6 +355,7 @@ interface Vendor {
     fleet: string;
     area_service_coverage: string;
     order_costs_count: number;
+    price_lists_count: number;
     created_at: string;
     updated_at: string;
 }
@@ -390,6 +412,10 @@ const cvVendorsCount = computed(() => {
 
 const totalOrdersCount = computed(() => {
     return props.vendors.data.reduce((total, vendor) => total + (vendor.order_costs_count || 0), 0);
+});
+
+const totalPriceListsCount = computed(() => {
+    return props.vendors.data.reduce((total, vendor) => total + (vendor.price_lists_count || 0), 0);
 });
 
 const openDeleteDialog = (vendor: Vendor) => {

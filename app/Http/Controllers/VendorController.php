@@ -19,7 +19,7 @@ class VendorController extends Controller
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         $search = trim((string) $request->get('search', ''));
         
-        $vendorsQuery = Vendor::withCount('orderCosts');
+        $vendorsQuery = Vendor::withCount(['orderCosts', 'priceLists']);
 
         if ($search !== '') {
             $vendorsQuery->where(function ($query) use ($search) {
