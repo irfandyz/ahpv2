@@ -321,6 +321,18 @@ const formatDate = (dateString: string) => {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">
+                            <tr v-if="props.vendorOrderCredits.data.length === 0">
+                                <td colspan="8" class="px-6 py-12 text-center">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <FileText class="h-12 w-12 text-gray-400 mb-3" />
+                                        <p class="text-base font-semibold text-gray-900 mb-2">No Vendor Order Credits Found</p>
+                                        <p class="text-sm text-gray-500 max-w-md">
+                                            We couldn't find any vendor order credits that match your search criteria. 
+                                            Try adjusting your filters or create a new vendor order credit to get started.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
                             <tr v-for="voc in props.vendorOrderCredits.data" :key="voc.id" 
                                 class="hover:bg-gray-50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap">
