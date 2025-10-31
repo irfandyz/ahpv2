@@ -112,6 +112,14 @@ class VendorController extends Controller
             return $orderCost;
         });
 
+        // If JSON request, return JSON response
+        if (request()->wantsJson() || request()->expectsJson()) {
+            return response()->json([
+                'vendor' => $vendor,
+                'analytics' => $analytics,
+            ]);
+        }
+
         return Inertia::render('MasterData/Vendors/Show', [
             'vendor' => $vendor,
             'analytics' => $analytics,

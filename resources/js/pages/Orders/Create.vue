@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
 import { 
     ArrowLeft, 
     Save, 
@@ -20,7 +22,8 @@ import {
     Plus,
     Trash2,
     Upload,
-    FileText
+    FileText,
+    List
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
@@ -112,6 +115,22 @@ interface OrderAttachment {
     description: string;
 }
 
+interface PriceListVendor {
+    id: number;
+    vendor_id: number;
+    origin: string;
+    destination: string;
+    price_per_kg: number;
+    price_per_unit: number;
+    unit_type: string;
+    min_weight_kg: number;
+    description?: string;
+    formatted_price_per_kg: string;
+    formatted_price_per_unit: string;
+    created_at: string;
+    updated_at: string;
+}
+
 interface Props {
     customers: Customer[];
     consignees: Consignee[];
@@ -171,6 +190,12 @@ const routeTypeOptions = [
 ];
 
 const isGeneratingOrderNumber = ref(false);
+
+// Price List Dialog State
+const showPriceListDialog = ref(false);
+const selectedVendorForPriceList = ref<Vendor | null>(null);
+const vendorPriceLists = ref<PriceListVendor[]>([]);
+const isLoadingPriceLists = ref(false);
 
 // Computed properties for selected entities
 const selectedCustomer = computed(() => {
@@ -256,6 +281,46 @@ const addAttachment = () => {
 
 const removeAttachment = (index: number) => {
     (form.attachments as OrderAttachment[]).splice(index, 1);
+};
+
+// Price List Dialog Functions
+const openPriceListDialog = async (vendorId: string, costIndex: number) => {
+    const vendor = props.vendors.find(v => v.id === parseInt(vendorId));
+    if (!vendor) return;
+    
+    selectedVendorForPriceList.value = vendor;
+    vendorPriceLists.value = [];
+    isLoadingPriceLists.value = true;
+    showPriceListDialog.value = true;
+    
+    try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const response = await fetch(route('vendors.show', vendor.id), {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            if (result.vendor?.price_lists) {
+                vendorPriceLists.value = result.vendor.price_lists;
+            } else if (result.price_lists) {
+                vendorPriceLists.value = result.price_lists;
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching price lists:', error);
+    } finally {
+        isLoadingPriceLists.value = false;
+    }
+};
+
+const closePriceListDialog = () => {
+    showPriceListDialog.value = false;
+    selectedVendorForPriceList.value = null;
+    vendorPriceLists.value = [];
 };
 
 const handleFileChange = (event: Event, index: number) => {
@@ -1003,9 +1068,21 @@ generateOrderNumber();
                                         </div>
                                     </div>
                                     <div class="flex-1 min-w-0">
-                                        <h4 class="text-sm font-medium text-gray-900">
-                                            {{ vendors.find(v => v.id === parseInt(orderCost.vendor_id))?.company }}
-                                        </h4>
+                                        <div class="flex items-center justify-between mb-2">
+                                            <h4 class="text-sm font-medium text-gray-900">
+                                                {{ vendors.find(v => v.id === parseInt(orderCost.vendor_id))?.company }}
+                                            </h4>
+                                            <Button
+                                                type="button"
+                                                @click="openPriceListDialog(orderCost.vendor_id, costIndex)"
+                                                variant="outline"
+                                                size="sm"
+                                                class="h-7 px-3 text-xs border-purple-300 hover:bg-purple-100 hover:border-purple-400"
+                                            >
+                                                <List class="h-3 w-3 mr-1" />
+                                                View Price Lists
+                                            </Button>
+                                        </div>
                                         <div class="mt-2 space-y-1">
                                             <p class="text-xs text-gray-600 flex items-center">
                                                 <Building2 class="h-3 w-3 mr-1" />
@@ -1430,5 +1507,140 @@ generateOrderNumber();
                 </div>
             </form>
         </div>
+
+        <!-- Price List Dialog -->
+        <Dialog v-model:open="showPriceListDialog">
+            <DialogContent class="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <DialogTitle class="flex items-center space-x-2">
+                        <DollarSign class="h-5 w-5 text-blue-600" />
+                        <span>Price Lists - {{ selectedVendorForPriceList?.company }}</span>
+                    </DialogTitle>
+                    <DialogDescription>
+                        View all price lists for this vendor
+                    </DialogDescription>
+                </DialogHeader>
+                
+                <div v-if="isLoadingPriceLists" class="flex items-center justify-center py-12">
+                    <div class="text-center">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                        <p class="text-sm text-gray-600">Loading price lists...</p>
+                    </div>
+                </div>
+
+                <div v-else-if="vendorPriceLists.length === 0" class="text-center py-12">
+                    <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <DollarSign class="h-8 w-8 text-gray-400" />
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-2">No Price Lists</h3>
+                    <p class="text-sm text-gray-600">This vendor doesn't have any price lists yet.</p>
+                </div>
+
+                <div v-else class="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gradient-to-r from-blue-50 to-indigo-50">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <MapPin class="h-4 w-4 text-gray-500" />
+                                            <span>Origin</span>
+                                        </div>
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <MapPin class="h-4 w-4 text-gray-500" />
+                                            <span>Destination</span>
+                                        </div>
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <DollarSign class="h-4 w-4 text-gray-500" />
+                                            <span>Price per KG</span>
+                                        </div>
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <DollarSign class="h-4 w-4 text-gray-500" />
+                                            <span>Price per Unit</span>
+                                        </div>
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <Package class="h-4 w-4 text-gray-500" />
+                                            <span>Unit Type</span>
+                                        </div>
+                                    </th>
+                                    <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                                        <div class="flex items-center space-x-2">
+                                            <Package class="h-4 w-4 text-gray-500" />
+                                            <span>Min Weight</span>
+                                        </div>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr 
+                                    v-for="priceList in vendorPriceLists" 
+                                    :key="priceList.id"
+                                    class="hover:bg-blue-50/50 transition-colors duration-150"
+                                >
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                                <MapPin class="h-4 w-4 text-green-600" />
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-semibold text-gray-900">
+                                                    {{ priceList.origin }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                                <MapPin class="h-4 w-4 text-blue-600" />
+                                            </div>
+                                            <div>
+                                                <div class="text-sm font-semibold text-gray-900">
+                                                    {{ priceList.destination }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                                            <span class="text-sm font-semibold text-green-700">{{ priceList.formatted_price_per_kg }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
+                                            <span class="text-sm font-semibold text-blue-700">{{ priceList.formatted_price_per_unit }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <Badge variant="secondary" class="bg-indigo-100 text-indigo-800 border-indigo-200">
+                                            {{ priceList.unit_type }}
+                                        </Badge>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-sm text-gray-700 font-medium">{{ priceList.min_weight_kg }} kg</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button type="button" variant="outline" @click="closePriceListDialog">
+                        Close
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     </AppLayout>
 </template>
