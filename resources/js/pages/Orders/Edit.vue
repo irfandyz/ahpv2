@@ -69,8 +69,10 @@ interface OrderCost {
 }
 
 interface OrderAttachment {
+    id?: number;
     file: File | null;
     original_name: string;
+    existing_file?: string; // File name yang sudah tersimpan di database
     type: 'image' | 'video' | 'document';
     description: string;
 }
@@ -149,15 +151,29 @@ const form = useForm({
         fleet_id: oc.fleet_id ? String(oc.fleet_id) : '',
         driver_id: oc.driver_id ? String(oc.driver_id) : '',
         description: oc.description || '',
-        order_cost_details: (oc.order_cost_details as any[] || []).map((d: any) => ({
-            name: d.name || '',
-            amount: d.amount || 0,
-            description: d.description || '',
-        }))
+        order_cost_details: (() => {
+            // Cek apakah ada order_cost_details dengan berbagai kemungkinan nama properti
+            const details = oc.order_cost_details || oc.orderCostDetails || [];
+            if (Array.isArray(details) && details.length > 0) {
+                return details.map((d: any) => ({
+                    name: d.name || '',
+                    amount: d.amount || 0,
+                    description: d.description || '',
+                }));
+            }
+            // Jika tidak ada data, buat default values
+            return [
+                { name: 'Origin Charge', amount: 0, description: '' },
+                { name: 'Freight Charge', amount: 0, description: '' },
+                { name: 'Destination Charge', amount: 0, description: '' },
+            ];
+        })()
     })),
     attachments: (props as any).order.order_attachments ? (props as any).order.order_attachments.map((att: any) => ({
+        id: att.id,
         file: null,
         original_name: att.original_name || '',
+        existing_file: att.file || '', // Simpan file name yang sudah tersimpan
         type: (att.type as 'image' | 'video' | 'document') || 'document',
         description: att.description || '',
     })) : [],
@@ -736,6 +752,10 @@ const submit = () => {
                                     </div>
 
                                     <div class="space-y-4">
+                                        <div v-if="!orderCost.order_cost_details || orderCost.order_cost_details.length === 0" 
+                                            class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-sm text-yellow-700">
+                                            No cost details found. Click "Add Detail" to add cost details.
+                                        </div>
                                         <div v-for="(detail, detailIndex) in orderCost.order_cost_details"
                                             :key="detailIndex"
                                             class="p-4 bg-white/50 rounded-lg border border-emerald-100/50">

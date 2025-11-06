@@ -439,7 +439,19 @@ class OrderController extends Controller
 
         $order->update($validated);
 
-        // Delete existing order costs and their details
+        // Delete existing order costs and all their related data
+        // Get all existing order costs with their relationships
+        $existingOrderCosts = $order->orderCosts()->with([
+            'orderCostDetails',
+        ])->get();
+
+        // Delete all related data first to avoid foreign key constraint violations
+        foreach ($existingOrderCosts as $existingOrderCost) {
+            // Delete order_cost_details
+            $existingOrderCost->orderCostDetails()->delete();
+        }
+
+        // Then delete the order_costs (all foreign key constraints should be satisfied now)
         $order->orderCosts()->delete();
 
         // Create new order costs and their details
@@ -455,6 +467,7 @@ class OrderController extends Controller
             }
         }
 
+        // Handle order attachments - delete all and recreate
         // Delete existing order attachments
         $order->orderAttachments()->delete();
 
@@ -475,15 +488,16 @@ class OrderController extends Controller
                     'type' => $attachmentData['type'],
                     'description' => $attachmentData['description'] ?? null,
                 ]);
-            } else {
-                // Keep existing file (from form data)
+            } elseif (isset($attachmentData['existing_file']) && !empty($attachmentData['existing_file'])) {
+                // Keep existing file (no new file uploaded, but file exists in database)
                 $order->orderAttachments()->create([
-                    'file' => $attachmentData['original_name'] ?? '',
+                    'file' => $attachmentData['existing_file'],
                     'original_name' => $attachmentData['original_name'] ?? '',
                     'type' => $attachmentData['type'],
                     'description' => $attachmentData['description'] ?? null,
                 ]);
             }
+            // Skip if no file and no existing_file (shouldn't happen, but handle gracefully)
         }
 
         return redirect()->route('orders.show', $order)
