@@ -17,6 +17,7 @@ class VendorOrderCreditDetail extends Model
         'amount',
         'file',
         'approved_by',
+        'approval_note',
         'approval_file',
         'approved_at',
     ];

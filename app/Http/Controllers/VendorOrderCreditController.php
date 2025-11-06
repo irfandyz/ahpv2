@@ -90,6 +90,11 @@ class VendorOrderCreditController extends Controller
             ->whereDoesntHave('vendorOrderCreditCostOrders')
             ->with(['vendor', 'orderCostDetails', 'order.customer']);
 
+        // Filter by order status - only delivered and on_going
+        $query->whereHas('order', function ($q) {
+            $q->whereIn('status', ['delivered', 'on_going']);
+        });
+
         // Filter by vendor (only if vendor_id is provided and not empty)
         if ($vendorId) {
             $query->where('vendor_id', $vendorId);
@@ -323,6 +328,7 @@ class VendorOrderCreditController extends Controller
     {
         $validated = $request->validate([
             'approval_file' => 'nullable|file|max:10240', // 10MB max
+            'approval_note' => 'nullable|string|max:1000', // Catatan approval
         ]);
 
         // Check if already approved
@@ -339,11 +345,21 @@ class VendorOrderCreditController extends Controller
         }
 
         // Update payment detail with approval info
-        $vendorOrderCreditDetail->update([
+        $detailUpdateData = [
             'approved_by' => Auth::id(),
             'approval_file' => $approvalFilePath,
             'approved_at' => now(),
-        ]);
+        ];
+        
+        // Add approval note to detail if provided
+        if ($request->has('approval_note') && !empty($validated['approval_note'])) {
+            $detailUpdateData['approval_note'] = $validated['approval_note'];
+        }
+        
+        $vendorOrderCreditDetail->update($detailUpdateData);
+
+        // Update vendor order credit status
+        $updateData = [];
 
         // Check total paid amount
         $totalPaid = $vendorOrderCredit->fresh()->total_paid;
@@ -351,9 +367,14 @@ class VendorOrderCreditController extends Controller
 
         // Update status based on payment
         if ($totalPaid >= $totalCost) {
-            $vendorOrderCredit->update(['status' => 'paid']);
+            $updateData['status'] = 'paid';
         } else {
-            $vendorOrderCredit->update(['status' => 'partially_paid']);
+            $updateData['status'] = 'partially_paid';
+        }
+
+        // Update vendor order credit
+        if (!empty($updateData)) {
+            $vendorOrderCredit->update($updateData);
         }
 
         return redirect()->route('vendor-order-credits.show', $vendorOrderCredit->id)

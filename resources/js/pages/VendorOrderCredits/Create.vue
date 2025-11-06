@@ -177,9 +177,12 @@ const closeConfirmDialog = () => {
     orderCostToCreate.value = null;
 };
 
-const createSingle = () => {
-    if (!orderCostToCreate.value) return;
+const isSubmitting = ref(false);
 
+const createSingle = () => {
+    if (!orderCostToCreate.value || isSubmitting.value) return;
+
+    isSubmitting.value = true;
     const singleForm = useForm({
         order_cost_ids: [orderCostToCreate.value.id],
     });
@@ -187,11 +190,20 @@ const createSingle = () => {
     singleForm.post(route('vendor-order-credits.store'), {
         onSuccess: () => {
             closeConfirmDialog();
+            isSubmitting.value = false;
+        },
+        onError: () => {
+            isSubmitting.value = false;
+        },
+        onFinish: () => {
+            isSubmitting.value = false;
         },
     });
 };
 
 const submitMultiple = () => {
+    if (form.processing || isSubmitting.value) return;
+    
     if (selectedOrderCostIds.value.length === 0) {
         alert('Pilih minimal satu order cost.');
         return;
@@ -202,8 +214,13 @@ const submitMultiple = () => {
         return;
     }
 
+    isSubmitting.value = true;
     form.order_cost_ids = selectedOrderCostIds.value;
-    form.post(route('vendor-order-credits.store'));
+    form.post(route('vendor-order-credits.store'), {
+        onFinish: () => {
+            isSubmitting.value = false;
+        },
+    });
 };
 
 const formatCurrency = (amount: number) => {
@@ -314,12 +331,16 @@ const formatCurrency = (amount: number) => {
                                 <div v-if="mode === 'multiple'">
                                     <Button
                                         @click="submitMultiple"
-                                        :disabled="selectedOrderCostIds.length < 2"
-                                        class="bg-blue-600 hover:bg-blue-700"
+                                        :disabled="selectedOrderCostIds.length < 2 || form.processing || isSubmitting"
+                                        class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <CheckCircle class="mr-2 h-4 w-4" />
-                                        Create VOC
-                                        <span v-if="selectedOrderCostIds.length > 0" class="ml-2">
+                                        <CheckCircle v-if="!form.processing && !isSubmitting" class="mr-2 h-4 w-4" />
+                                        <svg v-else class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        {{ form.processing || isSubmitting ? 'Creating...' : 'Create VOC' }}
+                                        <span v-if="selectedOrderCostIds.length > 0 && !form.processing && !isSubmitting" class="ml-2">
                                             ({{ selectedOrderCostIds.length }} items - {{ formatCurrency(totalCost) }})
                                         </span>
                                     </Button>
@@ -394,7 +415,8 @@ const formatCurrency = (amount: number) => {
                                     <div v-if="mode === 'single'" class="mt-4">
                                         <Button 
                                             @click="openConfirmDialog(orderCost)"
-                                            class="w-full bg-blue-600 hover:bg-blue-700"
+                                            :disabled="isSubmitting"
+                                            class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             <Plus class="mr-2 h-4 w-4" />
                                             Create
@@ -435,11 +457,15 @@ const formatCurrency = (amount: number) => {
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" @click="closeConfirmDialog">
+                    <Button variant="outline" @click="closeConfirmDialog" :disabled="isSubmitting">
                         Cancel
                     </Button>
-                    <Button @click="createSingle" :disabled="form.processing" class="bg-blue-600 hover:bg-blue-700">
-                        Yes, Create VOC
+                    <Button @click="createSingle" :disabled="isSubmitting" class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg v-if="isSubmitting" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        {{ isSubmitting ? 'Creating...' : 'Yes, Create VOC' }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -44,25 +44,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('vendor_order_cost_credits', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('vendor_id')->constrained('vendors');
-            $table->foreignId('order_cost_id')->constrained('order_costs');
-            $table->text('description')->nullable();
-            $table->integer('total_amount');
-            $table->timestamps();
-        });
-
-        Schema::create('vendor_order_cost_credits_details', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('vendor_order_cost_credit_id')->constrained('vendor_order_cost_credits');
-            $table->date('date');
-            $table->string('name');
-            $table->integer('amount');
-            $table->text('description')->nullable();
-            $table->timestamps();
-        });
-
     }
 
     /**

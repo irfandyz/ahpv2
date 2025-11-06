@@ -77,6 +77,7 @@ interface VendorOrderCreditDetail {
         name: string;
     };
     approval_file?: string;
+    approval_note?: string;
     approved_at?: string;
 }
 
@@ -86,6 +87,7 @@ interface VendorOrderCredit {
     total_cost: number;
     status: string;
     created_at: string;
+    approval_note?: string;
     created_by: {
         name: string;
     };
@@ -119,6 +121,7 @@ const showApprovalDialog = ref(false);
 const approvalDetailId = ref<number | null>(null);
 const approvalForm = useForm({
     approval_file: null as File | null,
+    approval_note: '',
 });
 
 // Dialog untuk Edit Payment Proposal
@@ -284,10 +287,10 @@ const remainingAmount = computed(() => {
 
 const getStatusColor = (status: string) => {
     const colors = {
-        unpaid: 'bg-gray-100 text-gray-800 border-gray-200',
-        pending_approval: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        partially_paid: 'bg-blue-100 text-blue-800 border-blue-200',
-        paid: 'bg-green-100 text-green-800 border-green-200',
+        unpaid: 'bg-red-50 text-red-800 border-red-200',
+        pending_approval: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        partially_paid: 'bg-blue-50 text-blue-800 border-blue-200',
+        paid: 'bg-green-100 text-green-800 border-green-300',
     };
     return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800 border-gray-200';
 };
@@ -480,6 +483,13 @@ const formatDate = (dateString: string) => {
                                 <Label class="text-sm text-indigo-600 font-medium">Created At</Label>
                                 <p class="text-base font-bold text-indigo-900">{{ formatDate(vendorOrderCredit.created_at) }}</p>
                             </div>
+                            <div v-if="vendorOrderCredit.approval_note" class="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-200/50">
+                                <Label class="text-sm text-green-600 font-medium flex items-center gap-2">
+                                    <FileText class="h-4 w-4" />
+                                    Approval Note
+                                </Label>
+                                <p class="text-base text-green-900 mt-2 whitespace-pre-wrap">{{ vendorOrderCredit.approval_note }}</p>
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
@@ -533,7 +543,7 @@ const formatDate = (dateString: string) => {
                                         </div>
                                     </div>
                                     <Badge 
-                                        :class="detail.approved_at ? 'bg-green-100 text-green-800 border-green-200' : 'bg-yellow-100 text-yellow-800 border-yellow-200'"
+                                        :class="detail.approved_at ? 'bg-green-50 text-green-800 border-green-200' : 'bg-yellow-50 text-yellow-800 border-yellow-200'"
                                         class="border px-3 py-1.5"
                                     >
                                         {{ detail.approved_at ? 'Approved' : 'Pending' }}
@@ -541,9 +551,23 @@ const formatDate = (dateString: string) => {
                                 </div>
                                 <p class="text-sm text-gray-700 mb-4 font-medium">{{ detail.description || 'No description' }}</p>
                                 
-                                <div v-if="detail.approved_at" class="flex items-center gap-2 text-sm text-green-600">
-                                    <CheckCircle class="h-4 w-4" />
-                                    <span>Approved by {{ detail.approved_by?.name }} on {{ formatDate(detail.approved_at) }}</span>
+                                <!-- Approval Information -->
+                                <div v-if="detail.approved_at" class="mb-4 space-y-3">
+                                    <div class="flex items-center gap-2 text-sm text-green-600 bg-green-50 p-3 rounded-lg border border-green-200">
+                                        <CheckCircle class="h-4 w-4 flex-shrink-0" />
+                                        <span class="font-medium">Approved by {{ detail.approved_by?.name }} on {{ formatDate(detail.approved_at) }}</span>
+                                    </div>
+                                    
+                                    <!-- Approval Note -->
+                                    <div v-if="detail.approval_note" class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                        <div class="flex items-start gap-2">
+                                            <FileText class="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                                            <div class="flex-1">
+                                                <Label class="text-xs text-blue-600 font-medium mb-1 block">Approval Note:</Label>
+                                                <p class="text-sm text-blue-900 whitespace-pre-wrap">{{ detail.approval_note }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <!-- File Download & Actions -->
@@ -556,7 +580,18 @@ const formatDate = (dateString: string) => {
                                         class="flex-1 border-gray-300 hover:bg-gray-50"
                                     >
                                         <Download class="mr-2 h-4 w-4" />
-                                        Download File
+                                        Download Proposal File
+                                    </Button>
+                                    
+                                    <Button 
+                                        v-if="detail.approval_file"
+                                        size="sm" 
+                                        variant="outline"
+                                        @click="downloadFile(detail.approval_file, detail.id)"
+                                        class="flex-1 border-green-300 hover:bg-green-50 text-green-700"
+                                    >
+                                        <Download class="mr-2 h-4 w-4" />
+                                        Download Approval File
                                     </Button>
                                     
                                     <!-- Button Edit (operator/dev) -->
@@ -786,6 +821,19 @@ const formatDate = (dateString: string) => {
                         />
                         <p v-if="approvalForm.errors.approval_file" class="text-sm text-red-600 mt-1">
                             {{ approvalForm.errors.approval_file }}
+                        </p>
+                    </div>
+                    <div>
+                        <Label for="approval_note">Approval Note (optional)</Label>
+                        <Textarea
+                            id="approval_note"
+                            v-model="approvalForm.approval_note"
+                            placeholder="Tambahkan catatan untuk approval pembayaran ini..."
+                            :rows="4"
+                            class="mt-1"
+                        />
+                        <p v-if="approvalForm.errors.approval_note" class="text-sm text-red-600 mt-1">
+                            {{ approvalForm.errors.approval_note }}
                         </p>
                     </div>
                 </div>
