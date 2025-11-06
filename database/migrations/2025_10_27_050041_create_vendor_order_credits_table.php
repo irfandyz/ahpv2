@@ -39,6 +39,7 @@ return new class extends Migration
             
             // for approval
             $table->foreignId('approved_by')->nullable()->constrained('users');
+            $table->text('approved_note')->nullable();
             $table->string('approval_file')->nullable();
             $table->date('approved_at')->nullable();
 
