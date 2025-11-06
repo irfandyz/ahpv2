@@ -40,7 +40,7 @@ class ConsigneeController extends Controller
             'company' => 'required|string|max:255',
             'address' => 'required|string',
             'phone' => 'required|string|max:20',
-            'email' => 'required|email|max:255',
+            'email' => 'required|max:255',
         ]);
 
         Consignee::create($validated);

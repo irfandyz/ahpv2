@@ -91,7 +91,7 @@ const submit = () => {
                         <Input
                             id="email"
                             v-model="form.email"
-                            type="email"
+                            type="string"
                             required
                             :class="{ 'border-red-500': form.errors.email }"
                         />
