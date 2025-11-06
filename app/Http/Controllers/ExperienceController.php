@@ -179,30 +179,38 @@ class ExperienceController extends Controller
             'description' => $request->description,
         ]);
 
-        // Handle new file uploads
+        // Handle existing files FIRST (keep selected ones, delete others)
+        if ($request->has('existing_files')) {
+            // Delete from storage as well
+            $filesToDelete = $experience->files()
+                ->whereNotIn('id', $request->existing_files)
+                ->get();
+            foreach ($filesToDelete as $file) {
+                Storage::disk('public')->delete($file->file);
+            }
+            $experience->files()
+                ->whereNotIn('id', $request->existing_files)
+                ->delete();
+        } else {
+            // If no existing files selected, delete all
+            foreach ($experience->files as $file) {
+                Storage::disk('public')->delete($file->file);
+            }
+            $experience->files()->delete();
+        }
+
+        // Then handle new file uploads
         if ($request->hasFile('files')) {
             foreach ($request->file('files') as $file) {
                 $filePath = $file->store('experiences', 'public');
-                
                 // Determine file type
                 $fileType = $this->getFileType($file);
-                
                 ExperienceFile::create([
                     'experience_id' => $experience->id,
                     'file' => $filePath,
                     'type' => $fileType,
                 ]);
             }
-        }
-
-        // Handle existing files (keep selected ones, delete others)
-        if ($request->has('existing_files')) {
-            $experience->files()
-                ->whereNotIn('id', $request->existing_files)
-                ->delete();
-        } else {
-            // If no existing files selected, delete all
-            $experience->files()->delete();
         }
 
         return redirect()->route('experiences.index')

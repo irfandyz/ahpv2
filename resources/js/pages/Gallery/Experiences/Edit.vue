@@ -35,7 +35,7 @@
                   Month <span class="text-red-500">*</span>
                 </label>
                 <select
-                  v-model="form.month"
+                  v-model.number="form.month"
                   :class="[
                     'w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500',
                     errors.month ? 'border-red-300' : 'border-gray-300'
@@ -55,7 +55,7 @@
                   Year <span class="text-red-500">*</span>
                 </label>
                 <input
-                  v-model="form.year"
+                  v-model.number="form.year"
                   type="number"
                   min="2000"
                   max="2100"
@@ -552,14 +552,32 @@ const handleDragLeave = () => {
 }
 
 const submitForm = () => {
-  // Update form data with selected files
+  // Sync selected files into form state
   form.files = selectedFiles.value.map(fileObj => fileObj.file)
-  
-  form.put(route('experiences.update', props.experience.id), {
-    forceFormData: true,
-    onSuccess: () => {
-      // Redirect handled by Inertia
-    }
+
+  // Manually build FormData to guarantee all keys/arrays/files are sent
+  const fd = new FormData()
+  fd.append('_method', 'PUT')
+  fd.append('month', String(form.month ?? ''))
+  fd.append('year', String(form.year ?? ''))
+  fd.append('date_start', form.date_start ?? '')
+  fd.append('date_end', form.date_end ?? '')
+  fd.append('title', form.title ?? '')
+  fd.append('description', form.description ?? '')
+
+  // existing_files[]
+  ;(form.existing_files ?? []).forEach((id) => {
+    fd.append('existing_files[]', String(id))
+  })
+
+  // files[]
+  ;(form.files ?? []).forEach((file) => {
+    if (file) fd.append('files[]', file)
+  })
+
+  router.post(route('experiences.update', props.experience.id), fd, {
+    onStart: () => form.clearErrors(),
+    onSuccess: () => {},
   })
 }
 
@@ -572,6 +590,10 @@ const handleDateStartChange = () => {
 
 // Debug: Log values when component is mounted
 onMounted(() => {
+  // Clear previous validation errors when opening the edit form
+  if (Object.keys(form.errors).length) {
+    form.clearErrors()
+  }
   console.log('Component mounted - Form values:', {
     date_start: form.date_start,
     date_end: form.date_end,
@@ -586,4 +608,11 @@ onMounted(() => {
     year: props.experience.year
   })
 })
+
+// Clear specific field errors when the user updates values
+watch(() => form.month, () => form.clearErrors('month'))
+watch(() => form.year, () => form.clearErrors('year'))
+watch(() => form.date_start, () => form.clearErrors('date_start'))
+watch(() => form.date_end, () => form.clearErrors('date_end'))
+watch(() => form.title, () => form.clearErrors('title'))
 </script>
