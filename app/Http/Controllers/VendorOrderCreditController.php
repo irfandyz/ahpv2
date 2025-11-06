@@ -57,6 +57,53 @@ class VendorOrderCreditController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
+        // Calculate financial totals from ALL data (not just paginated)
+        // Use the same query but without pagination to get totals
+        $totalCostQuery = VendorOrderCredit::query();
+        
+        if ($search !== '' && $search !== null) {
+            $totalCostQuery->where(function ($q) use ($search) {
+                $like = "%{$search}%";
+                $q->where('invoice_number', 'like', $like);
+            });
+        }
+
+        if ($status !== '' && $status !== null) {
+            $totalCostQuery->where('status', $status);
+        }
+
+        if ($vendorId !== '' && $vendorId !== '0' && $vendorId !== null) {
+            $totalCostQuery->whereHas('vendorOrderCreditCostOrders', function ($q) use ($vendorId) {
+                $q->whereHas('orderCost', function ($q2) use ($vendorId) {
+                    $q2->where('vendor_id', $vendorId);
+                });
+            });
+        }
+
+        // Calculate total cost from all matching records
+        $totalCost = $totalCostQuery->sum('total_cost');
+
+        // Calculate total paid from all approved payment details
+        $totalPaid = VendorOrderCreditDetail::whereHas('vendorOrderCredit', function ($q) use ($search, $status, $vendorId) {
+            if ($search !== '' && $search !== null) {
+                $like = "%{$search}%";
+                $q->where('invoice_number', 'like', $like);
+            }
+            if ($status !== '' && $status !== null) {
+                $q->where('status', $status);
+            }
+            if ($vendorId !== '' && $vendorId !== '0' && $vendorId !== null) {
+                $q->whereHas('vendorOrderCreditCostOrders', function ($q2) use ($vendorId) {
+                    $q2->whereHas('orderCost', function ($q3) use ($vendorId) {
+                        $q3->where('vendor_id', $vendorId);
+                    });
+                });
+            }
+        })->whereNotNull('approved_at')->sum('amount');
+
+        // Total outstanding = total cost - total paid
+        $totalOutstanding = $totalCost - $totalPaid;
+
         return Inertia::render('VendorOrderCredits/Index', [
             'vendorOrderCredits' => $vendorOrderCredits,
             'vendors' => $vendors,
@@ -65,6 +112,11 @@ class VendorOrderCreditController extends Controller
                 'status' => $status,
                 'vendor_id' => $vendorId,
                 'per_page' => $perPage,
+            ],
+            'financialSummary' => [
+                'total_cost' => $totalCost,
+                'total_paid' => $totalPaid,
+                'total_outstanding' => $totalOutstanding,
             ],
         ]);
     }

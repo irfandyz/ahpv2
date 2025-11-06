@@ -66,6 +66,11 @@ interface Props {
         vendor_id: string;
         per_page: number;
     };
+    financialSummary?: {
+        total_cost: number;
+        total_paid: number;
+        total_outstanding: number;
+    };
 }
 
 const props = defineProps<Props>();
@@ -151,6 +156,19 @@ const getUnpaidAmount = (voc: VendorOrderCredit): number => {
     return voc.total_cost - totalPaid;
 };
 
+// Get financial summary from backend (all data, not just paginated)
+const totalCost = computed(() => {
+    return props.financialSummary?.total_cost || 0;
+});
+
+const totalOutstanding = computed(() => {
+    return props.financialSummary?.total_outstanding || 0;
+});
+
+const totalPaid = computed(() => {
+    return props.financialSummary?.total_paid || 0;
+});
+
 const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
         year: 'numeric',
@@ -197,6 +215,38 @@ const formatDate = (dateString: string) => {
 
         <!-- Main Content -->
         <div class="p-6">
+            <!-- Financial Summary Header -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200/50 p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-blue-600 font-medium mb-1">Total Cost</p>
+                            <p class="text-2xl font-bold text-blue-900">{{ formatCurrency(totalCost) }}</p>
+                        </div>
+                        <DollarSign class="h-12 w-12 text-blue-600 opacity-50" />
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-red-50 to-rose-50 rounded-xl border border-red-200/50 p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-red-600 font-medium mb-1">Total Outstanding</p>
+                            <p class="text-2xl font-bold text-red-900">{{ formatCurrency(totalOutstanding) }}</p>
+                        </div>
+                        <AlertCircle class="h-12 w-12 text-red-600 opacity-50" />
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-200/50 p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-green-600 font-medium mb-1">Total Paid</p>
+                            <p class="text-2xl font-bold text-green-900">{{ formatCurrency(totalPaid) }}</p>
+                        </div>
+                        <CheckCircle class="h-12 w-12 text-green-600 opacity-50" />
+                    </div>
+                </div>
+            </div>
 
             <!-- Filters -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
