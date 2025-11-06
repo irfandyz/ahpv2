@@ -14,7 +14,8 @@ import {
     Mail, 
     FileText, 
     Calendar,
-    Package
+    Package,
+    User
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
@@ -33,6 +34,8 @@ interface Consignee {
     address: string;
     phone: string;
     email: string;
+    pic?: string | null;
+    title_pic?: string | null;
     orders: Order[];
     orders_count: number;
     created_at: string;
@@ -73,154 +76,204 @@ const formatDate = (dateString: string) => {
     <AppLayout :breadcrumbs="breadcrumbItems">
         <Head :title="`${consignee.company} - Consignee Details`" />
 
-        <div class="space-y-6 p-5">
-            <!-- Header -->
-            <div class="flex flex-col space-y-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-                <div class="flex items-center space-x-4">
-                    <Link :href="route('consignees.index')">
-                        <Button variant="outline" size="sm">
-                            <ArrowLeft class="h-4 w-4 mr-2" />
-                            Back to Consignees
-                        </Button>
-                    </Link>
-                    <div>
-                        <h1 class="text-2xl font-bold">{{ consignee.company }}</h1>
-                        <p class="text-muted-foreground">Consignee Details & Information</p>
+        <!-- Modern Header with Gradient Background -->
+        <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900">
+            <div class="absolute inset-0 bg-black/20"></div>
+            <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-8 lg:space-y-0">
+                    <div class="flex items-center space-x-5">
+                        <Link :href="route('consignees.index')">
+                            <Button variant="outline" size="sm" class="bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20">
+                                <ArrowLeft class="h-4 w-4 mr-2" />
+                                Back
+                            </Button>
+                        </Link>
+                        <div class="flex-shrink-0">
+                            <div class="relative">
+                                <div class="h-16 w-16 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-lg">
+                                    <Building2 class="h-8 w-8 text-white" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-white">
+                            <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">{{ consignee.company }}</h1>
+                            <p class="mt-2 text-lg text-blue-200">Consignee Details & Information</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <Link :href="route('consignees.edit', consignee.id)">
+                            <Button class="bg-white/10 backdrop-blur-sm border-white/20 text-white hover:bg-white/20 border">
+                                <Edit class="h-4 w-4 mr-2" />
+                                Edit Consignee
+                            </Button>
+                        </Link>
                     </div>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <Link :href="route('consignees.edit', consignee.id)">
-                        <Button>
-                            <Edit class="h-4 w-4 mr-2" />
-                            Edit Consignee
-                        </Button>
-                    </Link>
-                </div>
             </div>
+        </div>
 
-            <!-- Consignee Information Cards -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Company Information -->
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="flex items-center">
-                            <Building2 class="h-5 w-5 mr-2 text-blue-600" />
-                            Company Information
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent class="space-y-4">
-                        <div>
-                            <h3 class="font-semibold text-gray-900">{{ consignee.company }}</h3>
-                            <p class="text-sm text-gray-600">Company Name</p>
-                        </div>
-                        <Separator />
-                        <div class="space-y-3">
-                            <div class="flex items-center">
-                                <MapPin class="h-4 w-4 mr-2 text-gray-400" />
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900">{{ consignee.address }}</p>
-                                    <p class="text-xs text-gray-500">Address</p>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
+        <!-- Main Content -->
+        <div class="p-6">
 
-                <!-- Contact Information -->
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="flex items-center">
-                            <Mail class="h-5 w-5 mr-2 text-green-600" />
-                            Contact Information
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent class="space-y-4">
-                        <div class="space-y-3">
-                            <div class="flex items-center">
-                                <Phone class="h-4 w-4 mr-2 text-gray-400" />
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900">{{ consignee.phone }}</p>
-                                    <p class="text-xs text-gray-500">Phone Number</p>
+            <div class="max-w-7xl mx-auto space-y-6">
+                <!-- Consignee Information Cards -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Company Information -->
+                    <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                        <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
+                            <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
+                                <div class="p-2 bg-blue-100 rounded-lg">
+                                    <Building2 class="h-5 w-5 text-blue-600" />
                                 </div>
+                                <span>Company Information</span>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent class="p-6 space-y-4">
+                            <div class="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100/50">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">{{ consignee.company }}</h3>
+                                <p class="text-sm text-gray-600">Company Name</p>
                             </div>
                             <Separator />
-                            <div class="flex items-center">
-                                <Mail class="h-4 w-4 mr-2 text-gray-400" />
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900">{{ consignee.email }}</p>
-                                    <p class="text-xs text-gray-500">Email Address</p>
-                                </div>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <!-- Orders Section -->
-            <Card>
-                <CardHeader>
-                    <CardTitle class="flex items-center">
-                        <Package class="h-5 w-5 mr-2 text-orange-600" />
-                        Recent Orders
-                        <Badge variant="secondary" class="ml-2">{{ consignee.orders_count }}</Badge>
-                    </CardTitle>
-                    <CardDescription>
-                        Latest orders associated with this consignee
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div v-if="consignee.orders.length > 0" class="space-y-4">
-                        <div v-for="order in consignee.orders" :key="order.id" 
-                             class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50">
-                            <div class="flex items-center space-x-4">
-                                <div class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                                    <Package class="h-5 w-5 text-blue-600" />
-                                </div>
-                                <div>
-                                    <h4 class="font-medium text-gray-900">{{ order.order_number }}</h4>
-                                    <p v-if="order.description" class="text-sm text-gray-600">
-                                        {{ order.description }}
-                                    </p>
-                                    <div class="flex items-center space-x-2 mt-1">
-                                        <Calendar class="h-3 w-3 text-gray-400" />
-                                        <span class="text-xs text-gray-500">
-                                            {{ formatDate(order.created_at) }}
-                                        </span>
+                            <div class="space-y-3">
+                                <div class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                    <div class="p-2 bg-blue-100 rounded-lg">
+                                        <MapPin class="h-4 w-4 text-blue-600" />
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-gray-900">{{ consignee.address }}</p>
+                                        <p class="text-xs text-gray-500 mt-1">Address</p>
                                     </div>
                                 </div>
                             </div>
-                            <Badge variant="outline">{{ order.status }}</Badge>
-                        </div>
-                    </div>
-                    <div v-else class="text-center py-8">
-                        <Package class="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                        <h3 class="text-lg font-medium text-gray-900 mb-2">No Orders Yet</h3>
-                        <p class="text-gray-500">This consignee hasn't been associated with any orders yet.</p>
-                    </div>
-                </CardContent>
-            </Card>
+                        </CardContent>
+                    </Card>
 
-            <!-- Additional Information -->
-            <Card>
-                <CardHeader>
-                    <CardTitle class="flex items-center">
-                        <FileText class="h-5 w-5 mr-2 text-gray-600" />
-                        Additional Information
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div>
-                            <h4 class="font-medium text-gray-900 mb-2">Created</h4>
-                            <p class="text-sm text-gray-600">{{ formatDate(consignee.created_at) }}</p>
+                    <!-- Contact Information -->
+                    <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                        <CardHeader class="bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-100/50">
+                            <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
+                                <div class="p-2 bg-green-100 rounded-lg">
+                                    <Mail class="h-5 w-5 text-green-600" />
+                                </div>
+                                <span>Contact Information</span>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent class="p-6 space-y-3">
+                            <div class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                <div class="p-2 bg-green-100 rounded-lg">
+                                    <Phone class="h-4 w-4 text-green-600" />
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">{{ consignee.phone }}</p>
+                                    <p class="text-xs text-gray-500 mt-1">Phone Number</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                <div class="p-2 bg-purple-100 rounded-lg">
+                                    <Mail class="h-4 w-4 text-purple-600" />
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">{{ consignee.email }}</p>
+                                    <p class="text-xs text-gray-500 mt-1">Email Address</p>
+                                </div>
+                            </div>
+                            <Separator />
+                            <div class="flex items-start space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                                <div class="p-2 bg-amber-100 rounded-lg">
+                                    <User class="h-4 w-4 text-amber-600" />
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">
+                                        <span v-if="consignee.pic">{{ consignee.pic }}</span>
+                                        <span v-else class="text-gray-400 italic">Not specified</span>
+                                        <span v-if="consignee.title_pic" class="text-gray-500"> - {{ consignee.title_pic }}</span>
+                                    </p>
+                                    <p class="text-xs text-gray-500 mt-1">Person in Charge</p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <!-- Orders Section -->
+                <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                    <CardHeader class="bg-gradient-to-r from-orange-50 to-amber-50 border-b border-orange-100/50">
+                        <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
+                            <div class="p-2 bg-orange-100 rounded-lg">
+                                <Package class="h-5 w-5 text-orange-600" />
+                            </div>
+                            <span>Recent Orders</span>
+                            <Badge variant="secondary" class="ml-2 bg-orange-100 text-orange-800 border-orange-200">{{ consignee.orders_count }}</Badge>
+                        </CardTitle>
+                        <CardDescription>
+                            Latest orders associated with this consignee
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent class="p-6">
+                        <div v-if="consignee.orders.length > 0" class="space-y-3">
+                            <div v-for="order in consignee.orders" :key="order.id" 
+                                 class="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-gray-100/50 rounded-xl border border-gray-200 hover:shadow-md transition-all duration-300">
+                                <div class="flex items-center space-x-4">
+                                    <div class="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center shadow-sm">
+                                        <Package class="h-6 w-6 text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-gray-900">{{ order.order_number }}</h4>
+                                        <p v-if="order.description" class="text-sm text-gray-600 mt-1">
+                                            {{ order.description }}
+                                        </p>
+                                        <div class="flex items-center space-x-2 mt-2">
+                                            <Calendar class="h-3 w-3 text-gray-400" />
+                                            <span class="text-xs text-gray-500">
+                                                {{ formatDate(order.created_at) }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <Badge variant="outline" class="border-gray-300 bg-white">{{ order.status }}</Badge>
+                            </div>
                         </div>
-                        <div>
-                            <h4 class="font-medium text-gray-900 mb-2">Last Updated</h4>
-                            <p class="text-sm text-gray-600">{{ formatDate(consignee.updated_at) }}</p>
+                        <div v-else class="text-center py-12">
+                            <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center">
+                                <Package class="h-10 w-10 text-gray-400" />
+                            </div>
+                            <h3 class="text-lg font-semibold text-gray-900 mb-2">No Orders Yet</h3>
+                            <p class="text-gray-500">This consignee hasn't been associated with any orders yet.</p>
                         </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+
+                <!-- Additional Information -->
+                <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
+                    <CardHeader class="bg-gradient-to-r from-gray-50 to-slate-50 border-b border-gray-100/50">
+                        <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
+                            <div class="p-2 bg-gray-100 rounded-lg">
+                                <FileText class="h-5 w-5 text-gray-600" />
+                            </div>
+                            <span>Additional Information</span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100/50">
+                                <h4 class="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                                    <Calendar class="h-4 w-4 text-blue-600" />
+                                    Created
+                                </h4>
+                                <p class="text-sm text-gray-700">{{ formatDate(consignee.created_at) }}</p>
+                            </div>
+                            <div class="p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl border border-green-100/50">
+                                <h4 class="font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                                    <Calendar class="h-4 w-4 text-green-600" />
+                                    Last Updated
+                                </h4>
+                                <p class="text-sm text-gray-700">{{ formatDate(consignee.updated_at) }}</p>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     </AppLayout>
 </template>

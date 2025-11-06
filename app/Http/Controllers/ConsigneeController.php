@@ -41,6 +41,8 @@ class ConsigneeController extends Controller
             'address' => 'required|string',
             'phone' => 'required|string|max:20',
             'email' => 'required|max:255',
+            'pic' => 'nullable|string|max:255',
+            'title_pic' => 'nullable|string|max:255',
         ]);
 
         Consignee::create($validated);
@@ -83,6 +85,8 @@ class ConsigneeController extends Controller
             'address' => 'required|string',
             'phone' => 'required|string|max:20',
             'email' => 'required|email|max:255',
+            'pic' => 'nullable|string|max:255',
+            'title_pic' => 'nullable|string|max:255',
         ]);
 
         $consignee->update($validated);
