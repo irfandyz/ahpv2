@@ -98,7 +98,7 @@
                   class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                   preload="metadata"
                 />
-                
+
                 <!-- Play Icon for Videos -->
                 <div v-if="file.type === 'video'" class="absolute inset-0 flex items-center justify-center">
                   <div class="w-12 h-12 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
@@ -194,7 +194,7 @@
         >
           <X class="w-8 h-8" />
         </button>
-        
+
         <!-- Image in Spotlight -->
         <img
           v-if="selectedFile.type === 'image'"
@@ -212,7 +212,7 @@
           preload="metadata"
           @click.stop
         />
-        
+
         <!-- Spotlight Navigation -->
         <div v-if="experience.files.length > 1" class="absolute inset-y-0 -left-12 flex items-center">
           <button
@@ -223,7 +223,7 @@
             <ChevronLeft class="w-8 h-8" />
           </button>
         </div>
-        
+
         <div v-if="experience.files.length > 1" class="absolute inset-y-0 -right-12 flex items-center">
           <button
             @click.stop="nextFile"
@@ -249,14 +249,14 @@ import { Head, Link } from '@inertiajs/vue3'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { 
-  ArrowLeft, 
-  Pencil, 
-  Maximize, 
-  ChevronLeft, 
-  ChevronRight, 
-  X, 
-  Images, 
+import {
+  ArrowLeft,
+  Pencil,
+  Maximize,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Images,
   Plus,
   FileText,
   Camera,
@@ -351,7 +351,7 @@ const closeSpotlight = () => {
 // Keyboard navigation
 const handleKeydown = (event) => {
   if (!showSpotlight.value) return
-  
+
   switch (event.key) {
     case 'Escape':
       closeSpotlight()

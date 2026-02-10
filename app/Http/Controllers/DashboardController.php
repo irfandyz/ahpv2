@@ -10,6 +10,7 @@ use App\Models\IndustrySector;
 use App\Models\Order;
 use App\Models\OrderCost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Carbon\Carbon;
@@ -80,11 +81,21 @@ class DashboardController extends Controller
                 ->pluck('count', 'status')
                 ->toArray();
 
-            // Sales trend (monthly)
+            // Sales trend (monthly) - database agnostic date formatting
+            $driver = DB::connection()->getDriverName();
+            if ($driver === 'sqlite') {
+                $dateFormatExpression = 'strftime("%Y-%m", created_at)';
+            } elseif ($driver === 'pgsql') {
+                $dateFormatExpression = "to_char(created_at, 'YYYY-MM')";
+            } else {
+                // mysql / mariadb and others that support DATE_FORMAT
+                $dateFormatExpression = 'DATE_FORMAT(created_at, "%Y-%m")';
+            }
+
             $salesTrend = Order::whereBetween('created_at', [$startDate, $endDate])
-                ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as month, SUM(sales_amount) as total_sales, COUNT(*) as total_orders')
-                ->groupBy('month')
-                ->orderBy('month')
+                ->selectRaw("$dateFormatExpression as month, SUM(sales_amount) as total_sales, COUNT(*) as total_orders")
+                ->groupByRaw($dateFormatExpression)
+                ->orderByRaw($dateFormatExpression)
                 ->get();
 
             // Cost trend (monthly) - calculate cost per month from orders

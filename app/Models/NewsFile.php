@@ -19,6 +19,16 @@ class NewsFile extends Model
         'sort_order'
     ];
 
+    /**
+     * Attributes that should be appended on array / JSON.
+     *
+     * @var array<int, string>
+     */
+    protected $appends = [
+        'full_path',
+        'formatted_file_size',
+    ];
+
     protected $casts = [
         'sort_order' => 'integer',
         'created_at' => 'datetime',

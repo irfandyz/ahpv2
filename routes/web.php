@@ -38,6 +38,7 @@ Route::middleware(['auth', 'masterdata.access'])->group(function () {
 
 // Orders Routes - View Access (developer, superadmin, operator, finance)
 Route::middleware(['auth', 'order.view'])->group(function () {
+    Route::get('orders/export', [App\Http\Controllers\OrderController::class, 'export'])->name('orders.export');
     Route::get('orders', [App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
 });
 

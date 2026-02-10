@@ -5,14 +5,14 @@ import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type SidebarSection } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { 
-    BookOpen, 
-    Folder, 
-    LayoutGrid, 
-    Truck, 
-    Users, 
-    Tag, 
-    Building2, 
+import {
+    BookOpen,
+    Folder,
+    LayoutGrid,
+    Truck,
+    Users,
+    Tag,
+    Building2,
     Plus,
     Settings,
     FileText,
@@ -52,7 +52,7 @@ const sidebarSections = computed((): SidebarSection[] => {
                 icon: ShoppingCart,
             }
         ];
-        
+
         // Add Create New button only for users who can manage orders
         if (canManageOrders()) {
             orderItems.push({
@@ -61,16 +61,16 @@ const sidebarSections = computed((): SidebarSection[] => {
                 icon: Plus,
             });
         }
-        
-        // Add Vendor Order Credits if user has access (developer, operator, manager_operation)
-        if (canAccessVendorOrderCredits()) {
-            orderItems.push({
-                title: 'Vendor Order Credits',
-                href: '/vendor-order-credits',
-                icon: Receipt,
-            });
-        }
-        
+
+        // // Add Vendor Order Credits if user has access (developer, operator, manager_operation)
+        // if (canAccessVendorOrderCredits()) {
+        //     orderItems.push({
+        //         title: 'Vendor Order Credits',
+        //         href: '/vendor-order-credits',
+        //         icon: Receipt,
+        //     });
+        // }
+
         sections.push({
             title: 'Orders',
             items: orderItems,
@@ -92,15 +92,15 @@ const sidebarSections = computed((): SidebarSection[] => {
             }
         ];
 
-        // Add Vendor Order Credits if user has finance access
-        if (canAccessVendorOrderCreditsFinance()) {
-            invoiceItems.push({
-                title: 'Vendor Order Credits',
-                href: '/vendor-order-credits',
-                icon: FileText,
-            });
-        }
-        
+        // // Add Vendor Order Credits if user has finance access
+        // if (canAccessVendorOrderCreditsFinance()) {
+        //     invoiceItems.push({
+        //         title: 'Vendor Order Credits',
+        //         href: '/vendor-order-credits',
+        //         icon: FileText,
+        //     });
+        // }
+
         sections.push({
             title: 'Invoice',
             items: invoiceItems,

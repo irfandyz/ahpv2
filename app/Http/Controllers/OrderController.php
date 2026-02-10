@@ -13,8 +13,10 @@ use App\Models\Fleet;
 use App\Models\OrderChargeCanceled;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Exports\OrdersExport;
 
 class OrderController extends Controller
 {
@@ -26,8 +28,9 @@ class OrderController extends Controller
         $perPage = $request->get('per_page', 15);
         $perPage = in_array($perPage, [10, 15, 25, 50]) ? (int) $perPage : 15;
         $search = trim((string) $request->get('search', ''));
-        $statusFilter = $request->get('status', '');
-        $routeFilter = $request->get('route_type', '');
+        // Cast to string so that null becomes empty string (no filter)
+        $statusFilter = (string) $request->get('status', '');
+        $routeFilter = (string) $request->get('route_type', '');
         
         $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy', 'orderCosts']);
 
@@ -102,6 +105,63 @@ class OrderController extends Controller
             ],
             'statistics' => $statistics,
         ]);
+    }
+
+    /**
+     * Export orders to Excel based on current filters.
+     */
+    public function export(Request $request)
+    {
+        $search = trim((string) $request->get('search', ''));
+        $statusFilter = (string) $request->get('status', '');
+        $routeFilter = (string) $request->get('route_type', '');
+
+        $ordersQuery = Order::with([
+            'customer',
+            'consignee',
+            'industrySector',
+            'orderCosts.orderCostDetails',
+        ]);
+
+        // Apply same filters as index
+        if ($search !== '') {
+            $ordersQuery->where(function ($query) use ($search) {
+                $like = "%{$search}%";
+                $query->where('order_number', 'like', $like)
+                      ->orWhere('route_type', 'like', $like)
+                      ->orWhere('origin', 'like', $like)
+                      ->orWhere('destination', 'like', $like)
+                      ->orWhere('load', 'like', $like)
+                      ->orWhere('description', 'like', $like)
+                      ->orWhereHas('customer', function ($q) use ($like) {
+                          $q->where('name', 'like', $like);
+                      })
+                      ->orWhereHas('consignee', function ($q) use ($like) {
+                          $q->where('company', 'like', $like);
+                      })
+                      ->orWhereHas('industrySector', function ($q) use ($like) {
+                          $q->where('name', 'like', $like);
+                      })
+                      ->orWhereHas('orderCosts', function ($q) use ($like) {
+                          $q->where('moda', 'like', $like)
+                            ->orWhereHas('vendor', function ($v) use ($like) {
+                                $v->where('company', 'like', $like);
+                            });
+                      });
+            });
+        }
+
+        if ($statusFilter !== '') {
+            $ordersQuery->where('status', $statusFilter);
+        }
+
+        if ($routeFilter !== '') {
+            $ordersQuery->where('route_type', $routeFilter);
+        }
+
+        $fileName = 'orders_' . now()->format('Ymd_His') . '.xlsx';
+
+        return Excel::download(new OrdersExport($ordersQuery), $fileName);
     }
 
     /**
@@ -292,15 +352,16 @@ class OrderController extends Controller
     public function show(Order $order): Response
     {
         $order->load([
-            'customer', 
-            'consignee', 
-            'industrySector', 
+            'customer',
+            'consignee',
+            'industrySector',
             'createdBy',
             'orderCosts.vendor',
-            'orderCosts.fleet',
+            'orderCosts.fleet.fleetType',
+            'orderCosts.driver',
             'orderCosts.orderCostDetails',
             'orderAttachments',
-            'orderChargeCanceled'
+            'orderChargeCanceled',
         ]);
 
         return Inertia::render('Orders/Show', [

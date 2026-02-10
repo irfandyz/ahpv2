@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
-import { 
+import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -14,7 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { 
+import {
     Plus,
     Search,
     Eye,
@@ -31,7 +31,8 @@ import {
     XCircle,
     ChevronDown,
     Filter,
-    ChevronUp
+    ChevronUp,
+    Download,
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -240,6 +241,18 @@ const clearFilters = () => {
     });
 };
 
+const exportOrders = () => {
+    const params: Record<string, string | number | undefined> = {
+        search: search.value || undefined,
+        status: statusFilter.value || undefined,
+        route_type: routeFilter.value || undefined,
+        per_page: perPage.value,
+    };
+
+    // Use a normal navigation for file download
+    window.location.href = route('orders.export', params);
+};
+
 // Watch for search changes with debounce
 let searchTimeout: ReturnType<typeof setTimeout>;
 watch(search, (newValue) => {
@@ -274,9 +287,9 @@ const closeForwardDialog = () => {
 
 const forwardOrder = async () => {
     if (!orderToForward.value) return;
-    
+
     isForwarding.value = true;
-    
+
     // Determine next status based on current status
     let nextStatus = '';
     if (orderToForward.value.status === 'delivery_order') {
@@ -284,7 +297,7 @@ const forwardOrder = async () => {
     } else if (orderToForward.value.status === 'pick_up') {
         nextStatus = 'on_going';
     }
-    
+
     try {
         await router.patch(route('orders.forward', orderToForward.value.id), {
             status: nextStatus
@@ -317,9 +330,9 @@ const closeCompleteDialog = () => {
 
 const completeOrder = async () => {
     if (!orderToComplete.value) return;
-    
+
     isCompleting.value = true;
-    
+
     try {
         await router.patch(route('orders.complete', orderToComplete.value.id), {
             status: 'delivered'
@@ -354,9 +367,9 @@ const closeCancelDialog = () => {
 
 const cancelOrder = async () => {
     if (!orderToCancel.value) return;
-    
+
     isCancelling.value = true;
-    
+
     try {
         await router.patch(route('orders.cancel', orderToCancel.value.id), {
             status: 'cancelled',
@@ -380,7 +393,7 @@ const cancelOrder = async () => {
 
 <template>
     <Head title="Orders" />
-    
+
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Modern Header with Gradient Background -->
         <div class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900">
@@ -565,8 +578,8 @@ const cancelOrder = async () => {
                         </div>
                     </div>
                     <div class="flex items-center space-x-2">
-                        <ChevronDown 
-                            :class="['h-5 w-5 text-gray-600 transition-transform duration-300', isFilterOpen ? 'transform rotate-180' : '']" 
+                        <ChevronDown
+                            :class="['h-5 w-5 text-gray-600 transition-transform duration-300', isFilterOpen ? 'transform rotate-180' : '']"
                         />
                     </div>
                 </button>
@@ -600,7 +613,7 @@ const cancelOrder = async () => {
                             <!-- Status Filter -->
                             <div>
                                 <Label class="text-sm font-semibold text-gray-700 mb-2 block">Status</Label>
-                                <select 
+                                <select
                                     v-model="statusFilter"
                                     class="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                                 >
@@ -616,7 +629,7 @@ const cancelOrder = async () => {
                             <!-- Route Filter -->
                             <div>
                                 <Label class="text-sm font-semibold text-gray-700 mb-2 block">Route Type</Label>
-                                <select 
+                                <select
                                     v-model="routeFilter"
                                     class="w-full h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                                 >
@@ -632,8 +645,8 @@ const cancelOrder = async () => {
                         <div class="flex items-center justify-between pt-4 border-t border-gray-200/50">
                             <div class="flex items-center space-x-3">
                                 <span class="text-sm font-semibold text-gray-700">Show:</span>
-                                <select 
-                                    :value="perPage.toString()" 
+                                <select
+                                    :value="perPage.toString()"
                                     @change="handlePerPageChange(($event.target as HTMLSelectElement).value)"
                                     class="w-24 h-10 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 transition-colors duration-200 cursor-pointer px-3 text-sm font-medium text-gray-700 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:outline-none"
                                 >
@@ -661,17 +674,30 @@ const cancelOrder = async () => {
             <!-- Enhanced Orders Table -->
             <div class="bg-white/80 backdrop-blur-sm border-0 shadow-xl shadow-emerald-500/10 hover:shadow-2xl hover:shadow-emerald-500/20 transition-all duration-500 hover:-translate-y-1 rounded-2xl overflow-hidden">
                 <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100/50 px-6 py-4">
-                    <div class="flex items-center space-x-3">
-                        <div class="p-2 bg-emerald-100 rounded-lg">
-                            <Package class="h-5 w-5 text-emerald-600" />
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="p-2 bg-emerald-100 rounded-lg">
+                                <Package class="h-5 w-5 text-emerald-600" />
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-semibold text-gray-800">Orders List</h2>
+                                <p class="text-sm text-gray-600">Total {{ orders.total }} orders found</p>
+                            </div>
                         </div>
                         <div>
-                            <h2 class="text-xl font-semibold text-gray-800">Orders List</h2>
-                            <p class="text-sm text-gray-600">Total {{ orders.total }} orders found</p>
+                            <Button
+                                @click="exportOrders"
+                                variant="outline"
+                                size="sm"
+                                class="bg-white/70 border-emerald-200 text-emerald-700 hover:bg-white hover:border-emerald-300 flex items-center space-x-2"
+                            >
+                                <Download class="h-4 w-4 mr-2" />
+                                <span>Export to Excel</span>
+                            </Button>
                         </div>
                     </div>
                 </div>
-                
+
                 <div class="overflow-x-auto">
                     <table class="min-w-full">
                         <thead class="bg-gradient-to-r from-gray-50 to-gray-100/50">
@@ -743,8 +769,8 @@ const cancelOrder = async () => {
                                     </div>
                                 </td>
                             </tr>
-                            <tr 
-                                v-for="order in orders.data" 
+                            <tr
+                                v-for="order in orders.data"
                                 :key="order.id"
                                 class="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-indigo-50/50 transition-all duration-300 group"
                             >
@@ -810,21 +836,21 @@ const cancelOrder = async () => {
                                         <Badge :class="getStatusColor(order.status)" class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
                                             {{ getStatusLabel(order.status) }}
                                         </Badge>
-                                        <Badge 
+                                        <Badge
                                             v-if="order.status === 'delivery_order'"
                                             @click="openForwardDialog(order)"
                                             class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-emerald-600"
                                         >
                                             <ArrowRight class="h-3 w-3" />
                                         </Badge>
-                                        <Badge 
+                                        <Badge
                                             v-if="order.status === 'pick_up'"
                                             @click="openForwardDialog(order)"
                                             class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-emerald-600"
                                         >
                                             <ArrowRight class="h-3 w-3" />
                                         </Badge>
-                                        <Badge 
+                                        <Badge
                                             v-if="order.status === 'on_going'"
                                             @click="openCompleteDialog(order)"
                                             class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-purple-500 to-violet-500 text-white hover:from-purple-600 hover:to-violet-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-purple-600"
@@ -858,18 +884,18 @@ const cancelOrder = async () => {
                                                 <Edit class="h-4 w-4" />
                                             </Button>
                                         </Link>
-                                        <Button 
+                                        <Button
                                             v-if="order.status === 'delivery_order'"
-                                            variant="outline" 
+                                            variant="outline"
                                             size="sm"
                                             @click="deleteOrder(order)"
                                             class="bg-red-50 border-red-200 text-red-700 hover:bg-red-100 hover:border-red-300 transition-all duration-300 hover:scale-105"
                                         >
                                             <Trash2 class="h-4 w-4" />
                                         </Button>
-                                        <Button 
+                                        <Button
                                             v-if="order.status !== 'delivery_order' && order.status !== 'delivered' && order.status !== 'cancelled'"
-                                            variant="outline" 
+                                            variant="outline"
                                             size="sm"
                                             @click="openCancelDialog(order)"
                                             class="bg-red-50 border-red-200 text-red-700 hover:bg-red-100 hover:border-red-300 transition-all duration-300 hover:scale-105"
@@ -898,8 +924,8 @@ const cancelOrder = async () => {
                             </div>
                         </div>
                         <div class="flex items-center space-x-3">
-                            <Button 
-                                variant="outline" 
+                            <Button
+                                variant="outline"
                                 size="sm"
                                 :disabled="orders.current_page === 1"
                                 @click="router.get(orders.current_page - 1 === 1 ? route('orders.index') : route('orders.index', { page: orders.current_page - 1 }))"
@@ -914,8 +940,8 @@ const cancelOrder = async () => {
                                 <span class="text-sm text-gray-500">of</span>
                                 <span class="text-sm font-semibold text-gray-700">{{ orders.last_page }}</span>
                             </div>
-                            <Button 
-                                variant="outline" 
+                            <Button
+                                variant="outline"
                                 size="sm"
                                 :disabled="orders.current_page === orders.last_page"
                                 @click="router.get(route('orders.index', { page: orders.current_page + 1 }))"
@@ -928,7 +954,7 @@ const cancelOrder = async () => {
                 </div>
             </div>
         </div>
-        
+
         <!-- Forward Order Dialog -->
         <Dialog :open="showForwardDialog" @update:open="closeForwardDialog">
             <DialogContent class="sm:max-w-md">
@@ -943,7 +969,7 @@ const cancelOrder = async () => {
                         Are you sure you want to forward this order to the next status?
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <div v-if="orderToForward" class="py-4">
                     <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl p-4">
                         <div class="flex items-center space-x-3">
@@ -957,7 +983,7 @@ const cancelOrder = async () => {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="mt-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200/50 rounded-xl">
                         <div class="flex items-center space-x-2">
                             <div class="w-8 h-8 bg-gradient-to-br from-yellow-100 to-orange-100 rounded-full flex items-center justify-center">
@@ -974,17 +1000,17 @@ const cancelOrder = async () => {
                         </div>
                     </div>
                 </div>
-                
+
                 <DialogFooter class="flex space-x-3">
-                    <Button 
-                        variant="outline" 
+                    <Button
+                        variant="outline"
                         @click="closeForwardDialog"
                         :disabled="isForwarding"
                         class="flex-1"
                     >
                         Cancel
                     </Button>
-                    <Button 
+                    <Button
                         @click="forwardOrder"
                         :disabled="isForwarding"
                         class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white"
@@ -996,7 +1022,7 @@ const cancelOrder = async () => {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-        
+
         <!-- Complete Order Dialog -->
         <Dialog :open="showCompleteDialog" @update:open="closeCompleteDialog">
             <DialogContent class="sm:max-w-md">
@@ -1011,7 +1037,7 @@ const cancelOrder = async () => {
                         Are you sure you want to mark this order as "Delivered"?
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <div v-if="orderToComplete" class="py-4">
                     <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl p-4">
                         <div class="flex items-center space-x-3">
@@ -1025,7 +1051,7 @@ const cancelOrder = async () => {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="mt-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 rounded-xl">
                         <div class="flex items-center space-x-2">
                             <div class="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center">
@@ -1042,17 +1068,17 @@ const cancelOrder = async () => {
                         </div>
                     </div>
                 </div>
-                
+
                 <DialogFooter class="flex space-x-3">
-                    <Button 
-                        variant="outline" 
+                    <Button
+                        variant="outline"
                         @click="closeCompleteDialog"
                         :disabled="isCompleting"
                         class="flex-1"
                     >
                         Cancel
                     </Button>
-                    <Button 
+                    <Button
                         @click="completeOrder"
                         :disabled="isCompleting"
                         class="flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
@@ -1064,7 +1090,7 @@ const cancelOrder = async () => {
                 </DialogFooter>
             </DialogContent>
         </Dialog>
-        
+
         <!-- Cancel Order Dialog -->
         <Dialog :open="showCancelDialog" @update:open="closeCancelDialog">
             <DialogContent class="sm:max-w-md">
@@ -1079,7 +1105,7 @@ const cancelOrder = async () => {
                         Are you sure you want to cancel this order? This action cannot be undone.
                     </DialogDescription>
                 </DialogHeader>
-                
+
                 <div v-if="orderToCancel" class="py-4">
                     <div class="bg-gradient-to-r from-red-50 to-pink-50 border border-red-200/50 rounded-xl p-4">
                         <div class="flex items-center space-x-3">
@@ -1093,7 +1119,7 @@ const cancelOrder = async () => {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="mt-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200/50 rounded-xl">
                         <div class="flex items-center space-x-2">
                             <div class="w-8 h-8 bg-gradient-to-br from-yellow-100 to-orange-100 rounded-full flex items-center justify-center">
@@ -1109,7 +1135,7 @@ const cancelOrder = async () => {
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="mt-4">
                         <label class="block text-sm font-medium text-gray-700 mb-2">
                             Cancellation Charge (Optional)
@@ -1126,17 +1152,17 @@ const cancelOrder = async () => {
                         <p class="text-xs text-gray-500 mt-1">Leave empty if no charge applies</p>
                     </div>
                 </div>
-                
+
                 <DialogFooter class="flex space-x-3">
-                    <Button 
-                        variant="outline" 
+                    <Button
+                        variant="outline"
                         @click="closeCancelDialog"
                         :disabled="isCancelling"
                         class="flex-1"
                     >
                         Keep Order
                     </Button>
-                    <Button 
+                    <Button
                         @click="cancelOrder"
                         :disabled="isCancelling"
                         class="flex-1 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white"

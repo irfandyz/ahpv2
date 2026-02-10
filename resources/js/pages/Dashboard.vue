@@ -219,11 +219,11 @@ const createCharts = () => {
         const ctx = statusChartRef.value.getContext('2d');
         if (ctx) {
             if (statusChart) statusChart.destroy();
-            
+
             const labels = Object.keys(props.orderStatusDistribution).map(getStatusLabel);
             const data = Object.values(props.orderStatusDistribution);
             const colors = ['#3B82F6', '#8B5CF6', '#EAB308', '#10B981', '#6B7280'];
-            
+
             statusChart = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
@@ -264,14 +264,14 @@ const createCharts = () => {
         const ctx = salesTrendChartRef.value.getContext('2d');
         if (ctx) {
             if (salesTrendChart) salesTrendChart.destroy();
-            
+
             const labels = props.salesTrend.map(item => {
                 const [year, month] = item.period.split('-');
                 return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
             });
             const salesData = props.salesTrend.map(item => item.sales);
             const ordersData = props.salesTrend.map(item => item.orders);
-            
+
             salesTrendChart = new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -348,7 +348,7 @@ const createCharts = () => {
         const ctx = revenueCostChartRef.value.getContext('2d');
         if (ctx) {
             if (revenueCostChart) revenueCostChart.destroy();
-            
+
             const sortedData = Object.entries(props.revenueCostAnalysis).sort(([a], [b]) => a.localeCompare(b));
             const labels = sortedData.map(([month]) => {
                 const [year, m] = month.split('-');
@@ -357,7 +357,7 @@ const createCharts = () => {
             const salesData = sortedData.map(([, data]) => data.sales || 0);
             const costData = sortedData.map(([, data]) => data.cost || 0);
             const profitData = sortedData.map(([, data]) => data.profit || 0);
-            
+
             // Debug: Log data to console
             console.log('Revenue vs Cost Analysis Data:', {
                 labels,
@@ -366,7 +366,7 @@ const createCharts = () => {
                 profit: profitData,
                 raw: sortedData
             });
-            
+
             revenueCostChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
@@ -429,10 +429,10 @@ const createCharts = () => {
         const ctx = topCustomersChartRef.value.getContext('2d');
         if (ctx) {
             if (topCustomersChart) topCustomersChart.destroy();
-            
+
             const labels = props.topCustomers.map(c => c.name);
             const data = props.topCustomers.map(c => c.total_sales);
-            
+
             topCustomersChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
@@ -476,10 +476,10 @@ const createCharts = () => {
         const ctx = topVendorsChartRef.value.getContext('2d');
         if (ctx) {
             if (topVendorsChart) topVendorsChart.destroy();
-            
+
             const labels = props.topVendors.map(v => v.name);
             const data = props.topVendors.map(v => v.total_cost);
-            
+
             topVendorsChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
@@ -569,9 +569,9 @@ const goToOrders = (filter?: Record<string, string>) => {
             </div>
 
             <!-- Alert Cards (Simplified) -->
-            <div v-if="(alerts.stuck_orders > 0 || alerts.low_margin_orders > 0)" 
+            <div v-if="(alerts.stuck_orders > 0 || alerts.low_margin_orders > 0)"
                  class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div v-if="alerts.stuck_orders > 0" 
+                <div v-if="alerts.stuck_orders > 0"
                      class="bg-amber-50 border border-amber-200 rounded-lg p-4">
                     <div class="flex items-center gap-2 mb-2">
                         <Clock class="h-5 w-5 text-amber-600" />
@@ -584,7 +584,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                     </Button>
                 </div>
 
-                <div v-if="alerts.low_margin_orders > 0" 
+                <div v-if="alerts.low_margin_orders > 0"
                      class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
                     <div class="flex items-center gap-2 mb-2">
                         <TrendingUp class="h-5 w-5 text-yellow-600 rotate-180" />
@@ -610,7 +610,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                         <DollarSign class="h-12 w-12 text-green-600 opacity-50" />
                     </div>
                     <div class="flex items-center gap-2">
-                        <component :is="kpi.sales_change >= 0 ? ArrowUpRight : ArrowDownRight" 
+                        <component :is="kpi.sales_change >= 0 ? ArrowUpRight : ArrowDownRight"
                                    :class="['h-4 w-4', kpi.sales_change >= 0 ? 'text-green-600' : 'text-red-600']" />
                         <span :class="['text-sm font-medium', kpi.sales_change >= 0 ? 'text-green-600' : 'text-red-600']">
                             {{ Math.abs(kpi.sales_change).toFixed(1) }}%
@@ -630,7 +630,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                         <TrendingUp class="h-12 w-12 text-blue-600 opacity-50" />
                     </div>
                     <div class="flex items-center gap-2">
-                        <component :is="kpi.profit_change >= 0 ? ArrowUpRight : ArrowDownRight" 
+                        <component :is="kpi.profit_change >= 0 ? ArrowUpRight : ArrowDownRight"
                                    :class="['h-4 w-4', kpi.profit_change >= 0 ? 'text-green-600' : 'text-red-600']" />
                         <span :class="['text-sm font-medium', kpi.profit_change >= 0 ? 'text-green-600' : 'text-red-600']">
                             {{ Math.abs(kpi.profit_change).toFixed(1) }}%
@@ -661,7 +661,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                         <ShoppingCart class="h-12 w-12 text-purple-600 opacity-50" />
                     </div>
                     <div class="flex items-center gap-2">
-                        <component :is="kpi.orders_change >= 0 ? ArrowUpRight : ArrowDownRight" 
+                        <component :is="kpi.orders_change >= 0 ? ArrowUpRight : ArrowDownRight"
                                    :class="['h-4 w-4', kpi.orders_change >= 0 ? 'text-green-600' : 'text-red-600']" />
                         <span :class="['text-sm font-medium', kpi.orders_change >= 0 ? 'text-green-600' : 'text-red-600']">
                             {{ Math.abs(kpi.orders_change).toFixed(1) }}%
@@ -707,7 +707,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                         <canvas ref="topCustomersChartRef"></canvas>
                     </div>
                     <div v-if="topCustomers.length > 0" class="mt-4 space-y-2">
-                        <div v-for="(customer, index) in topCustomers" :key="customer.id" 
+                        <div v-for="(customer, index) in topCustomers" :key="customer.id"
                              class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
                             <div class="flex items-center gap-3">
                                 <span class="text-sm font-medium text-gray-500 w-6">{{ index + 1 }}.</span>
@@ -728,7 +728,7 @@ const goToOrders = (filter?: Record<string, string>) => {
                         <canvas ref="topVendorsChartRef"></canvas>
                     </div>
                     <div v-if="topVendors.length > 0" class="mt-4 space-y-2">
-                        <div v-for="(vendor, index) in topVendors" :key="vendor.id" 
+                        <div v-for="(vendor, index) in topVendors" :key="vendor.id"
                              class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
                             <div class="flex items-center gap-3">
                                 <span class="text-sm font-medium text-gray-500 w-6">{{ index + 1 }}.</span>

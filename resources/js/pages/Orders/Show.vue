@@ -48,7 +48,7 @@ interface OrderCost {
     };
     fleet?: {
         plate_number: string;
-        fleet_type: {
+        fleet_type?: {
             name: string;
         };
     };
