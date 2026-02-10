@@ -78,19 +78,19 @@ const sidebarSections = computed((): SidebarSection[] => {
     }
 
     // Add Invoice section if user has access (finance, developer)
-    if (canAccessInvoices()) {
-        const invoiceItems = [
-            {
-                title: 'All Invoices',
-                href: '/invoices',
-                icon: Receipt,
-            },
-            {
-                title: 'Create New',
-                href: '/invoices/create-step1',
-                icon: Plus,
-            }
-        ];
+    // if (canAccessInvoices()) {
+    //     const invoiceItems = [
+    //         {
+    //             title: 'All Invoices',
+    //             href: '/invoices',
+    //             icon: Receipt,
+    //         },
+    //         {
+    //             title: 'Create New',
+    //             href: '/invoices/create-step1',
+    //             icon: Plus,
+    //         }
+    //     ];
 
         // // Add Vendor Order Credits if user has finance access
         // if (canAccessVendorOrderCreditsFinance()) {
@@ -101,11 +101,11 @@ const sidebarSections = computed((): SidebarSection[] => {
         //     });
         // }
 
-        sections.push({
-            title: 'Invoice',
-            items: invoiceItems,
-        });
-    }
+        // sections.push({
+        //     title: 'Invoice',
+        //     items: invoiceItems,
+        // });
+    // }
 
     // Add Master Data section if user has access (developer, operator, finance, sales, manager_operation)
     if (canAccessMasterData()) {
