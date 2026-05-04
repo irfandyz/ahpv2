@@ -61,7 +61,17 @@ class Invoice extends Model
      */
     public function invoiceDebits(): HasMany
     {
-        return $this->hasMany(InvoiceDebit::class);
+        return $this->hasMany(InvoiceDebit::class)->orderByDesc('date')->orderByDesc('id');
+    }
+
+    public function getTotalPaidAttribute(): int
+    {
+        return (int) $this->invoiceDebits()->sum('amount');
+    }
+
+    public function getRemainingAmountAttribute(): int
+    {
+        return max(0, (int) $this->total_amount - $this->total_paid);
     }
 
     /**
@@ -70,8 +80,8 @@ class Invoice extends Model
     public function orders()
     {
         return $this->belongsToMany(Order::class, 'invoice_orders')
-                    ->withPivot(['amount', 'unit', 'description'])
-                    ->withTimestamps();
+            ->withPivot(['amount', 'unit', 'description'])
+            ->withTimestamps();
     }
 
     /**

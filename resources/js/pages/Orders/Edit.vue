@@ -62,6 +62,8 @@ interface OrderCost {
     type_unit: string;
     type: 'vendor' | 'fleet';
     vendor_id: string;
+    vendor_plate_number: string;
+    vendor_driver_name: string;
     fleet_id: string;
     driver_id: string;
     description: string;
@@ -148,6 +150,8 @@ const form = useForm({
         type_unit: oc.type_unit || '',
         type: (oc.type as 'vendor' | 'fleet') || 'vendor',
         vendor_id: oc.vendor_id ? String(oc.vendor_id) : '',
+        vendor_plate_number: oc.vendor_plate_number || '',
+        vendor_driver_name: oc.vendor_driver_name || '',
         fleet_id: oc.fleet_id ? String(oc.fleet_id) : '',
         driver_id: oc.driver_id ? String(oc.driver_id) : '',
         description: oc.description || '',
@@ -262,6 +266,8 @@ const addOrderCost = () => {
         type_unit: '',
         type: 'vendor',
         vendor_id: '',
+        vendor_plate_number: '',
+        vendor_driver_name: '',
         fleet_id: '',
         driver_id: '',
         description: '',
@@ -667,7 +673,10 @@ const submit = () => {
                                     <div class="space-y-2">
                                         <Label :for="`type_unit_${costIndex}`">Type Unit</Label>
                                         <Input :id="`type_unit_${costIndex}`" v-model="orderCost.type_unit" type="text"
-                                            placeholder="e.g., 20ft, 40ft, Ton" />
+                                            placeholder="e.g., CDD LONG, CDD STANDARD, FUSO, TRONTON" />
+                                        <p v-if="(form.errors as any)[`order_costs.${costIndex}.type_unit`]" class="text-sm text-red-600">
+                                            {{ (form.errors as any)[`order_costs.${costIndex}.type_unit`] }}
+                                        </p>
                                     </div>
                                 </div>
 
@@ -695,6 +704,32 @@ const submit = () => {
                                                 {{ vendor.company }}
                                             </option>
                                         </select>
+                                    </div>
+
+                                    <div class="space-y-2" v-if="orderCost.type === 'vendor'">
+                                        <Label :for="`vendor_plate_number_${costIndex}`"
+                                            class="text-sm font-semibold text-gray-700 flex items-center">
+                                            <Truck class="h-4 w-4 mr-2 text-emerald-500" />
+                                            Plate Number *
+                                        </Label>
+                                        <Input :id="`vendor_plate_number_${costIndex}`" v-model="orderCost.vendor_plate_number"
+                                            type="text" placeholder="e.g., B 1234 ABC" />
+                                        <p v-if="(form.errors as any)[`order_costs.${costIndex}.vendor_plate_number`]" class="text-sm text-red-600">
+                                            {{ (form.errors as any)[`order_costs.${costIndex}.vendor_plate_number`] }}
+                                        </p>
+                                    </div>
+
+                                    <div class="space-y-2" v-if="orderCost.type === 'vendor'">
+                                        <Label :for="`vendor_driver_name_${costIndex}`"
+                                            class="text-sm font-semibold text-gray-700 flex items-center">
+                                            <User class="h-4 w-4 mr-2 text-emerald-500" />
+                                            Driver *
+                                        </Label>
+                                        <Input :id="`vendor_driver_name_${costIndex}`" v-model="orderCost.vendor_driver_name"
+                                            type="text" placeholder="Driver name" />
+                                        <p v-if="(form.errors as any)[`order_costs.${costIndex}.vendor_driver_name`]" class="text-sm text-red-600">
+                                            {{ (form.errors as any)[`order_costs.${costIndex}.vendor_driver_name`] }}
+                                        </p>
                                     </div>
 
                                     <div class="space-y-2" v-if="orderCost.type === 'fleet'">

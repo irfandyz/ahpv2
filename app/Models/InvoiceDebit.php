@@ -28,6 +28,7 @@ class InvoiceDebit extends Model
      * @var array<string, string>
      */
     protected $casts = [
+        'date' => 'date',
         'amount' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

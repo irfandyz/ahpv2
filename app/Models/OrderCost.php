@@ -17,6 +17,8 @@ class OrderCost extends Model
         'type_unit',
         'type',
         'vendor_id',
+        'vendor_plate_number',
+        'vendor_driver_name',
         'fleet_id',
         'driver_id',
         'description',

@@ -71,6 +71,7 @@ class VendorOrderCredit extends Model
     public function getVendorAttribute()
     {
         $firstCostOrder = $this->vendorOrderCreditCostOrders()->first();
+
         return $firstCostOrder?->orderCost?->vendor;
     }
 }

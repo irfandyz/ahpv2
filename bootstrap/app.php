@@ -1,17 +1,18 @@
 <?php
 
-use App\Http\Middleware\HandleAppearance;
-use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\CheckMasterDataAccess;
-use App\Http\Middleware\CheckMasterDataCrudAccess;
 use App\Http\Middleware\CheckContentManagementAccess;
 use App\Http\Middleware\CheckInvoiceAccess;
-use App\Http\Middleware\CheckPriceListAccess;
-use App\Http\Middleware\CheckOrderViewAccess;
+use App\Http\Middleware\CheckMasterDataAccess;
+use App\Http\Middleware\CheckMasterDataCrudAccess;
 use App\Http\Middleware\CheckOrderCrudAccess;
+use App\Http\Middleware\CheckOrderViewAccess;
+use App\Http\Middleware\CheckOverheadAccess;
+use App\Http\Middleware\CheckPriceListAccess;
 use App\Http\Middleware\CheckPriceListViewAccess;
 use App\Http\Middleware\CheckVendorOrderCreditAccess;
 use App\Http\Middleware\CheckVendorOrderCreditFinanceAccess;
+use App\Http\Middleware\HandleAppearance;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'price-list.view' => CheckPriceListViewAccess::class,
             'vendor-order-credit.access' => CheckVendorOrderCreditAccess::class,
             'vendor-order-credit.finance' => CheckVendorOrderCreditFinanceAccess::class,
+            'overhead.access' => CheckOverheadAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('invoices', function (Blueprint $table) {
@@ -19,8 +16,7 @@ return new class extends Migration
             $table->integer('total_amount')->default(0);
             $table->enum('type', ['cash', 'term_of_payment'])->default('term_of_payment');
             $table->enum('status', ['pending', 'paid', 'partially_paid'])->default('pending');
-
-            $table->integer('due_date')->nullable(); // in days
+            $table->integer('due_date')->nullable();
             $table->text('description')->nullable();
             $table->timestamps();
         });
@@ -30,7 +26,7 @@ return new class extends Migration
             $table->foreignId('invoice_id')->constrained('invoices');
             $table->foreignId('order_id')->constrained('orders');
             $table->integer('amount');
-            $table->string('unit')->nullable(); // unit moda / plate number fleet
+            $table->string('unit')->nullable();
             $table->text('description')->nullable();
             $table->timestamps();
         });
@@ -40,15 +36,12 @@ return new class extends Migration
             $table->foreignId('invoice_id')->constrained('invoices');
             $table->string('file')->nullable();
             $table->string('description')->nullable();
+            $table->date('date')->nullable();
             $table->integer('amount');
             $table->timestamps();
         });
-
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('invoice_orders');

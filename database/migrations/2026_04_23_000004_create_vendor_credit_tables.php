@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('vendor_order_credits', function (Blueprint $table) {
@@ -27,33 +24,26 @@ return new class extends Migration
             $table->integer('total_cost');
             $table->timestamps();
         });
-        
+
         Schema::create('vendor_order_credit_details', function (Blueprint $table) {
             $table->id();
-            // for proposal
             $table->foreignId('vendor_order_credit_id')->constrained('vendor_order_credits');
             $table->text('description')->nullable();
             $table->date('date');
             $table->integer('amount');
             $table->string('file')->nullable();
-            
-            // for approval
             $table->foreignId('approved_by')->nullable()->constrained('users');
             $table->text('approval_note')->nullable();
             $table->string('approval_file')->nullable();
             $table->date('approved_at')->nullable();
-
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('vendor_order_credit_details');
         Schema::dropIfExists('vendor_order_credit_cost_orders');
         Schema::dropIfExists('vendor_order_credits');
-    }       
+    }
 };

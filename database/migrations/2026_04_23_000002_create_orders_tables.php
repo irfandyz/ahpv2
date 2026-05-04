@@ -6,16 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->string('order_number')->unique();
             $table->foreignId('customer_id')->constrained('customers');
-            $table->foreignId('consignee_id')->constrained('consignees')->nullable();
+            $table->foreignId('consignee_id')->nullable()->constrained('consignees');
             $table->foreignId('industry_sector_id')->constrained('industry_sectors');
             $table->string('industry_sector_notes')->nullable();
             $table->enum('route_type', ['one_way', 'round_trip', 'daily'])->default('one_way');
@@ -24,16 +21,13 @@ return new class extends Migration
             $table->enum('payment_status', ['pending', 'invoiced', 'paid', 'partially_paid'])->default('pending');
             $table->string('load');
             $table->text('load_notes')->nullable();
-
             $table->date('etd');
             $table->date('eta');
             $table->string('origin');
             $table->string('destination');
             $table->integer('distance');
             $table->text('description')->nullable();
-
             $table->integer('sales_amount')->nullable();
-
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();
         });
@@ -45,6 +39,8 @@ return new class extends Migration
             $table->string('type_unit')->nullable();
             $table->enum('type', ['vendor', 'fleet'])->default('vendor');
             $table->foreignId('vendor_id')->nullable()->constrained('vendors');
+            $table->string('vendor_plate_number')->nullable();
+            $table->string('vendor_driver_name')->nullable();
             $table->foreignId('fleet_id')->nullable()->constrained('fleets');
             $table->foreignId('driver_id')->nullable()->constrained('drivers');
             $table->text('description')->nullable();
@@ -81,9 +77,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('order_charge_canceleds');

@@ -31,7 +31,7 @@ import {
     Building2,
     Package,
     Edit,
-    Trash2
+    Trash2,
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -100,7 +100,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const { canAccessVendorOrderCredits, canAccessVendorOrderCreditsFinance, isDeveloper, canManageOrders } = useRole();
+const { canAccessVendorOrderCreditsFinance } = useRole();
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Vendor Order Credits', href: '/vendor-order-credits' },
@@ -320,6 +320,7 @@ const formatDate = (dateString: string) => {
         day: 'numeric',
     });
 };
+
 </script>
 
 <template>
@@ -510,7 +511,7 @@ const formatDate = (dateString: string) => {
                                     </div>
                                 </div>
                                 <Button 
-                                    v-if="canManageOrders() && vendorOrderCredit.status !== 'paid'"
+                                    v-if="canAccessVendorOrderCreditsFinance() && vendorOrderCredit.status !== 'paid'"
                                     @click="openPaymentDialog"
                                     class="bg-blue-600 hover:bg-blue-700"
                                 >
@@ -596,7 +597,7 @@ const formatDate = (dateString: string) => {
                                     
                                     <!-- Button Edit (operator/dev) -->
                                     <Button 
-                                        v-if="!detail.approved_at && canManageOrders()"
+                                        v-if="!detail.approved_at && canAccessVendorOrderCreditsFinance()"
                                         size="sm" 
                                         @click="openEditPaymentDialog(detail)"
                                         class="bg-blue-600 hover:bg-blue-700"
@@ -607,7 +608,7 @@ const formatDate = (dateString: string) => {
                                     
                                     <!-- Button Delete (operator/dev) -->
                                     <Button 
-                                        v-if="!detail.approved_at && canManageOrders()"
+                                        v-if="!detail.approved_at && canAccessVendorOrderCreditsFinance()"
                                         size="sm" 
                                         @click="deletePayment(detail.id)"
                                         class="bg-red-600 hover:bg-red-700"
@@ -633,6 +634,7 @@ const formatDate = (dateString: string) => {
                     </Card>
                 </div>
             </div>
+
         </div>
 
         <!-- Payment Dialog -->

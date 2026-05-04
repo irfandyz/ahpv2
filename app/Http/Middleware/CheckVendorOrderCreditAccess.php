@@ -17,13 +17,13 @@ class CheckVendorOrderCreditAccess
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        // Check if user can access vendor order credits (developer, operator, manager_operation, finance)
-        if (!$user->hasAnyRole(['developer', 'operator', 'manager_operation', 'finance'])) {
-            abort(403, 'Anda tidak memiliki akses untuk mengakses Vendor Order Credits. Hanya developer, operator, manager_operation, dan finance yang dapat mengakses.');
+        // Check if user can access vendor order credits (finance, developer)
+        if (! $user->hasAnyRole(['finance', 'developer'])) {
+            abort(403, 'Anda tidak memiliki akses untuk mengakses Vendor Order Credits. Hanya finance dan developer yang dapat mengakses.');
         }
 
         return $next($request);

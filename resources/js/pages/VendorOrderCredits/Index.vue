@@ -74,7 +74,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const { canAccessVendorOrderCredits, canManageOrders } = useRole();
+const { canAccessVendorOrderCreditsFinance } = useRole();
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Vendor Order Credits', href: '/vendor-order-credits' },
@@ -201,7 +201,7 @@ const formatDate = (dateString: string) => {
                     </div>
                     <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
                         <button
-                            v-if="canManageOrders()"
+                            v-if="canAccessVendorOrderCreditsFinance()"
                             @click="router.visit(route('vendor-order-credits.create'))"
                             class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-full shadow-sm text-white bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-white/50 transition-all duration-300"
                         >

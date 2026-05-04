@@ -2,21 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
-use App\Models\OrderCost;
+use App\Exports\OrdersExport;
+use App\Models\Consignee;
 use App\Models\Customer;
 use App\Models\Driver;
-use App\Models\Consignee;
-use App\Models\IndustrySector;
-use App\Models\Vendor;
 use App\Models\Fleet;
-use App\Models\OrderChargeCanceled;
+use App\Models\IndustrySector;
+use App\Models\Order;
+use App\Models\OrderCost;
+use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Facades\Excel;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Exports\OrdersExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class OrderController extends Controller
 {
@@ -31,7 +30,7 @@ class OrderController extends Controller
         // Cast to string so that null becomes empty string (no filter)
         $statusFilter = (string) $request->get('status', '');
         $routeFilter = (string) $request->get('route_type', '');
-        
+
         $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy', 'orderCosts']);
 
         // Search filter
@@ -39,26 +38,28 @@ class OrderController extends Controller
             $ordersQuery->where(function ($query) use ($search) {
                 $like = "%{$search}%";
                 $query->where('order_number', 'like', $like)
-                      ->orWhere('route_type', 'like', $like)
-                      ->orWhere('origin', 'like', $like)
-                      ->orWhere('destination', 'like', $like)
-                      ->orWhere('load', 'like', $like)
-                      ->orWhere('description', 'like', $like)
-                      ->orWhereHas('customer', function ($q) use ($like) {
-                          $q->where('name', 'like', $like);
-                      })
-                      ->orWhereHas('consignee', function ($q) use ($like) {
-                          $q->where('company', 'like', $like);
-                      })
-                      ->orWhereHas('industrySector', function ($q) use ($like) {
-                          $q->where('name', 'like', $like);
-                      })
-                      ->orWhereHas('orderCosts', function ($q) use ($like) {
-                          $q->where('moda', 'like', $like)
+                    ->orWhere('route_type', 'like', $like)
+                    ->orWhere('origin', 'like', $like)
+                    ->orWhere('destination', 'like', $like)
+                    ->orWhere('load', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhereHas('customer', function ($q) use ($like) {
+                        $q->where('name', 'like', $like);
+                    })
+                    ->orWhereHas('consignee', function ($q) use ($like) {
+                        $q->where('company', 'like', $like);
+                    })
+                    ->orWhereHas('industrySector', function ($q) use ($like) {
+                        $q->where('name', 'like', $like);
+                    })
+                    ->orWhereHas('orderCosts', function ($q) use ($like) {
+                        $q->where('moda', 'like', $like)
+                            ->orWhere('vendor_plate_number', 'like', $like)
+                            ->orWhere('vendor_driver_name', 'like', $like)
                             ->orWhereHas('vendor', function ($v) use ($like) {
                                 $v->where('company', 'like', $like);
                             });
-                      });
+                    });
             });
         }
 
@@ -80,7 +81,7 @@ class OrderController extends Controller
         // Get total cost from order costs with their details
         $totalCost = OrderCost::with('orderCostDetails')
             ->get()
-            ->sum(function($orderCost) {
+            ->sum(function ($orderCost) {
                 return $orderCost->orderCostDetails->sum('amount') ?? 0;
             });
 
@@ -128,26 +129,28 @@ class OrderController extends Controller
             $ordersQuery->where(function ($query) use ($search) {
                 $like = "%{$search}%";
                 $query->where('order_number', 'like', $like)
-                      ->orWhere('route_type', 'like', $like)
-                      ->orWhere('origin', 'like', $like)
-                      ->orWhere('destination', 'like', $like)
-                      ->orWhere('load', 'like', $like)
-                      ->orWhere('description', 'like', $like)
-                      ->orWhereHas('customer', function ($q) use ($like) {
-                          $q->where('name', 'like', $like);
-                      })
-                      ->orWhereHas('consignee', function ($q) use ($like) {
-                          $q->where('company', 'like', $like);
-                      })
-                      ->orWhereHas('industrySector', function ($q) use ($like) {
-                          $q->where('name', 'like', $like);
-                      })
-                      ->orWhereHas('orderCosts', function ($q) use ($like) {
-                          $q->where('moda', 'like', $like)
+                    ->orWhere('route_type', 'like', $like)
+                    ->orWhere('origin', 'like', $like)
+                    ->orWhere('destination', 'like', $like)
+                    ->orWhere('load', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhereHas('customer', function ($q) use ($like) {
+                        $q->where('name', 'like', $like);
+                    })
+                    ->orWhereHas('consignee', function ($q) use ($like) {
+                        $q->where('company', 'like', $like);
+                    })
+                    ->orWhereHas('industrySector', function ($q) use ($like) {
+                        $q->where('name', 'like', $like);
+                    })
+                    ->orWhereHas('orderCosts', function ($q) use ($like) {
+                        $q->where('moda', 'like', $like)
+                            ->orWhere('vendor_plate_number', 'like', $like)
+                            ->orWhere('vendor_driver_name', 'like', $like)
                             ->orWhereHas('vendor', function ($v) use ($like) {
                                 $v->where('company', 'like', $like);
                             });
-                      });
+                    });
             });
         }
 
@@ -159,7 +162,7 @@ class OrderController extends Controller
             $ordersQuery->where('route_type', $routeFilter);
         }
 
-        $fileName = 'orders_' . now()->format('Ymd_His') . '.xlsx';
+        $fileName = 'orders_'.now()->format('Ymd_His').'.xlsx';
 
         return Excel::download(new OrdersExport($ordersQuery), $fileName);
     }
@@ -175,7 +178,7 @@ class OrderController extends Controller
         $vendors = Vendor::orderBy('company')->get();
         $fleets = Fleet::with('fleetType')->orderBy('plate_number')->get();
         $drivers = Driver::orderBy('name')->get();
-        
+
         return Inertia::render('Orders/Create', [
             'customers' => $customers,
             'consignees' => $consignees,
@@ -193,12 +196,12 @@ class OrderController extends Controller
     {
         $today = now()->format('Ymd'); // Format: YYYYMMDD
         $prefix = "ORD-{$today}-";
-        
+
         // Get the last order number with today's prefix
         $lastOrder = Order::where('order_number', 'like', "{$prefix}%")
             ->orderBy('order_number', 'desc')
             ->first();
-        
+
         if ($lastOrder) {
             // Extract the sequence number from last order
             $lastSequence = (int) substr($lastOrder->order_number, -3);
@@ -207,11 +210,11 @@ class OrderController extends Controller
             // First order for today
             $nextSequence = 1;
         }
-        
+
         // Format sequence as 3-digit number (001, 002, etc.)
         $sequence = str_pad($nextSequence, 3, '0', STR_PAD_LEFT);
         $orderNumber = "{$prefix}{$sequence}";
-        
+
         return response()->json([
             'order_number' => $orderNumber,
         ]);
@@ -244,6 +247,8 @@ class OrderController extends Controller
             'order_costs.*.type_unit' => 'nullable|string|max:255',
             'order_costs.*.type' => 'required|in:vendor,fleet',
             'order_costs.*.vendor_id' => 'required_if:order_costs.*.type,vendor|nullable|exists:vendors,id',
+            'order_costs.*.vendor_plate_number' => 'required_if:order_costs.*.type,vendor|nullable|string|max:255',
+            'order_costs.*.vendor_driver_name' => 'required_if:order_costs.*.type,vendor|nullable|string|max:255',
             'order_costs.*.fleet_id' => 'required_if:order_costs.*.type,fleet|nullable|exists:fleets,id',
             'order_costs.*.driver_id' => 'required_if:order_costs.*.type,fleet|nullable|exists:drivers,id',
             'order_costs.*.description' => 'nullable|string',
@@ -282,6 +287,8 @@ class OrderController extends Controller
             'order_costs.*.type.in' => 'Invalid cost type selected.',
             'order_costs.*.vendor_id.required_if' => 'Vendor is required when type is vendor.',
             'order_costs.*.vendor_id.exists' => 'Selected vendor is invalid.',
+            'order_costs.*.vendor_plate_number.required_if' => 'Plate number is required when type is vendor.',
+            'order_costs.*.vendor_driver_name.required_if' => 'Driver is required when type is vendor.',
             'order_costs.*.fleet_id.required_if' => 'Fleet is required when type is fleet.',
             'order_costs.*.fleet_id.exists' => 'Selected fleet is invalid.',
             'order_costs.*.driver_id.required_if' => 'Driver is required when type is fleet.',
@@ -314,6 +321,14 @@ class OrderController extends Controller
         foreach ($orderCosts as $orderCostData) {
             $orderCostDetails = $orderCostData['order_cost_details'] ?? [];
             unset($orderCostData['order_cost_details']);
+            if (($orderCostData['type'] ?? null) === 'vendor') {
+                $orderCostData['fleet_id'] = null;
+                $orderCostData['driver_id'] = null;
+            }
+            if (($orderCostData['type'] ?? null) === 'fleet') {
+                $orderCostData['vendor_plate_number'] = null;
+                $orderCostData['vendor_driver_name'] = null;
+            }
 
             $orderCost = $order->orderCosts()->create($orderCostData);
 
@@ -328,11 +343,11 @@ class OrderController extends Controller
             if (isset($attachmentData['file']) && $attachmentData['file']) {
                 $file = $attachmentData['file'];
                 $originalName = $file->getClientOriginalName();
-                $fileName = time() . '_' . $originalName;
-                
+                $fileName = time().'_'.$originalName;
+
                 // Store file
                 $file->storeAs('order-attachments', $fileName, 'public');
-                
+
                 $order->orderAttachments()->create([
                     'file' => $fileName,
                     'original_name' => $originalName,
@@ -385,15 +400,15 @@ class OrderController extends Controller
         $vendors = Vendor::orderBy('company')->get();
         $fleets = Fleet::with('fleetType')->orderBy('plate_number')->get();
         $drivers = Driver::orderBy('name')->get();
-        
+
         // Load order with relationships
         $order->load([
             'orderCosts.vendor',
             'orderCosts.fleet',
             'orderCosts.orderCostDetails',
-            'orderAttachments'
+            'orderAttachments',
         ]);
-        
+
         return Inertia::render('Orders/Edit', [
             'order' => $order,
             'customers' => $customers,
@@ -416,7 +431,7 @@ class OrderController extends Controller
         }
 
         $validated = $request->validate([
-            'order_number' => 'required|string|max:255|unique:orders,order_number,' . $order->id,
+            'order_number' => 'required|string|max:255|unique:orders,order_number,'.$order->id,
             'customer_id' => 'required|exists:customers,id',
             'consignee_id' => 'nullable|exists:consignees,id',
             'industry_sector_id' => 'required|exists:industry_sectors,id',
@@ -437,6 +452,8 @@ class OrderController extends Controller
             'order_costs.*.type_unit' => 'nullable|string|max:255',
             'order_costs.*.type' => 'required|in:vendor,fleet',
             'order_costs.*.vendor_id' => 'required_if:order_costs.*.type,vendor|nullable|exists:vendors,id',
+            'order_costs.*.vendor_plate_number' => 'required_if:order_costs.*.type,vendor|nullable|string|max:255',
+            'order_costs.*.vendor_driver_name' => 'required_if:order_costs.*.type,vendor|nullable|string|max:255',
             'order_costs.*.fleet_id' => 'required_if:order_costs.*.type,fleet|nullable|exists:fleets,id',
             'order_costs.*.driver_id' => 'required_if:order_costs.*.type,fleet|nullable|exists:drivers,id',
             'order_costs.*.description' => 'nullable|string',
@@ -475,6 +492,8 @@ class OrderController extends Controller
             'order_costs.*.type.in' => 'Invalid cost type selected.',
             'order_costs.*.vendor_id.required_if' => 'Vendor is required when type is vendor.',
             'order_costs.*.vendor_id.exists' => 'Selected vendor is invalid.',
+            'order_costs.*.vendor_plate_number.required_if' => 'Plate number is required when type is vendor.',
+            'order_costs.*.vendor_driver_name.required_if' => 'Driver is required when type is vendor.',
             'order_costs.*.fleet_id.required_if' => 'Fleet is required when type is fleet.',
             'order_costs.*.fleet_id.exists' => 'Selected fleet is invalid.',
             'order_costs.*.driver_id.required_if' => 'Driver is required when type is fleet.',
@@ -519,6 +538,14 @@ class OrderController extends Controller
         foreach ($orderCosts as $orderCostData) {
             $orderCostDetails = $orderCostData['order_cost_details'] ?? [];
             unset($orderCostData['order_cost_details']);
+            if (($orderCostData['type'] ?? null) === 'vendor') {
+                $orderCostData['fleet_id'] = null;
+                $orderCostData['driver_id'] = null;
+            }
+            if (($orderCostData['type'] ?? null) === 'fleet') {
+                $orderCostData['vendor_plate_number'] = null;
+                $orderCostData['vendor_driver_name'] = null;
+            }
 
             $orderCost = $order->orderCosts()->create($orderCostData);
 
@@ -538,18 +565,18 @@ class OrderController extends Controller
                 // New file uploaded
                 $file = $attachmentData['file'];
                 $originalName = $file->getClientOriginalName();
-                $fileName = time() . '_' . $originalName;
-                
+                $fileName = time().'_'.$originalName;
+
                 // Store file
                 $file->storeAs('order-attachments', $fileName, 'public');
-                
+
                 $order->orderAttachments()->create([
                     'file' => $fileName,
                     'original_name' => $originalName,
                     'type' => $attachmentData['type'],
                     'description' => $attachmentData['description'] ?? null,
                 ]);
-            } elseif (isset($attachmentData['existing_file']) && !empty($attachmentData['existing_file'])) {
+            } elseif (isset($attachmentData['existing_file']) && ! empty($attachmentData['existing_file'])) {
                 // Keep existing file (no new file uploaded, but file exists in database)
                 $order->orderAttachments()->create([
                     'file' => $attachmentData['existing_file'],
@@ -593,14 +620,14 @@ class OrderController extends Controller
 
         // Update the order status
         $order->update([
-            'status' => $nextStatus
+            'status' => $nextStatus,
         ]);
 
         $statusNames = [
             'delivery_order' => 'Delivery Order',
             'pick_up' => 'Pick Up',
             'on_going' => 'On Going',
-            'delivered' => 'Delivered'
+            'delivered' => 'Delivered',
         ];
 
         return back()->with('success', "Order forwarded to {$statusNames[$nextStatus]} successfully!");
@@ -618,7 +645,7 @@ class OrderController extends Controller
 
         // Update the order status
         $order->update([
-            'status' => 'delivered'
+            'status' => 'delivered',
         ]);
 
         return back()->with('success', 'Order marked as Delivered successfully!');
@@ -633,14 +660,14 @@ class OrderController extends Controller
         if ($order->status === 'cancelled') {
             return back()->withErrors(['status' => 'Order is already cancelled.']);
         }
-        
+
         if ($order->status === 'delivered') {
             return back()->withErrors(['status' => 'Cannot cancel delivered orders.']);
         }
 
         // Update the order status
         $order->update([
-            'status' => 'cancelled'
+            'status' => 'cancelled',
         ]);
 
         // Create order charge canceled if charge amount is provided
@@ -648,7 +675,7 @@ class OrderController extends Controller
             $order->orderChargeCanceled()->create([
                 'name' => 'Cancellation Fee',
                 'description' => 'Fee for order cancellation',
-                'amount' => $request->charge_amount
+                'amount' => $request->charge_amount,
             ]);
         }
 

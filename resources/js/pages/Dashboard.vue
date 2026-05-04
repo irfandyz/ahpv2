@@ -17,6 +17,9 @@ import {
     ArrowDownRight,
     Eye,
     RefreshCw,
+    Receipt,
+    HandCoins,
+    PiggyBank,
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -81,6 +84,48 @@ interface Props {
         stuck_orders: number;
         low_margin_orders: number;
     };
+    finance?: {
+        ar: {
+            total_invoices: number;
+            total_billed: number;
+            total_paid: number;
+            total_outstanding: number;
+            overdue_count: number;
+            aging: Record<string, { count: number; amount: number }>;
+        };
+        ap: {
+            total_vocs: number;
+            total_cost: number;
+            total_paid: number;
+            total_outstanding: number;
+            aging: Record<string, { count: number; amount: number }>;
+        };
+        overhead: {
+            total_amount: number;
+            by_category: Array<{ id: number; name: string; color: string; total: number; total_transactions: number }>;
+        };
+        cash_movement: Array<{ period: string; cash_in: number; cash_out_voc: number; overhead: number }>;
+        recent_invoices: Array<{
+            id: number;
+            invoice_number: string;
+            date: string;
+            status: string;
+            customer: { name: string } | null;
+            total_amount: number;
+            paid_amount: number;
+            remaining_amount: number;
+        }>;
+        recent_credits: Array<{
+            id: number;
+            invoice_number: string;
+            created_at: string;
+            status: string;
+            total_cost: number;
+            total_paid: number;
+            remaining_amount: number;
+            vendor: { name: string } | null;
+        }>;
+    };
     error?: string;
 }
 
@@ -112,6 +157,37 @@ const props = withDefaults(defineProps<Props>(), {
         stuck_orders: 0,
         low_margin_orders: 0,
     }),
+    finance: () => ({
+        ar: {
+            total_invoices: 0,
+            total_billed: 0,
+            total_paid: 0,
+            total_outstanding: 0,
+            overdue_count: 0,
+            aging: {
+                '0_7': { count: 0, amount: 0 },
+                '8_30': { count: 0, amount: 0 },
+                '31_60': { count: 0, amount: 0 },
+                gt_60: { count: 0, amount: 0 },
+            },
+        },
+        ap: {
+            total_vocs: 0,
+            total_cost: 0,
+            total_paid: 0,
+            total_outstanding: 0,
+            aging: {
+                '0_7': { count: 0, amount: 0 },
+                '8_30': { count: 0, amount: 0 },
+                '31_60': { count: 0, amount: 0 },
+                gt_60: { count: 0, amount: 0 },
+            },
+        },
+        overhead: { total_amount: 0, by_category: [] },
+        cash_movement: [],
+        recent_invoices: [],
+        recent_credits: [],
+    }),
 });
 
 const { canManageOrders } = useRole();
@@ -132,12 +208,14 @@ const salesTrendChartRef = ref<HTMLCanvasElement>();
 const revenueCostChartRef = ref<HTMLCanvasElement>();
 const topCustomersChartRef = ref<HTMLCanvasElement>();
 const topVendorsChartRef = ref<HTMLCanvasElement>();
+const cashMovementChartRef = ref<HTMLCanvasElement>();
 
 let statusChart: Chart | null = null;
 let salesTrendChart: Chart | null = null;
 let revenueCostChart: Chart | null = null;
 let topCustomersChart: Chart | null = null;
 let topVendorsChart: Chart | null = null;
+let cashMovementChart: Chart | null = null;
 
 const periodOptions = [
     { value: 'today', label: 'Today' },
@@ -162,6 +240,14 @@ const formatCurrency = (amount: number): string => {
 
 const formatNumber = (num: number): string => {
     return new Intl.NumberFormat('id-ID').format(num);
+};
+
+const formatMonthPeriod = (period: string): string => {
+    const [year, month] = period.split('-');
+    return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('id-ID', {
+        month: 'long',
+        year: 'numeric',
+    });
 };
 
 const getStatusColor = (status: string): string => {
@@ -517,7 +603,157 @@ const createCharts = () => {
             });
         }
     }
+
+    // Cash Movement Chart
+    if (cashMovementChartRef.value && props.finance.cash_movement.length > 0) {
+        const ctx = cashMovementChartRef.value.getContext('2d');
+        if (ctx) {
+            if (cashMovementChart) cashMovementChart.destroy();
+
+            const labels = props.finance.cash_movement.map((item) => {
+                const [year, month] = item.period.split('-');
+                return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+            });
+
+            const cashIn = props.finance.cash_movement.map((i) => i.cash_in);
+            const cashOutVoc = props.finance.cash_movement.map((i) => i.cash_out_voc);
+            const overhead = props.finance.cash_movement.map((i) => i.overhead);
+
+            cashMovementChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Cash In (Invoice Payments)',
+                            data: cashIn,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                            tension: 0.35,
+                            fill: true,
+                        },
+                        {
+                            label: 'Cash Out (Vendor Payments)',
+                            data: cashOutVoc,
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.10)',
+                            tension: 0.35,
+                            fill: false,
+                        },
+                        {
+                            label: 'Overhead',
+                            data: overhead,
+                            borderColor: '#EF4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.10)',
+                            tension: 0.35,
+                            fill: false,
+                        },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`,
+                            },
+                        },
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => formatCurrency(value as number),
+                            },
+                        },
+                    },
+                },
+            });
+        }
+    }
 };
+
+const invoiceStatusBadge = (status: string) => {
+    const map: Record<string, string> = {
+        pending: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        partially_paid: 'bg-blue-50 text-blue-800 border-blue-200',
+        paid: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    };
+    return map[status] || 'bg-slate-50 text-slate-700 border-slate-200';
+};
+
+const vocStatusBadge = (status: string) => {
+    const map: Record<string, string> = {
+        unpaid: 'bg-red-50 text-red-800 border-red-200',
+        pending_approval: 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        partially_paid: 'bg-blue-50 text-blue-800 border-blue-200',
+        paid: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    };
+    return map[status] || 'bg-slate-50 text-slate-700 border-slate-200';
+};
+
+const overheadGrandTotal = computed(() => props.finance.overhead.total_amount || 0);
+const overheadBreakdown = computed(() => {
+    const grand = overheadGrandTotal.value;
+    return props.finance.overhead.by_category.map((c) => ({
+        ...c,
+        percentage: grand > 0 ? (c.total / grand) * 100 : 0,
+    }));
+});
+
+const orderStatusDetails = computed(() => {
+    const entries = Object.entries(props.orderStatusDistribution || {});
+    const total = entries.reduce((sum, [, value]) => sum + value, 0);
+    return entries.map(([status, value]) => ({
+        key: status,
+        label: getStatusLabel(status),
+        value,
+        percentage: total > 0 ? (value / total) * 100 : 0,
+    }));
+});
+
+const salesTrendDetails = computed(() => {
+    return props.salesTrend.map((item) => ({
+        period: item.period,
+        label: formatMonthPeriod(item.period),
+        sales: item.sales,
+        orders: item.orders,
+    }));
+});
+
+const revenueCostDetails = computed(() => {
+    return Object.entries(props.revenueCostAnalysis)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([period, values]) => {
+            const sales = values.sales || 0;
+            const cost = values.cost || 0;
+            const profit = values.profit || 0;
+            return {
+                period,
+                label: formatMonthPeriod(period),
+                sales,
+                cost,
+                profit,
+                margin: sales > 0 ? (profit / sales) * 100 : 0,
+            };
+        });
+});
+
+const cashMovementDetails = computed(() => {
+    return props.finance.cash_movement.map((item) => {
+        const net = item.cash_in - item.cash_out_voc - item.overhead;
+        return {
+            period: item.period,
+            label: formatMonthPeriod(item.period),
+            cash_in: item.cash_in,
+            cash_out_voc: item.cash_out_voc,
+            overhead: item.overhead,
+            net,
+        };
+    });
+});
 
 
 onMounted(() => {
@@ -671,6 +907,186 @@ const goToOrders = (filter?: Record<string, string>) => {
                 </div>
             </div>
 
+            <!-- Finance KPI Row -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200/60 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">AR Outstanding</p>
+                            <p class="text-2xl font-bold text-slate-900">{{ formatCurrency(finance.ar.total_outstanding) }}</p>
+                        </div>
+                        <Receipt class="h-10 w-10 text-indigo-600 opacity-60" />
+                    </div>
+                    <p class="text-xs text-slate-500">Overdue: {{ finance.ar.overdue_count }} invoices</p>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200/60 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">AP Outstanding</p>
+                            <p class="text-2xl font-bold text-slate-900">{{ formatCurrency(finance.ap.total_outstanding) }}</p>
+                        </div>
+                        <HandCoins class="h-10 w-10 text-amber-600 opacity-60" />
+                    </div>
+                    <p class="text-xs text-slate-500">{{ finance.ap.total_vocs }} credits in period</p>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200/60 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <div>
+                            <p class="text-sm text-slate-500 font-medium">Overhead</p>
+                            <p class="text-2xl font-bold text-slate-900">{{ formatCurrency(finance.overhead.total_amount) }}</p>
+                        </div>
+                        <PiggyBank class="h-10 w-10 text-rose-600 opacity-60" />
+                    </div>
+                    <p class="text-xs text-slate-500">Top categories shown below</p>
+                </div>
+            </div>
+
+            <!-- AR/AP Snapshot + Cash Movement -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Cash Movement</h3>
+                    <div class="h-80">
+                        <canvas ref="cashMovementChartRef"></canvas>
+                    </div>
+                    <div v-if="cashMovementDetails.length > 0" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div
+                            v-for="item in cashMovementDetails"
+                            :key="item.period"
+                            class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                        >
+                            <p class="font-semibold text-slate-800">{{ item.label }}</p>
+                            <div class="mt-1 space-y-0.5">
+                                <p class="text-emerald-700">Cash In: {{ formatCurrency(item.cash_in) }}</p>
+                                <p class="text-blue-700">Cash Out Vendor: {{ formatCurrency(item.cash_out_voc) }}</p>
+                                <p class="text-rose-700">Overhead: {{ formatCurrency(item.overhead) }}</p>
+                                <p class="font-semibold" :class="item.net >= 0 ? 'text-emerald-700' : 'text-red-700'">Net: {{ formatCurrency(item.net) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
+                    <div>
+                        <h3 class="text-base font-semibold text-gray-900 mb-3">AR Aging (Invoices)</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between"><span class="text-slate-600">0–7</span><span class="font-semibold">{{ formatCurrency(finance.ar.aging['0_7']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">8–30</span><span class="font-semibold">{{ formatCurrency(finance.ar.aging['8_30']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">31–60</span><span class="font-semibold">{{ formatCurrency(finance.ar.aging['31_60']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">>60</span><span class="font-semibold">{{ formatCurrency(finance.ar.aging['gt_60']?.amount || 0) }}</span></div>
+                        </div>
+                    </div>
+                    <div class="border-t pt-5">
+                        <h3 class="text-base font-semibold text-gray-900 mb-3">AP Aging (Credits)</h3>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between"><span class="text-slate-600">0–7</span><span class="font-semibold">{{ formatCurrency(finance.ap.aging['0_7']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">8–30</span><span class="font-semibold">{{ formatCurrency(finance.ap.aging['8_30']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">31–60</span><span class="font-semibold">{{ formatCurrency(finance.ap.aging['31_60']?.amount || 0) }}</span></div>
+                            <div class="flex justify-between"><span class="text-slate-600">>60</span><span class="font-semibold">{{ formatCurrency(finance.ap.aging['gt_60']?.amount || 0) }}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overhead insights -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Overhead Insights (Top Categories)</h3>
+                <div v-if="overheadBreakdown.length === 0" class="text-sm text-gray-500">No overhead data in this period.</div>
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <div
+                        v-for="c in overheadBreakdown"
+                        :key="c.id"
+                        class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3"
+                    >
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="h-3 w-3 rounded-full" :style="{ backgroundColor: c.color || '#94A3B8' }"></span>
+                                <p class="text-sm font-medium text-slate-800 truncate">{{ c.name }}</p>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">Data: {{ c.total_transactions }} · {{ c.percentage.toFixed(1) }}%</p>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-900">{{ formatCurrency(c.total) }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Invoices & Credits -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Recent Invoices</h3>
+                        <Button @click="router.visit(route('invoices.index'))" variant="outline" size="sm">View All</Button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Invoice</th>
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Customer</th>
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Status</th>
+                                    <th class="text-right py-3 px-3 font-medium text-gray-700">Remaining</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="inv in finance.recent_invoices" :key="inv.id" class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-3 font-medium text-gray-900">
+                                        <button class="text-left hover:underline" @click="router.visit(route('invoices.show', inv.id))">
+                                            {{ inv.invoice_number }}
+                                        </button>
+                                    </td>
+                                    <td class="py-3 px-3 text-gray-700">{{ inv.customer?.name || '-' }}</td>
+                                    <td class="py-3 px-3">
+                                        <Badge :class="invoiceStatusBadge(inv.status)" class="border">
+                                            {{ inv.status }}
+                                        </Badge>
+                                    </td>
+                                    <td class="py-3 px-3 text-right font-semibold text-gray-900">{{ formatCurrency(inv.remaining_amount) }}</td>
+                                </tr>
+                                <tr v-if="finance.recent_invoices.length === 0">
+                                    <td colspan="4" class="py-8 text-center text-gray-500">No invoices found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Recent Credits</h3>
+                        <Button @click="router.visit(route('vendor-order-credits.index'))" variant="outline" size="sm">View All</Button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Credit</th>
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Vendor</th>
+                                    <th class="text-left py-3 px-3 font-medium text-gray-700">Status</th>
+                                    <th class="text-right py-3 px-3 font-medium text-gray-700">Remaining</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="c in finance.recent_credits" :key="c.id" class="border-b border-gray-100 hover:bg-gray-50">
+                                    <td class="py-3 px-3 font-medium text-gray-900">
+                                        <button class="text-left hover:underline" @click="router.visit(route('vendor-order-credits.show', c.id))">
+                                            {{ c.invoice_number }}
+                                        </button>
+                                    </td>
+                                    <td class="py-3 px-3 text-gray-700">{{ c.vendor?.name || '-' }}</td>
+                                    <td class="py-3 px-3">
+                                        <Badge :class="vocStatusBadge(c.status)" class="border">
+                                            {{ c.status }}
+                                        </Badge>
+                                    </td>
+                                    <td class="py-3 px-3 text-right font-semibold text-gray-900">{{ formatCurrency(c.remaining_amount) }}</td>
+                                </tr>
+                                <tr v-if="finance.recent_credits.length === 0">
+                                    <td colspan="4" class="py-8 text-center text-gray-500">No credits found</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- Charts Section -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Order Status Distribution -->
@@ -678,6 +1094,16 @@ const goToOrders = (filter?: Record<string, string>) => {
                     <h3 class="text-lg font-semibold text-gray-900 mb-4">Order Status Distribution</h3>
                     <div class="h-80">
                         <canvas ref="statusChartRef"></canvas>
+                    </div>
+                    <div v-if="orderStatusDetails.length > 0" class="mt-4 space-y-2">
+                        <div
+                            v-for="item in orderStatusDetails"
+                            :key="item.key"
+                            class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                        >
+                            <p class="text-slate-700">{{ item.label }}</p>
+                            <p class="font-semibold text-slate-900">{{ formatNumber(item.value) }} ({{ item.percentage.toFixed(1) }}%)</p>
+                        </div>
                     </div>
                 </div>
 
@@ -687,6 +1113,16 @@ const goToOrders = (filter?: Record<string, string>) => {
                     <div class="h-80">
                         <canvas ref="salesTrendChartRef"></canvas>
                     </div>
+                    <div v-if="salesTrendDetails.length > 0" class="mt-4 space-y-2">
+                        <div
+                            v-for="item in salesTrendDetails"
+                            :key="item.period"
+                            class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
+                        >
+                            <p class="text-slate-700">{{ item.label }}</p>
+                            <p class="font-semibold text-slate-900">{{ formatCurrency(item.sales) }} · {{ formatNumber(item.orders) }} order</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -695,6 +1131,21 @@ const goToOrders = (filter?: Record<string, string>) => {
                 <h3 class="text-lg font-semibold text-gray-900 mb-4">Revenue vs Cost Analysis</h3>
                 <div class="h-96">
                     <canvas ref="revenueCostChartRef"></canvas>
+                </div>
+                <div v-if="revenueCostDetails.length > 0" class="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                    <div
+                        v-for="item in revenueCostDetails"
+                        :key="item.period"
+                        class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                    >
+                        <p class="font-semibold text-slate-800">{{ item.label }}</p>
+                        <div class="mt-1 space-y-0.5">
+                            <p class="text-blue-700">Revenue: {{ formatCurrency(item.sales) }}</p>
+                            <p class="text-red-700">Cost: {{ formatCurrency(item.cost) }}</p>
+                            <p class="text-emerald-700">Profit: {{ formatCurrency(item.profit) }}</p>
+                            <p class="font-semibold text-slate-800">Margin: {{ item.margin.toFixed(1) }}%</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 

@@ -113,16 +113,23 @@ export function useRole() {
     };
 
     /**
-     * Check if user can access vendor order credits (developer, operator, manager_operation)
+     * Check if user can access vendor order credits (finance, developer)
      */
     const canAccessVendorOrderCredits = (): boolean => {
-        return hasAnyRole(['developer', 'operator', 'manager_operation', 'finance']);
+        return hasAnyRole(['finance', 'developer']);
     };
 
     /**
      * Check if user can access vendor order credits in finance section (finance, developer)
      */
     const canAccessVendorOrderCreditsFinance = (): boolean => {
+        return hasAnyRole(['finance', 'developer']);
+    };
+
+    /**
+     * Check if user can access overhead management (finance, developer)
+     */
+    const canAccessOverheads = (): boolean => {
         return hasAnyRole(['finance', 'developer']);
     };
 
@@ -145,5 +152,6 @@ export function useRole() {
         canManagePriceLists,
         canAccessVendorOrderCredits,
         canAccessVendorOrderCreditsFinance,
+        canAccessOverheads,
     };
 }

@@ -30,6 +30,11 @@ interface OrderCost {
     vendor_id?: number;
     fleet_id?: number;
     driver_id?: number;
+    vendor_plate_number?: string;
+    vendor_driver_name?: string;
+    fleet?: {
+        plate_number: string;
+    };
     description: string;
     order_cost_details: OrderCostDetail[];
 }
@@ -126,6 +131,63 @@ const formatDate = (date: string) => {
         month: '2-digit',
         year: 'numeric',
     });
+};
+
+const formatInvoiceDateLong = (date: string) => {
+    return new Date(date).toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    });
+};
+
+const formatRowDate = (date: string) => {
+    // e.g. 8-Apr-26
+    const d = new Date(date);
+    const day = d.getDate();
+    const mon = d.toLocaleDateString('en-US', { month: 'short' });
+    const yr = String(d.getFullYear()).slice(-2);
+    return `${day}-${mon}-${yr}`;
+};
+
+const getUnitType = (order: Order) => {
+    const firstNonEmpty = order.order_costs?.find((c) => !!c.type_unit) ?? order.order_costs?.[0];
+    return firstNonEmpty?.type_unit || '';
+};
+
+const getPlateNumber = (order: Order) => {
+    const vendorCost = order.order_costs?.find((c) => (c.type || '').toLowerCase() === 'vendor');
+    if (vendorCost?.vendor_plate_number) return vendorCost.vendor_plate_number;
+    const fleetCost = order.order_costs?.find((c) => (c.type || '').toLowerCase() === 'fleet');
+    // fleet plate number isn't loaded in preview; fallback to empty unless provided later.
+    return (fleetCost as any)?.fleet?.plate_number || '';
+};
+
+const ppnRate = 0.011; // 1.1%
+const pphRate = 0.02;  // 2%
+
+const subtotal = computed(() => props.orders.reduce((t, o) => t + (o.sales_amount || 0), 0));
+const ppnAmount = computed(() => Math.round(subtotal.value * ppnRate));
+const pphAmount = computed(() => Math.round(subtotal.value * pphRate));
+const totalPayment = computed(() => subtotal.value + ppnAmount.value - pphAmount.value);
+
+const terbilang = (value: number) => {
+    // Simple Indonesian number-to-words for integers
+    const n = Math.floor(Math.abs(value));
+    const satuan = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    const toWords = (x: number): string => {
+        if (x < 12) return satuan[x];
+        if (x < 20) return `${toWords(x - 10)} belas`;
+        if (x < 100) return `${toWords(Math.floor(x / 10))} puluh${x % 10 ? ' ' + toWords(x % 10) : ''}`;
+        if (x < 200) return `seratus${x - 100 ? ' ' + toWords(x - 100) : ''}`;
+        if (x < 1000) return `${toWords(Math.floor(x / 100))} ratus${x % 100 ? ' ' + toWords(x % 100) : ''}`;
+        if (x < 2000) return `seribu${x - 1000 ? ' ' + toWords(x - 1000) : ''}`;
+        if (x < 1_000_000) return `${toWords(Math.floor(x / 1000))} ribu${x % 1000 ? ' ' + toWords(x % 1000) : ''}`;
+        if (x < 1_000_000_000) return `${toWords(Math.floor(x / 1_000_000))} juta${x % 1_000_000 ? ' ' + toWords(x % 1_000_000) : ''}`;
+        return `${toWords(Math.floor(x / 1_000_000_000))} miliar${x % 1_000_000_000 ? ' ' + toWords(x % 1_000_000_000) : ''}`;
+    };
+    const words = toWords(n).trim() || 'nol';
+    return words.toUpperCase();
 };
 
 const getTypeLabel = (type: string) => {
@@ -226,189 +288,120 @@ const markupPercentage = computed(() => {
 
         <!-- Main Content -->
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <!-- Invoice Header -->
-            <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl mb-8">
-                <CardHeader class="bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-blue-100/50">
-                    <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
-                        <div class="p-2 bg-blue-100 rounded-lg">
-                            <Receipt class="h-5 w-5 text-blue-600" />
-                        </div>
-                        <span>Invoice Preview</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent class="p-8">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <!-- Invoice Info -->
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Invoice Information</h3>
-                            <div class="space-y-3">
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Invoice Number:</span>
-                                    <span class="font-semibold text-gray-900">{{ invoiceData.invoice_number }}</span>
+            <div class="rounded-xl border border-slate-300 bg-white shadow-lg overflow-hidden mb-8">
+                <div class="p-8">
+                    <!-- Header (match provided image) -->
+                    <div class="border border-slate-300">
+                        <div class="grid grid-cols-2">
+                            <div class="p-4 border-b border-r border-slate-300">
+                                <div class="flex items-start gap-4">
+                                    <div class="w-24 shrink-0">
+                                        <img src="/assets/images/logo/logo.png" alt="Logo" class="w-full" />
+                                    </div>
+                                    <div class="text-xs text-slate-800 leading-relaxed">
+                                        <div class="font-bold text-sm">PT ARKADAYA HAKATO PERSADA</div>
+                                        <div>Jl. Raya Mabes Hankam no 41 RT.07 RW. 002</div>
+                                        <div>Jati Rahayu , Kec Cipayung , Jakarta Timur</div>
+                                        <div>No NPWP : 73.090.352.3-009.000</div>
+                                    </div>
                                 </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Date:</span>
-                                    <span class="font-semibold text-gray-900">{{ formatDate(invoiceData.date) }}</span>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Due Date:</span>
-                                    <span class="font-semibold text-gray-900">{{ invoiceData.due_date }} days</span>
-                                </div>
-                                <div class="flex justify-between">
-                                    <span class="text-gray-600">Type:</span>
-                                    <Badge variant="outline">{{ getTypeLabel(invoiceData.type) }}</Badge>
+                            </div>
+                            <div class="p-4 border-b border-slate-300">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <div class="text-xl font-extrabold tracking-wide">INVOICE</div>
+                                        <div class="text-xs mt-1">No. {{ invoiceData.invoice_number }}</div>
+                                    </div>
+                                    <div class="text-xs text-right">
+                                        <div class="font-semibold">{{ formatInvoiceDateLong(invoiceData.date) }}</div>
+                                        <div class="mt-3 font-semibold">DITUJUKAN KEPADA / CHARGED TO :</div>
+                                        <div class="font-bold">{{ customer.name }}</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Customer Info -->
-                        <div>
-                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Customer Information</h3>
-                            <div class="flex items-center space-x-3">
-                                <div class="w-10 h-10 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-lg flex items-center justify-center">
-                                    <Building2 class="h-5 w-5 text-emerald-600" />
-                                </div>
-                                <div>
-                                    <p class="font-semibold text-gray-900">{{ customer.name }}</p>
-                                    <p class="text-sm text-gray-600">Customer ID: {{ customer.id }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Description -->
-                    <div v-if="invoiceData.description" class="mt-6">
-                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Description</h3>
-                        <p class="text-gray-700 bg-slate-50 p-4 rounded-lg">{{ invoiceData.description }}</p>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <!-- Orders Details -->
-            <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl mb-8">
-                <CardHeader class="bg-gradient-to-r from-slate-50 to-blue-50 border-b border-slate-200/50">
-                    <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
-                        <div class="p-2 bg-blue-100 rounded-lg">
-                            <Package class="h-5 w-5 text-blue-600" />
-                        </div>
-                        <span>Order Details</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent class="p-0">
-                    <div class="overflow-x-auto">
-                        <table class="w-full">
-                            <thead class="bg-slate-50/80 border-b border-slate-200/50">
-                                <tr>
-                                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Order #</th>
-                                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Route</th>
-                                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Load</th>
-                                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Total Cost</th>
-                                    <th class="px-6 py-4 text-left text-sm font-semibold text-gray-700">Sales Amount</th>
+                        <!-- Table -->
+                        <table class="w-full text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-300">
+                                    <th class="p-2 border-r border-slate-300 w-12 text-center">NO</th>
+                                    <th class="p-2 border-r border-slate-300 text-left">
+                                        KETERANGAN<br><span class="italic font-normal">DESCRIPTION</span>
+                                    </th>
+                                    <th class="p-2 border-r border-slate-300 w-28 text-center">
+                                        TIPE UNIT<br><span class="italic font-normal">UNIT TYPE</span>
+                                    </th>
+                                    <th class="p-2 border-r border-slate-300 w-28 text-center">
+                                        PLAT NOMOR<br><span class="italic font-normal">NO PLATE</span>
+                                    </th>
+                                    <th class="p-2 border-r border-slate-300 w-24 text-center">
+                                        TANGGAL<br><span class="italic font-normal">DATE</span>
+                                    </th>
+                                    <th class="p-2 w-32 text-center">
+                                        HARGA<br><span class="italic font-normal">PRICE</span>
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-200/50">
-                                <tr v-for="order in orders" :key="order.id" class="hover:bg-slate-50/50 transition-colors duration-200">
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center space-x-3">
-                                            <div class="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
-                                                <Package class="h-4 w-4 text-blue-600" />
-                                            </div>
-                                            <span class="font-medium text-gray-900">{{ order.order_number }}</span>
+                            <tbody>
+                                <tr v-for="(order, index) in orders" :key="order.id" class="border-b border-slate-200">
+                                    <td class="p-2 border-r border-slate-300 text-center align-top">{{ index + 1 }}</td>
+                                    <td class="p-2 border-r border-slate-300 align-top">
+                                        <div class="font-semibold">
+                                            {{ order.load }} ({{ order.industry_sector?.name || 'TEXTILLE' }})
+                                        </div>
+                                        <div class="mt-1">
+                                            <div>ORIGIN&nbsp;&nbsp;: {{ order.origin }}</div>
+                                            <div>DEST&nbsp;&nbsp;&nbsp;&nbsp;: {{ order.destination }}</div>
+                                            <div>DN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: {{ order.order_number }}</div>
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4">
-                                        <span class="text-gray-700">{{ order.origin }} → {{ order.destination }}</span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="text-gray-700">{{ order.load }}</span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="font-semibold text-gray-900">{{ formatCurrency(getOrderCostTotal(order)) }}</span>
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="font-semibold text-emerald-600">{{ formatCurrency(order.sales_amount) }}</span>
+                                    <td class="p-2 border-r border-slate-300 text-center align-top">{{ getUnitType(order) }}</td>
+                                    <td class="p-2 border-r border-slate-300 text-center align-top">{{ getPlateNumber(order) }}</td>
+                                    <td class="p-2 border-r border-slate-300 text-center align-top">{{ formatRowDate(order.etd) }}</td>
+                                    <td class="p-2 text-right align-top">
+                                        <div class="flex justify-between">
+                                            <span class="pr-2">IDR</span>
+                                            <span class="font-semibold">{{ new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(order.sales_amount || 0) }}</span>
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
-                </CardContent>
-            </Card>
 
-            <!-- Financial Summary -->
-            <Card class="bg-white/80 backdrop-blur-sm border-0 shadow-xl mb-8">
-                <CardHeader class="bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100/50">
-                    <CardTitle class="flex items-center space-x-3 text-xl font-semibold text-gray-800">
-                        <div class="p-2 bg-emerald-100 rounded-lg">
-                            <DollarSign class="h-5 w-5 text-emerald-600" />
-                        </div>
-                        <span>Financial Summary</span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent class="p-8">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- Total Cost -->
-                        <div class="text-center p-6 bg-white/60 backdrop-blur-sm rounded-xl border border-gray-200/50 shadow-sm">
-                            <div class="w-12 h-12 bg-gradient-to-br from-gray-100 to-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                                <DollarSign class="h-6 w-6 text-gray-600" />
+                        <!-- Totals -->
+                        <div class="grid grid-cols-2">
+                            <div class="p-3 border-t border-r border-slate-300 text-[10px]">
+                                <div class="font-semibold">TERBILANG</div>
+                                <div class="italic">SAY</div>
+                                <div class="mt-2 font-bold text-center"># {{ terbilang(totalPayment) }} RUPIAH #</div>
                             </div>
-                            <div class="text-sm font-medium text-gray-600 mb-1">Total Cost</div>
-                            <div class="text-2xl font-bold text-gray-700">{{ formatCurrency(totals.total_cost) }}</div>
-                        </div>
-
-                        <!-- Total Sales -->
-                        <div class="text-center p-6 bg-white/60 backdrop-blur-sm rounded-xl border border-blue-200/50 shadow-sm">
-                            <div class="w-12 h-12 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                                <DollarSign class="h-6 w-6 text-blue-600" />
-                            </div>
-                            <div class="text-sm font-medium text-gray-600 mb-1">Total Sales</div>
-                            <div class="text-2xl font-bold text-blue-700">{{ formatCurrency(totals.total_sales) }}</div>
-                        </div>
-
-                        <!-- Invoice Amount -->
-                        <div class="text-center p-6 bg-white/60 backdrop-blur-sm rounded-xl border border-emerald-200/50 shadow-sm">
-                            <div class="w-12 h-12 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                                <Receipt class="h-6 w-6 text-emerald-600" />
-                            </div>
-                            <div class="text-sm font-medium text-gray-600 mb-1">Invoice Amount</div>
-                            <div class="text-2xl font-bold text-emerald-700">{{ formatCurrency(form.total_amount) }}</div>
-                        </div>
-                    </div>
-
-                    <!-- Markup Analysis -->
-                    <div v-if="markupAmount !== 0" class="mt-6 p-6 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 border border-blue-200/30 rounded-xl">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center space-x-3">
-                                <div class="w-8 h-8 rounded-lg flex items-center justify-center"
-                                     :class="markupAmount >= 0 ? 'bg-green-500' : 'bg-red-500'">
-                                    <span class="text-white font-bold text-sm">
-                                        {{ markupAmount >= 0 ? '✓' : '⚠' }}
-                                    </span>
+                            <div class="p-3 border-t border-slate-300 text-[11px]">
+                                <div class="flex justify-between">
+                                    <span>JUMLAH</span>
+                                    <span>IDR</span>
+                                    <span class="w-28 text-right font-semibold">{{ new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(subtotal) }}</span>
                                 </div>
-                                <div>
-                                    <div class="text-sm font-medium text-gray-700">
-                                        {{ markupAmount >= 0 ? 'Profit Margin' : 'Loss Margin' }}
-                                    </div>
-                                    <div class="text-xs text-gray-600">
-                                        {{ markupAmount >= 0 ? 'This invoice will generate profit' : 'This invoice will result in a loss' }}
-                                    </div>
+                                <div class="flex justify-between mt-1">
+                                    <span>PPN 1,1%</span>
+                                    <span>IDR</span>
+                                    <span class="w-28 text-right font-semibold">{{ new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(ppnAmount) }}</span>
                                 </div>
-                            </div>
-                            <div class="text-right">
-                                <div class="text-lg font-bold" :class="markupAmount >= 0 ? 'text-green-700' : 'text-red-700'">
-                                    {{ formatCurrency(Math.abs(markupAmount)) }}
+                                <div class="flex justify-between mt-1">
+                                    <span>PPH 2%</span>
+                                    <span>IDR</span>
+                                    <span class="w-28 text-right font-semibold">{{ new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(pphAmount) }}</span>
                                 </div>
-                                <div class="text-xs text-gray-600">
-                                    {{ markupAmount >= 0 ? 'Net Profit' : 'Net Loss' }}
-                                </div>
-                                <div class="text-xs font-medium" :class="markupAmount >= 0 ? 'text-green-600' : 'text-red-600'">
-                                    {{ markupPercentage >= 0 ? '+' : '' }}{{ markupPercentage.toFixed(1) }}%
+                                <div class="flex justify-between mt-2 pt-2 border-t border-slate-300 font-bold">
+                                    <span>TOTAL PAYMENT</span>
+                                    <span>IDR</span>
+                                    <span class="w-28 text-right">{{ new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(totalPayment) }}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </CardContent>
-            </Card>
+                </div>
+            </div>
 
             <!-- Action Buttons -->
             <div class="flex justify-between">

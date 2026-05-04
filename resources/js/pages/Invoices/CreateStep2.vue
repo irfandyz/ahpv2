@@ -14,7 +14,11 @@ import {
     Calendar,
     DollarSign,
     CheckCircle,
-    Package
+    Package,
+    MapPin,
+    Phone,
+    Mail,
+    User
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 
@@ -60,6 +64,12 @@ interface Order {
 interface Customer {
     id: number;
     name: string;
+    code?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    pic_name?: string;
+    due_date?: number;
 }
 
 interface Props {
@@ -135,6 +145,18 @@ const isAllSelected = computed(() => {
 
 const isIndeterminate = computed(() => {
     return selectedOrderIds.value.length > 0 && selectedOrderIds.value.length < props.orders.length;
+});
+
+const customerInfoItems = computed(() => {
+    return [
+        { label: 'Customer ID', value: props.customer.id?.toString(), icon: User },
+        { label: 'Customer Code', value: props.customer.code, icon: Building2 },
+        { label: 'PIC', value: props.customer.pic_name, icon: User },
+        { label: 'Phone', value: props.customer.phone, icon: Phone },
+        { label: 'Email', value: props.customer.email, icon: Mail },
+        { label: 'Address', value: props.customer.address, icon: MapPin },
+        { label: 'TOP (Days)', value: props.customer.due_date?.toString(), icon: Calendar },
+    ].filter((item) => item.value);
 });
 </script>
 
@@ -220,13 +242,29 @@ const isIndeterminate = computed(() => {
                     </CardTitle>
                 </CardHeader>
                 <CardContent class="p-6">
-                    <div class="flex items-center space-x-4">
-                        <div class="w-12 h-12 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-xl flex items-center justify-center">
-                            <Building2 class="h-6 w-6 text-emerald-600" />
+                    <div class="space-y-5">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-xl flex items-center justify-center">
+                                <Building2 class="h-6 w-6 text-emerald-600" />
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-900 text-lg">{{ customer.name }}</h3>
+                                <p class="text-sm text-gray-600">Customer detail for selected invoice target</p>
+                            </div>
                         </div>
-                        <div>
-                            <h3 class="font-semibold text-gray-900 text-lg">{{ customer.name }}</h3>
-                            <p class="text-sm text-gray-600">Customer ID: {{ customer.id }}</p>
+
+                        <div v-if="customerInfoItems.length > 0" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                            <div
+                                v-for="item in customerInfoItems"
+                                :key="item.label"
+                                class="rounded-lg border border-emerald-100 bg-white p-3"
+                            >
+                                <p class="text-xs font-medium uppercase tracking-wide text-emerald-600 mb-1">{{ item.label }}</p>
+                                <div class="flex items-center gap-2 text-sm text-gray-700">
+                                    <component :is="item.icon" class="h-4 w-4 text-emerald-500" />
+                                    <span class="font-medium">{{ item.value }}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </CardContent>
@@ -249,9 +287,8 @@ const isIndeterminate = computed(() => {
                     <div class="flex items-center justify-between mb-6">
                         <div class="flex items-center space-x-3">
                             <Checkbox 
-                                :checked="isAllSelected"
-                                :indeterminate="isIndeterminate"
-                                @update:checked="selectAllOrders"
+                                :model-value="isIndeterminate ? 'indeterminate' : isAllSelected"
+                                @update:model-value="selectAllOrders"
                                 class="h-5 w-5"
                             />
                             <span class="text-sm font-medium text-gray-700">
@@ -265,87 +302,88 @@ const isIndeterminate = computed(() => {
                             </p>
                         </div>
                     </div>
+
+                    <div v-if="orders.length > 0" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <Card
+                            v-for="order in orders"
+                            :key="order.id"
+                            class="border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-pointer"
+                            :class="selectedOrderIds.includes(order.id) ? 'ring-2 ring-blue-500 shadow-blue-500/20 border-blue-200' : ''"
+                        >
+                            <CardContent class="p-5">
+                                <div class="flex items-start justify-between gap-4" @click="selectOrder(order.id)">
+                                    <div class="flex items-start space-x-4 min-w-0">
+                                        <Checkbox
+                                            :model-value="selectedOrderIds.includes(order.id)"
+                                            @click.stop
+                                            @update:model-value="selectOrder(order.id)"
+                                            class="h-5 w-5 mt-1"
+                                        />
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-2 mb-3">
+                                                <div class="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
+                                                    <Package class="h-4 w-4 text-blue-600" />
+                                                </div>
+                                                <h3 class="font-semibold text-gray-900 truncate">{{ order.order_number }}</h3>
+                                                <Badge v-if="selectedOrderIds.includes(order.id)" class="bg-blue-600 text-white border-0">Selected</Badge>
+                                            </div>
+
+                                            <div class="grid grid-cols-1 gap-2 text-sm text-gray-600">
+                                                <div class="flex items-center gap-2">
+                                                    <Building2 class="h-4 w-4 text-gray-400" />
+                                                    <span class="truncate">{{ order.customer.name }}</span>
+                                                </div>
+
+                                                <div v-if="order.consignee" class="flex items-center gap-2">
+                                                    <Building2 class="h-4 w-4 text-gray-400" />
+                                                    <span class="truncate">Consignee: {{ order.consignee.company }}</span>
+                                                </div>
+
+                                                <div class="flex items-center gap-2">
+                                                    <MapPin class="h-4 w-4 text-gray-400" />
+                                                    <span class="font-medium text-gray-700">{{ order.origin }} -> {{ order.destination }}</span>
+                                                </div>
+
+                                                <div class="flex items-center gap-2">
+                                                    <Package class="h-4 w-4 text-gray-400" />
+                                                    <span class="truncate">{{ order.load }}</span>
+                                                </div>
+
+                                                <div class="flex items-center gap-2">
+                                                    <Calendar class="h-4 w-4 text-gray-400" />
+                                                    <span>ETD: {{ formatDate(order.etd) }} | ETA: {{ formatDate(order.eta) }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="text-right shrink-0">
+                                        <p class="text-xs text-gray-500 mb-1">Sales Amount</p>
+                                        <div class="text-lg font-bold text-emerald-600 mb-2">
+                                            {{ formatCurrency(order.sales_amount) }}
+                                        </div>
+                                        <Badge variant="outline" class="text-xs">
+                                            {{ order.industry_sector.name }}
+                                        </Badge>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <div v-else class="text-center py-12">
+                        <div class="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-200 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <ShoppingCart class="h-8 w-8 text-slate-400" />
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">No orders available</h3>
+                        <p class="text-gray-600 mb-6">This customer doesn't have any delivered orders that haven't been invoiced yet.</p>
+                        <Button @click="goBackToStep1" variant="outline">
+                            <ArrowLeft class="h-4 w-4 mr-2" />
+                            Back to Customer Selection
+                        </Button>
+                    </div>
                 </CardContent>
             </Card>
-
-            <!-- Orders List -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                <Card 
-                    v-for="order in orders" 
-                    :key="order.id"
-                    @click="selectOrder(order.id)"
-                    class="bg-white/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-                    :class="selectedOrderIds.includes(order.id) ? 'ring-2 ring-blue-500 shadow-blue-500/20' : ''"
-                >
-                    <CardContent class="p-6">
-                        <div class="flex items-start justify-between">
-                            <div class="flex items-start space-x-4">
-                                <Checkbox 
-                                    :checked="selectedOrderIds.includes(order.id)"
-                                    @update:checked="selectOrder(order.id)"
-                                    class="h-5 w-5 mt-1"
-                                />
-                                <div class="flex-1">
-                                    <div class="flex items-center space-x-3 mb-3">
-                                        <div class="w-8 h-8 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
-                                            <Package class="h-4 w-4 text-blue-600" />
-                                        </div>
-                                        <h3 class="font-semibold text-gray-900">{{ order.order_number }}</h3>
-                                    </div>
-                                    
-                                    <div class="space-y-2 text-sm text-gray-600">
-                                        <div class="flex items-center space-x-2">
-                                            <Building2 class="h-4 w-4 text-gray-400" />
-                                            <span>{{ order.customer.name }}</span>
-                                        </div>
-                                        
-                                        <div v-if="order.consignee" class="flex items-center space-x-2">
-                                            <Building2 class="h-4 w-4 text-gray-400" />
-                                            <span>{{ order.consignee.company }}</span>
-                                        </div>
-                                        
-                                        <div class="flex items-center space-x-2">
-                                            <span class="font-medium">{{ order.origin }} → {{ order.destination }}</span>
-                                        </div>
-                                        
-                                        <div class="flex items-center space-x-2">
-                                            <Package class="h-4 w-4 text-gray-400" />
-                                            <span>{{ order.load }}</span>
-                                        </div>
-                                        
-                                        <div class="flex items-center space-x-2">
-                                            <Calendar class="h-4 w-4 text-gray-400" />
-                                            <span>ETD: {{ formatDate(order.etd) }} | ETA: {{ formatDate(order.eta) }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="text-right">
-                                <div class="text-lg font-bold text-emerald-600 mb-2">
-                                    {{ formatCurrency(order.sales_amount) }}
-                                </div>
-                                <Badge variant="outline" class="text-xs">
-                                    {{ order.industry_sector.name }}
-                                </Badge>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <!-- Empty State -->
-            <div v-if="orders.length === 0" class="text-center py-12">
-                <div class="w-16 h-16 bg-gradient-to-br from-slate-100 to-slate-200 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <ShoppingCart class="h-8 w-8 text-slate-400" />
-                </div>
-                <h3 class="text-lg font-semibold text-gray-900 mb-2">No orders available</h3>
-                <p class="text-gray-600 mb-6">This customer doesn't have any delivered orders that haven't been invoiced yet.</p>
-                <Button @click="goBackToStep1" variant="outline">
-                    <ArrowLeft class="h-4 w-4 mr-2" />
-                    Back to Customer Selection
-                </Button>
-            </div>
 
             <!-- Action Buttons -->
             <div v-if="orders.length > 0" class="flex justify-between">

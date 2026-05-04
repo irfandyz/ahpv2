@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use App\Models\Terminology;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,16 +16,22 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,
             IndustrySectorSeeder::class,
-            VendorSeeder::class,
+            // VendorSeeder::class,
             FleetTypeSeeder::class,
             DriverSeeder::class,
             FleetSeeder::class,
-            CustomerSeeder::class,
-            ConsigneeSeeder::class,
-            TerminologySeeder::class,
-            NewsSeeder::class,
-            ExperienceSeeder::class,
-            OrderSeeder::class,
+            // CustomerSeeder::class,
+            // ConsigneeSeeder::class,
+            // TerminologySeeder::class,
+            // NewsSeeder::class,
+            // ExperienceSeeder::class,
+            // OrderSeeder::class,
+            // OverheadCategorySeeder::class,
+            // OverheadSeeder::class,
+            // PositionSeeder::class,
+            // EmployeeSeeder::class,
+            // PayrollSeeder::class,
+            // OperationalYearlySeeder::class,
         ]);
 
     }

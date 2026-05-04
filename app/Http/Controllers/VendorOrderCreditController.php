@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OrderCost;
+use App\Models\Vendor;
 use App\Models\VendorOrderCredit;
 use App\Models\VendorOrderCreditCostOrder;
 use App\Models\VendorOrderCreditDetail;
-use App\Models\OrderCost;
-use App\Models\OrderCostDetail;
-use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,10 +26,10 @@ class VendorOrderCreditController extends Controller
         $search = trim((string) $request->get('search', ''));
         $status = $request->get('status', '');
         $vendorId = $request->get('vendor_id', '');
-        
+
         // Get vendors for filter
         $vendors = Vendor::orderBy('company')->get();
-        
+
         $query = VendorOrderCredit::with(['createdBy', 'vendorOrderCreditCostOrders.orderCost.vendor', 'vendorOrderCreditDetails']);
 
         if ($search !== '' && $search !== null) {
@@ -60,7 +59,7 @@ class VendorOrderCreditController extends Controller
         // Calculate financial totals from ALL data (not just paginated)
         // Use the same query but without pagination to get totals
         $totalCostQuery = VendorOrderCredit::query();
-        
+
         if ($search !== '' && $search !== null) {
             $totalCostQuery->where(function ($q) use ($search) {
                 $like = "%{$search}%";
@@ -128,7 +127,7 @@ class VendorOrderCreditController extends Controller
     {
         $vendorId = $request->get('vendor_id');
         $search = trim((string) $request->get('search', ''));
-        
+
         // Convert empty string to null
         if ($vendorId === '' || $vendorId === '0') {
             $vendorId = null;
@@ -228,7 +227,7 @@ class VendorOrderCreditController extends Controller
             // Create vendor order credit cost orders
             foreach ($orderCosts as $orderCost) {
                 $orderCostTotal = $orderCost->orderCostDetails->sum('amount');
-                
+
                 VendorOrderCreditCostOrder::create([
                     'vendor_order_credit_id' => $vendorOrderCredit->id,
                     'order_cost_id' => $orderCost->id,
@@ -278,13 +277,13 @@ class VendorOrderCreditController extends Controller
         $totalPending = $vendorOrderCredit->vendorOrderCreditDetails()
             ->whereNull('approved_at')
             ->sum('amount');
-        
+
         // Max allowed amount = total cost - total paid - already pending amounts
         $maxAllowedAmount = $vendorOrderCredit->total_cost - $totalPaid - $totalPending;
-        
+
         if ($validated['amount'] > $maxAllowedAmount) {
             return back()->withErrors([
-                'amount' => "Jumlah pembayaran tidak boleh melebihi sisa tagihan yang tersedia (Rp " . number_format($maxAllowedAmount, 0, ',', '.') . ")."
+                'amount' => 'Jumlah pembayaran tidak boleh melebihi sisa tagihan yang tersedia (Rp '.number_format($maxAllowedAmount, 0, ',', '.').').',
             ]);
         }
 
@@ -292,12 +291,12 @@ class VendorOrderCreditController extends Controller
         $filePath = null;
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $filename = time() . '_' . $file->getClientOriginalName();
+            $filename = time().'_'.$file->getClientOriginalName();
             $filePath = $file->storeAs('payment_proposals', $filename, 'public');
         }
 
         // Create payment detail
-        VendorOrderCreditDetail::create([
+        $detail = VendorOrderCreditDetail::create([
             'vendor_order_credit_id' => $vendorOrderCredit->id,
             'description' => $validated['description'],
             'date' => $validated['date'],
@@ -332,19 +331,19 @@ class VendorOrderCreditController extends Controller
         // Check if total payment amount doesn't exceed total cost
         // Calculate total paid (approved only)
         $totalPaid = $vendorOrderCredit->total_paid;
-        
+
         // Calculate total pending without current proposal (exclude the one we're editing)
         $totalPendingWithoutCurrent = $vendorOrderCredit->vendorOrderCreditDetails()
             ->where('id', '!=', $vendorOrderCreditDetail->id)
             ->whereNull('approved_at')
             ->sum('amount');
-        
+
         // Max allowed amount = total cost - total paid - other pending amounts
         $maxAllowedAmount = $vendorOrderCredit->total_cost - $totalPaid - $totalPendingWithoutCurrent;
-        
+
         if ($validated['amount'] > $maxAllowedAmount) {
             return back()->withErrors([
-                'amount' => "Jumlah pembayaran tidak boleh melebihi sisa tagihan yang tersedia (Rp " . number_format($maxAllowedAmount, 0, ',', '.') . ")."
+                'amount' => 'Jumlah pembayaran tidak boleh melebihi sisa tagihan yang tersedia (Rp '.number_format($maxAllowedAmount, 0, ',', '.').').',
             ]);
         }
 
@@ -355,9 +354,9 @@ class VendorOrderCreditController extends Controller
             if ($filePath && Storage::disk('public')->exists($filePath)) {
                 Storage::disk('public')->delete($filePath);
             }
-            
+
             $file = $request->file('file');
-            $filename = time() . '_' . $file->getClientOriginalName();
+            $filename = time().'_'.$file->getClientOriginalName();
             $filePath = $file->storeAs('payment_proposals', $filename, 'public');
         }
 
@@ -378,21 +377,21 @@ class VendorOrderCreditController extends Controller
      */
     public function approvePayment(Request $request, VendorOrderCredit $vendorOrderCredit, VendorOrderCreditDetail $vendorOrderCreditDetail)
     {
-        $validated = $request->validate([
-            'approval_file' => 'nullable|file|max:10240', // 10MB max
-            'approval_note' => 'nullable|string|max:1000', // Catatan approval
-        ]);
-
         // Check if already approved
         if ($vendorOrderCreditDetail->isApproved()) {
             return back()->withErrors(['error' => 'Pembayaran ini sudah di-approve.']);
         }
 
+        $validated = $request->validate([
+            'approval_file' => 'nullable|file|max:10240', // 10MB max
+            'approval_note' => 'nullable|string|max:1000', // Catatan approval
+        ]);
+
         // Handle approval file upload
         $approvalFilePath = null;
         if ($request->hasFile('approval_file')) {
             $file = $request->file('approval_file');
-            $filename = time() . '_' . $file->getClientOriginalName();
+            $filename = time().'_'.$file->getClientOriginalName();
             $approvalFilePath = $file->storeAs('approval_files', $filename, 'public');
         }
 
@@ -402,12 +401,12 @@ class VendorOrderCreditController extends Controller
             'approval_file' => $approvalFilePath,
             'approved_at' => now(),
         ];
-        
+
         // Add approval note to detail if provided
-        if ($request->has('approval_note') && !empty($validated['approval_note'])) {
+        if ($request->has('approval_note') && ! empty($validated['approval_note'])) {
             $detailUpdateData['approval_note'] = $validated['approval_note'];
         }
-        
+
         $vendorOrderCreditDetail->update($detailUpdateData);
 
         // Update vendor order credit status
@@ -425,7 +424,7 @@ class VendorOrderCreditController extends Controller
         }
 
         // Update vendor order credit
-        if (!empty($updateData)) {
+        if (! empty($updateData)) {
             $vendorOrderCredit->update($updateData);
         }
 
@@ -456,11 +455,11 @@ class VendorOrderCreditController extends Controller
             ->whereNull('approved_at')
             ->exists();
 
-        if (!$hasPendingApprovals) {
+        if (! $hasPendingApprovals) {
             $totalPaid = $vendorOrderCredit->total_paid;
             if ($totalPaid >= $vendorOrderCredit->total_cost) {
                 $vendorOrderCredit->update(['status' => 'paid']);
-            } else if ($totalPaid > 0) {
+            } elseif ($totalPaid > 0) {
                 $vendorOrderCredit->update(['status' => 'partially_paid']);
             } else {
                 $vendorOrderCredit->update(['status' => 'unpaid']);
@@ -492,6 +491,6 @@ class VendorOrderCreditController extends Controller
             $newNumber = 1;
         }
 
-        return $prefix . str_pad($newNumber, 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad($newNumber, 4, '0', STR_PAD_LEFT);
     }
 }

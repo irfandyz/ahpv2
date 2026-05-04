@@ -102,6 +102,8 @@ interface OrderCost {
     type_unit: string;
     type: 'vendor' | 'fleet';
     vendor_id: string;
+    vendor_plate_number: string;
+    vendor_driver_name: string;
     fleet_id: string;
     driver_id: string;
     description: string;
@@ -170,6 +172,8 @@ const form = useForm({
             type_unit: '',
             type: 'vendor' as const,
             vendor_id: '',
+            vendor_plate_number: '',
+            vendor_driver_name: '',
             fleet_id: '',
             driver_id: '',
             description: '',
@@ -241,6 +245,8 @@ const addOrderCost = () => {
         type_unit: '',
         type: 'vendor' as const,
         vendor_id: '',
+        vendor_plate_number: '',
+        vendor_driver_name: '',
         fleet_id: '',
         driver_id: '',
         description: '',
@@ -962,8 +968,12 @@ generateOrderNumber();
                                         :id="`type_unit_${costIndex}`"
                                         v-model="orderCost.type_unit"
                                         type="text"
-                                        placeholder="e.g., 20ft, 40ft, Ton"
+                                        placeholder="e.g., CDD LONG, CDD STANDARD, FUSO, TRONTON"
                                     />
+                                    <p v-if="getError(`order_costs.${costIndex}.type_unit`)" class="text-sm text-red-600 flex items-center animate-pulse">
+                                        <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
+                                        {{ getError(`order_costs.${costIndex}.type_unit`) }}
+                                    </p>
                                 </div>
                             </div>
 
@@ -1003,6 +1013,42 @@ generateOrderNumber();
                                     <p v-if="getError(`order_costs.${costIndex}.vendor_id`)" class="text-sm text-red-600 flex items-center animate-pulse">
                                         <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
                                         {{ getError(`order_costs.${costIndex}.vendor_id`) }}
+                                    </p>
+                                </div>
+
+                                <div class="space-y-2" v-if="orderCost.type === 'vendor'">
+                                    <Label :for="`vendor_plate_number_${costIndex}`" class="text-sm font-semibold text-gray-700 flex items-center">
+                                        <Truck class="h-4 w-4 mr-2 text-emerald-500" />
+                                        Plate Number *
+                                    </Label>
+                                    <Input
+                                        :id="`vendor_plate_number_${costIndex}`"
+                                        v-model="orderCost.vendor_plate_number"
+                                        type="text"
+                                        placeholder="e.g., B 1234 ABC"
+                                        :class="{ 'border-red-500 focus:ring-red-500/20': getError(`order_costs.${costIndex}.vendor_plate_number`) }"
+                                    />
+                                    <p v-if="getError(`order_costs.${costIndex}.vendor_plate_number`)" class="text-sm text-red-600 flex items-center animate-pulse">
+                                        <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
+                                        {{ getError(`order_costs.${costIndex}.vendor_plate_number`) }}
+                                    </p>
+                                </div>
+
+                                <div class="space-y-2" v-if="orderCost.type === 'vendor'">
+                                    <Label :for="`vendor_driver_name_${costIndex}`" class="text-sm font-semibold text-gray-700 flex items-center">
+                                        <User class="h-4 w-4 mr-2 text-emerald-500" />
+                                        Driver *
+                                    </Label>
+                                    <Input
+                                        :id="`vendor_driver_name_${costIndex}`"
+                                        v-model="orderCost.vendor_driver_name"
+                                        type="text"
+                                        placeholder="Driver name"
+                                        :class="{ 'border-red-500 focus:ring-red-500/20': getError(`order_costs.${costIndex}.vendor_driver_name`) }"
+                                    />
+                                    <p v-if="getError(`order_costs.${costIndex}.vendor_driver_name`)" class="text-sm text-red-600 flex items-center animate-pulse">
+                                        <span class="w-1 h-1 bg-red-500 rounded-full mr-2"></span>
+                                        {{ getError(`order_costs.${costIndex}.vendor_driver_name`) }}
                                     </p>
                                 </div>
 

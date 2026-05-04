@@ -41,7 +41,10 @@ interface OrderCostDetail {
 interface OrderCost {
     id: number;
     moda: string;
+    type_unit?: string;
     type: 'vendor' | 'fleet';
+    vendor_plate_number?: string;
+    vendor_driver_name?: string;
     description?: string;
     vendor?: {
         company: string;
@@ -485,6 +488,22 @@ const cancelOrder = async () => {
                                     </div>
                                     <p class="text-sm text-gray-900">{{ orderCost.vendor.company }}</p>
                                 </div>
+
+                                <div v-if="orderCost.type === 'vendor' && orderCost.vendor_plate_number" class="p-3 bg-indigo-50 border border-indigo-200/50 rounded-lg">
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <Truck class="h-4 w-4 text-indigo-500" />
+                                        <span class="text-sm font-medium text-gray-700">Plate Number</span>
+                                    </div>
+                                    <p class="text-sm text-gray-900">{{ orderCost.vendor_plate_number }}</p>
+                                </div>
+
+                                <div v-if="orderCost.type === 'vendor' && orderCost.vendor_driver_name" class="p-3 bg-blue-50 border border-blue-200/50 rounded-lg">
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <User class="h-4 w-4 text-blue-500" />
+                                        <span class="text-sm font-medium text-gray-700">Driver (Vendor)</span>
+                                    </div>
+                                    <p class="text-sm text-gray-900">{{ orderCost.vendor_driver_name }}</p>
+                                </div>
                                 
                                 <div v-if="orderCost.fleet" class="p-3 bg-orange-50 border border-orange-200/50 rounded-lg">
                                     <div class="flex items-center space-x-2 mb-1">
@@ -492,6 +511,14 @@ const cancelOrder = async () => {
                                         <span class="text-sm font-medium text-gray-700">Fleet</span>
                                     </div>
                                     <p class="text-sm text-gray-900">{{ orderCost.fleet.plate_number }} ({{ orderCost.fleet.fleet_type.name }})</p>
+                                </div>
+
+                                <div v-if="orderCost.type === 'fleet' && orderCost.type_unit" class="p-3 bg-emerald-50 border border-emerald-200/50 rounded-lg">
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <Package class="h-4 w-4 text-emerald-500" />
+                                        <span class="text-sm font-medium text-gray-700">Type Unit</span>
+                                    </div>
+                                    <p class="text-sm text-gray-900">{{ orderCost.type_unit }}</p>
                                 </div>
                                 
                                 <div v-if="orderCost.driver" class="p-3 bg-blue-50 border border-blue-200/50 rounded-lg">

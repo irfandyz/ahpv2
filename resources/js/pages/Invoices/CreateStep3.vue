@@ -17,7 +17,11 @@ import {
     CheckCircle,
     Package,
     FileText,
-    Save
+    Save,
+    User,
+    Phone,
+    Mail,
+    MapPin
 } from 'lucide-vue-next';
 
 interface OrderCostDetail {
@@ -63,6 +67,13 @@ interface Customer {
     id: number;
     name: string;
     due_date: number;
+    code?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    pic_name?: string;
+    pic_phone?: string;
+    npwp?: string;
 }
 
 interface Totals {
@@ -74,6 +85,7 @@ interface Props {
     customer: Customer;
     orders: Order[];
     totals: Totals;
+    suggested_invoice_number: string;
 }
 
 const props = defineProps<Props>();
@@ -82,7 +94,7 @@ const props = defineProps<Props>();
 const form = useForm({
     customer_id: props.customer.id,
     order_ids: props.orders.map(order => order.id),
-    invoice_number: '',
+    invoice_number: props.suggested_invoice_number,
     date: new Date().toISOString().split('T')[0],
     type: 'term_of_payment' as 'cash' | 'term_of_payment',
     due_date: props.customer.due_date,
@@ -129,18 +141,18 @@ const getOrderCostTotal = (order: Order) => {
     }, 0);
 };
 
-// Generate invoice number
-const generateInvoiceNumber = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-    form.invoice_number = `INV-${year}${month}${day}-${random}`;
-};
+const customerSummaryItems = computed(() => {
+    return [
+        { label: 'Customer Code', value: props.customer.code, icon: Building2 },
+        { label: 'NPWP', value: props.customer.npwp, icon: FileText },
+        { label: 'PIC Name', value: props.customer.pic_name, icon: User },
+        { label: 'PIC Phone', value: props.customer.pic_phone, icon: Phone },
+        { label: 'Phone', value: props.customer.phone, icon: Phone },
+        { label: 'Email', value: props.customer.email, icon: Mail },
+        { label: 'Address', value: props.customer.address, icon: MapPin },
+    ].filter((item) => item.value);
+});
 
-// Auto-generate invoice number on mount
-generateInvoiceNumber();
 </script>
 
 <template>
@@ -228,32 +240,68 @@ generateInvoiceNumber();
                         <!-- Customer Info -->
                         <div>
                             <h3 class="font-semibold text-gray-900 mb-3">Customer</h3>
-                            <div class="flex items-center space-x-3">
-                                <div class="w-10 h-10 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-lg flex items-center justify-center">
-                                    <Building2 class="h-5 w-5 text-emerald-600" />
+                            <div class="rounded-xl border border-emerald-100 bg-white p-4 space-y-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-emerald-100 to-teal-100 rounded-lg flex items-center justify-center">
+                                        <Building2 class="h-5 w-5 text-emerald-600" />
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900">{{ customer.name }}</p>
+                                        <p class="text-sm text-gray-600">Customer invoice summary</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p class="font-medium text-gray-900">{{ customer.name }}</p>
-                                    <p class="text-sm text-gray-600">Due Date: {{ customer.due_date }} days</p>
+
+                                <div v-if="customerSummaryItems.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div
+                                        v-for="item in customerSummaryItems"
+                                        :key="item.label"
+                                        class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                                    >
+                                        <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500 mb-1">{{ item.label }}</p>
+                                        <div class="flex items-center gap-2 text-sm text-slate-700">
+                                            <component :is="item.icon" class="h-4 w-4 text-emerald-600" />
+                                            <span class="font-medium">{{ item.value }}</span>
+                                        </div>
+                                    </div>
                                 </div>
+
                             </div>
                         </div>
 
                         <!-- Orders Summary -->
                         <div>
                             <h3 class="font-semibold text-gray-900 mb-3">Selected Orders</h3>
-                            <div class="space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-gray-600">Total Orders:</span>
-                                    <Badge variant="outline">{{ orders.length }} orders</Badge>
+                            <div class="rounded-xl border border-blue-100 bg-white p-4 space-y-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-lg flex items-center justify-center">
+                                        <Package class="h-5 w-5 text-blue-600" />
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900">{{ orders.length }} Orders Selected</p>
+                                        <p class="text-sm text-gray-600">Order summary for this invoice</p>
+                                    </div>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-gray-600">Total Cost:</span>
-                                    <span class="font-semibold text-gray-900">{{ formatCurrency(totals.total_cost) }}</span>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                                        <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500 mb-1">Total Orders</p>
+                                        <div class="flex items-center gap-2 text-sm text-slate-700">
+                                            <Package class="h-4 w-4 text-blue-600" />
+                                            <span class="font-medium">{{ orders.length }} orders</span>
+                                        </div>
+                                    </div>
+                                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                                        <p class="text-[11px] font-medium uppercase tracking-wide text-slate-500 mb-1">Total Cost</p>
+                                        <div class="flex items-center gap-2 text-sm text-slate-700">
+                                            <DollarSign class="h-4 w-4 text-blue-600" />
+                                            <span class="font-medium">{{ formatCurrency(totals.total_cost) }}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm text-gray-600">Total Sales:</span>
-                                    <span class="font-semibold text-emerald-600">{{ formatCurrency(totals.total_sales) }}</span>
+
+                                <div class="flex items-center justify-between rounded-lg bg-blue-50 border border-blue-100 px-3 py-2">
+                                    <span class="text-sm text-blue-700">Total Sales</span>
+                                    <Badge class="bg-blue-600 text-white border-0">{{ formatCurrency(totals.total_sales) }}</Badge>
                                 </div>
                             </div>
                         </div>
@@ -287,13 +335,12 @@ generateInvoiceNumber();
                                     v-model="form.invoice_number"
                                     type="text"
                                     placeholder="Invoice number"
-                                    class="h-12 bg-white/50 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
+                                    readonly
+                                    class="h-12 bg-slate-100 border-gray-200 text-slate-700 rounded-xl cursor-not-allowed"
                                     :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500/20': form.errors.invoice_number }"
                                 />
-                                <Button @click="generateInvoiceNumber" type="button" variant="outline" class="h-12 px-4">
-                                    Generate
-                                </Button>
                             </div>
+                            <p class="text-sm text-gray-600">Auto generated with daily sequence format: INV-YYYYMMDD-001</p>
                             <p v-if="form.errors.invoice_number" class="text-sm text-red-600">
                                 {{ form.errors.invoice_number }}
                             </p>
@@ -368,8 +415,7 @@ generateInvoiceNumber();
                             v-model="form.description"
                             placeholder="Invoice description (optional)"
                             :rows="3"
-                            class="bg-white/50 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl"
-                            :class="{ 'border-red-500 focus:border-red-500 focus:ring-red-500/20': form.errors.description }"
+                            :class="`bg-white/50 border-gray-200 focus:border-blue-500 focus:ring-blue-500/20 rounded-xl ${form.errors.description ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''}`"
                         />
                         <p v-if="form.errors.description" class="text-sm text-red-600">
                             {{ form.errors.description }}

@@ -21,13 +21,17 @@ import {
     Images,
     ShoppingCart,
     Receipt,
-    DollarSign
+    DollarSign,
+    TrendingUp,
+    UsersRound,
+    Wallet,
+    Upload
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 import { useRole } from '@/composables/useRole';
 import { computed } from 'vue';
 
-const { canAccessOrders, canViewOrders, canManageOrders, canAccessInvoices, canAccessMasterData, canManageMasterData, canAccessContent, canManageContent, canViewPriceLists, canManagePriceLists, canAccessVendorOrderCredits, canAccessVendorOrderCreditsFinance, isDeveloper } = useRole();
+const { canAccessOrders, canViewOrders, canManageOrders, canAccessInvoices, canAccessOverheads, canAccessMasterData, canManageMasterData, canAccessContent, canManageContent, canViewPriceLists, canManagePriceLists, canAccessVendorOrderCredits, canAccessVendorOrderCreditsFinance, isDeveloper } = useRole();
 
 const sidebarSections = computed((): SidebarSection[] => {
     const sections: SidebarSection[] = [
@@ -78,34 +82,96 @@ const sidebarSections = computed((): SidebarSection[] => {
     }
 
     // Add Invoice section if user has access (finance, developer)
-    // if (canAccessInvoices()) {
-    //     const invoiceItems = [
-    //         {
-    //             title: 'All Invoices',
-    //             href: '/invoices',
-    //             icon: Receipt,
-    //         },
-    //         {
-    //             title: 'Create New',
-    //             href: '/invoices/create-step1',
-    //             icon: Plus,
-    //         }
-    //     ];
+    if (canAccessInvoices()) {
+        const debitItems = [
+            {
+                title: 'All Invoices',
+                href: '/invoices',
+                icon: Receipt,
+            },
+            {
+                title: 'Create New',
+                href: '/invoices/create-step1',
+                icon: Plus,
+            }
+        ];
 
-        // // Add Vendor Order Credits if user has finance access
-        // if (canAccessVendorOrderCreditsFinance()) {
-        //     invoiceItems.push({
-        //         title: 'Vendor Order Credits',
-        //         href: '/vendor-order-credits',
-        //         icon: FileText,
-        //     });
-        // }
+        sections.push({
+            title: 'Debits',
+            items: debitItems,
+        });
+    }
 
-        // sections.push({
-        //     title: 'Invoice',
-        //     items: invoiceItems,
-        // });
-    // }
+    if (canAccessVendorOrderCredits()) {
+        const creditItems = [
+            {
+                title: 'All Vendor Order Credits',
+                href: '/vendor-order-credits',
+                icon: Receipt,
+            },
+            {
+                title: 'Create New',
+                href: '/vendor-order-credits/create',
+                icon: Plus,
+            },
+        ];
+
+        sections.push({
+            title: 'Credits',
+            items: creditItems,
+        });
+    }
+
+    if (canAccessInvoices()) {
+        sections.push({
+            title: 'Reports',
+            items: [
+                {
+                    title: 'Profit & Loss',
+                    href: '/reports/profit-loss',
+                    icon: TrendingUp,
+                },
+                {
+                    title: 'Import XLSX',
+                    href: '/imports/logistics',
+                    icon: Upload,
+                },
+            ],
+        });
+    }
+
+    if (canAccessOverheads()) {
+        sections.push({
+            title: 'Overhead Management',
+            items: [
+                {
+                    title: 'Analytics',
+                    href: '/overheads/analytics',
+                    icon: DollarSign,
+                },
+                {
+                    title: 'Overhead Data',
+                    href: '/overheads/data',
+                    icon: FileText,
+                },
+                {
+                    title: 'Categories',
+                    href: '/overhead-categories',
+                    icon: Tag,
+                },
+                {
+                    title: 'Employee Data',
+                    href: '/employees',
+                    icon: UsersRound,
+                },
+                {
+                    title: 'Payroll',
+                    href: '/payrolls',
+                    icon: Wallet,
+                },
+            ],
+        });
+    }
 
     // Add Master Data section if user has access (developer, operator, finance, sales, manager_operation)
     if (canAccessMasterData()) {
