@@ -87,8 +87,8 @@ class ProfitLossReportController extends Controller
             ->leftJoin('order_cost_details', 'order_costs.id', '=', 'order_cost_details.order_cost_id')
             ->whereBetween('orders.created_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
             ->selectRaw('orders.id as order_id')
-            ->selectRaw('COALESCE(SUM(CASE WHEN order_costs.type = "vendor" THEN order_cost_details.amount ELSE 0 END), 0) as vendor_cost')
-            ->selectRaw('COALESCE(SUM(CASE WHEN order_costs.type <> "vendor" OR order_costs.type IS NULL THEN order_cost_details.amount ELSE 0 END), 0) as internal_cost')
+            ->selectRaw("COALESCE(SUM(CASE WHEN order_costs.type = 'vendor' THEN order_cost_details.amount ELSE 0 END), 0) as vendor_cost")
+            ->selectRaw("COALESCE(SUM(CASE WHEN order_costs.type <> 'vendor' OR order_costs.type IS NULL THEN order_cost_details.amount ELSE 0 END), 0) as internal_cost")
             ->groupBy('orders.id')
             ->get()
             ->keyBy('order_id');

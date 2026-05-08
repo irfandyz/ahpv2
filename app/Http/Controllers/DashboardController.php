@@ -83,49 +83,14 @@ class DashboardController extends Controller
                 ->pluck('count', 'status')
                 ->toArray();
 
-            // Sales trend (monthly) - database agnostic date formatting
-            $driver = DB::connection()->getDriverName();
-            if ($driver === 'sqlite') {
-                $dateFormatExpression = 'strftime("%Y-%m", created_at)';
-            } elseif ($driver === 'pgsql') {
-                $dateFormatExpression = "to_char(created_at, 'YYYY-MM')";
-            } else {
-                // mysql / mariadb and others that support DATE_FORMAT
-                $dateFormatExpression = 'DATE_FORMAT(created_at, "%Y-%m")';
-            }
-
-            $salesTrend = Order::whereBetween('created_at', [$startDate, $endDate])
-                ->selectRaw("$dateFormatExpression as month, SUM(sales_amount) as total_sales, COUNT(*) as total_orders")
-                ->groupByRaw($dateFormatExpression)
-                ->orderByRaw($dateFormatExpression)
-                ->get();
-
-            // Cost trend (monthly) - calculate cost per month from orders
-            // Get all orders in date range and calculate their costs
-            $ordersForCost = Order::whereBetween('created_at', [$startDate, $endDate])
+            // Sales trend & revenue vs cost: satu sumber order + bucket sama (timezone app),
+            // granularitas mengikuti filter periode (harian vs bulanan).
+            $ordersForTrends = Order::query()
+                ->whereBetween('created_at', [$startDate, $endDate])
                 ->with(['orderCosts.orderCostDetails'])
                 ->get();
 
-            $costTrend = $ordersForCost->groupBy(function ($order) {
-                return $order->created_at->format('Y-m');
-            })->map(function ($orders) {
-                return $orders->sum(function ($order) {
-                    return $order->orderCosts->sum(function ($oc) {
-                        return $oc->orderCostDetails->sum('amount') ?? 0;
-                    });
-                });
-            });
-
-            // Revenue vs Cost Analysis (monthly)
-            $revenueCostAnalysis = [];
-            foreach ($salesTrend as $trend) {
-                $month = $trend->month;
-                $revenueCostAnalysis[$month] = [
-                    'sales' => $trend->total_sales ?? 0,
-                    'cost' => $costTrend->get($month, 0),
-                    'profit' => ($trend->total_sales ?? 0) - $costTrend->get($month, 0),
-                ];
-            }
+            [$salesTrendMapped, $revenueCostAnalysis] = $this->buildTrendsFromOrders($ordersForTrends, $period);
 
             // Payment status overview (orders only)
             $orderPaymentStatus = $ordersQuery
@@ -437,13 +402,7 @@ class DashboardController extends Controller
                     'orders_change' => round($ordersChange, 2),
                 ],
                 'orderStatusDistribution' => $orderStatusCount,
-                'salesTrend' => $salesTrend->map(function ($item) {
-                    return [
-                        'period' => $item->month,
-                        'sales' => $item->total_sales ?? 0,
-                        'orders' => $item->total_orders ?? 0,
-                    ];
-                }),
+                'salesTrend' => $salesTrendMapped,
                 'revenueCostAnalysis' => $revenueCostAnalysis,
                 'paymentStatusOverview' => [
                     'orders' => $orderPaymentStatus,
@@ -617,5 +576,78 @@ class DashboardController extends Controller
         $previousPeriod = $this->getPreviousPeriod($period);
 
         return $this->getDateRange($previousPeriod);
+    }
+
+    /**
+     * Kunci bucket untuk chart trend mengikuti filter dashboard.
+     * Rentang pendek: per hari (Y-m-d). Rentang panjang: per bulan (Y-m).
+     */
+    private function trendBucketKey(Carbon $dt, string $period): string
+    {
+        $tz = config('app.timezone');
+        $local = $dt->copy()->timezone($tz);
+
+        return match ($period) {
+            'this_year', 'last_year', 'last_6_months', 'last_12_months', 'all_time' => $local->format('Y-m'),
+            default => $local->format('Y-m-d'),
+        };
+    }
+
+    /**
+     * Sales trend + revenue vs cost dari kumpulan order yang sama (sales & cost selaras per bucket).
+     *
+     * @param  \Illuminate\Support\Collection<int, Order>  $orders
+     * @return array{0: array<int, array{period: string, sales: int, orders: int}>, 1: array<string, array{sales: int, cost: int, profit: int}>}
+     */
+    private function buildTrendsFromOrders(\Illuminate\Support\Collection $orders, string $period): array
+    {
+        $salesByBucket = [];
+        $costByBucket = [];
+        $ordersCountByBucket = [];
+
+        foreach ($orders as $order) {
+            $created = $order->created_at;
+            if (! $created instanceof Carbon) {
+                $created = Carbon::parse((string) $created);
+            }
+            $key = $this->trendBucketKey($created, $period);
+
+            $sales = (int) ($order->sales_amount ?? 0);
+            $salesByBucket[$key] = ($salesByBucket[$key] ?? 0) + $sales;
+            $ordersCountByBucket[$key] = ($ordersCountByBucket[$key] ?? 0) + 1;
+
+            $cost = (int) $order->orderCosts->sum(function ($oc) {
+                return (int) ($oc->orderCostDetails->sum('amount') ?? 0);
+            });
+            $costByBucket[$key] = ($costByBucket[$key] ?? 0) + $cost;
+        }
+
+        $allKeys = collect(array_keys($salesByBucket))
+            ->merge(array_keys($costByBucket))
+            ->unique()
+            ->sort()
+            ->values();
+
+        $salesTrendMapped = [];
+        $revenueCostAnalysis = [];
+
+        foreach ($allKeys as $key) {
+            $sales = (int) ($salesByBucket[$key] ?? 0);
+            $cost = (int) ($costByBucket[$key] ?? 0);
+            $cnt = (int) ($ordersCountByBucket[$key] ?? 0);
+
+            $salesTrendMapped[] = [
+                'period' => $key,
+                'sales' => $sales,
+                'orders' => $cnt,
+            ];
+            $revenueCostAnalysis[$key] = [
+                'sales' => $sales,
+                'cost' => $cost,
+                'profit' => $sales - $cost,
+            ];
+        }
+
+        return [$salesTrendMapped, $revenueCostAnalysis];
     }
 }

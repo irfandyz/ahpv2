@@ -23,8 +23,6 @@ import {
     Receipt,
     DollarSign,
     TrendingUp,
-    UsersRound,
-    Wallet,
     Upload
 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
@@ -158,16 +156,6 @@ const sidebarSections = computed((): SidebarSection[] => {
                     title: 'Categories',
                     href: '/overhead-categories',
                     icon: Tag,
-                },
-                {
-                    title: 'Employee Data',
-                    href: '/employees',
-                    icon: UsersRound,
-                },
-                {
-                    title: 'Payroll',
-                    href: '/payrolls',
-                    icon: Wallet,
                 },
             ],
         });

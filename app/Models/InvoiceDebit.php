@@ -19,6 +19,7 @@ class InvoiceDebit extends Model
         'invoice_id',
         'file',
         'description',
+        'date',
         'amount',
     ];
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -64,6 +65,11 @@ class Order extends Model
     public function orderCosts(): HasMany
     {
         return $this->hasMany(OrderCost::class);
+    }
+
+    public function orderSchedule(): HasOne
+    {
+        return $this->hasOne(OrderSchedule::class);
     }
 
     public function orderAttachments(): HasMany

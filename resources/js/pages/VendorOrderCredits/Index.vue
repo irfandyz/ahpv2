@@ -145,15 +145,23 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
 // Calculate unpaid amount for each VOC
 const getUnpaidAmount = (voc: VendorOrderCredit): number => {
-    if (!voc.vendor_order_credit_details) return voc.total_cost;
-    
+    const totalCost = moneyInt(voc.total_cost);
+    if (!voc.vendor_order_credit_details) return totalCost;
+
     const totalPaid = voc.vendor_order_credit_details
         .filter(detail => detail.approved_at)
-        .reduce((sum, detail) => sum + detail.amount, 0);
-    
-    return voc.total_cost - totalPaid;
+        .reduce((sum, detail) => sum + moneyInt(detail.amount), 0);
+
+    return totalCost - totalPaid;
 };
 
 // Get financial summary from backend (all data, not just paginated)

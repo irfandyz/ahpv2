@@ -142,8 +142,15 @@ const filteredOrderCosts = computed(() => {
     return props.orderCosts.filter(oc => oc.vendor?.id === selectedVendorId);
 });
 
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
 const totalCost = computed(() => {
-    return selectedOrderCosts.value.reduce((sum, oc) => sum + (oc.total_cost || 0), 0);
+    return selectedOrderCosts.value.reduce((sum, oc) => sum + moneyInt(oc.total_cost), 0);
 });
 
 const toggleOrderCost = (orderCostId: number) => {

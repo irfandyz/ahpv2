@@ -21,12 +21,14 @@ return new class extends Migration
             $table->enum('payment_status', ['pending', 'invoiced', 'paid', 'partially_paid'])->default('pending');
             $table->string('load');
             $table->text('load_notes')->nullable();
+
             $table->date('etd');
             $table->date('eta');
             $table->string('origin');
             $table->string('destination');
             $table->integer('distance');
             $table->text('description')->nullable();
+            
             $table->integer('sales_amount')->nullable();
             $table->foreignId('created_by')->constrained('users');
             $table->timestamps();

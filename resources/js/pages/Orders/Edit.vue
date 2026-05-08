@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -14,8 +14,6 @@ import {
     User,
     Building2,
     DollarSign,
-    Calendar,
-    MapPin,
     Truck,
     Plus,
     Trash2,
@@ -93,11 +91,12 @@ interface Order {
     sales_amount: number;
     status: string;
     payment_status: string;
-    etd: string;
-    eta: string;
+    etd_est: string;
+    etd_act?: string | null;
+    eta_est: string;
+    eta_act?: string | null;
     origin: string;
     destination: string;
-    distance: number;
     description: string | null;
     created_by: number;
     order_costs: OrderCost[];
@@ -121,11 +120,19 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Edit', href: '#' },
 ];
 
-const toDateInput = (value: string | null | undefined) => {
+const toDateOnlyInput = (value: string | null | undefined) => {
     if (!value) return '';
-    // Expect formats like 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:mm:ss'
     const d = String(value);
-    return d.length >= 10 ? d.substring(0, 10) : d;
+    // Keep only YYYY-MM-DD for <input type="date">
+    return d.length >= 10 ? d.substring(0, 10) : '';
+};
+
+const toDateTimeLocalInput = (value: string | null | undefined) => {
+    if (!value) return '';
+    const d = String(value);
+    // Accept both 'YYYY-MM-DD HH:mm:ss' and 'YYYY-MM-DDTHH:mm:ss', convert to 'YYYY-MM-DDTHH:mm'
+    const s = d.replace(' ', 'T');
+    return s.length >= 16 ? s.substring(0, 16) : s;
 };
 
 const form = useForm({
@@ -139,11 +146,12 @@ const form = useForm({
     load: props.order.load,
     load_notes: props.order.load_notes || '',
     sales_amount: props.order.sales_amount,
-    etd: toDateInput(props.order.etd),
-    eta: toDateInput(props.order.eta),
+    etd_est: toDateOnlyInput(props.order.etd_est),
+    etd_act: toDateTimeLocalInput(props.order.etd_act),
+    eta_est: toDateTimeLocalInput(props.order.eta_est),
+    eta_act: toDateTimeLocalInput(props.order.eta_act),
     origin: props.order.origin,
     destination: props.order.destination,
-    distance: props.order.distance,
     description: props.order.description || '',
     order_costs: (props.order.order_costs as any[] || []).map((oc: any) => ({
         moda: oc.moda || '',
@@ -167,9 +175,7 @@ const form = useForm({
             }
             // Jika tidak ada data, buat default values
             return [
-                { name: 'Origin Charge', amount: 0, description: '' },
-                { name: 'Freight Charge', amount: 0, description: '' },
-                { name: 'Destination Charge', amount: 0, description: '' },
+                { name: '', amount: 0, description: '' },
             ];
         })()
     })),
@@ -183,22 +189,119 @@ const form = useForm({
     })) : [],
 });
 
+// SLA input logic:
+// - ETD: date only (stored as 00:00)
+// - SLA: either "day" (number days) or "hour" (time within < 1 day)
+// - ETA (eta_est): disabled and auto-filled = ETD + SLA offset
+const slaType = ref<'day' | 'hour'>('day');
+const slaDays = ref<number | ''>('');
+const slaTime = ref<number | ''>(''); // Hours when slaType === 'hour'
+
+const isInitializingSla = ref(true);
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const toDateTimeLocal = (d: Date) => {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const recalcEtaEst = () => {
+    if (isInitializingSla.value) return;
+    if (!form.etd_est) {
+        form.eta_est = '';
+        return;
+    }
+
+    const etdDate = new Date(`${form.etd_est}T00:00:00`);
+    if (Number.isNaN(etdDate.getTime())) {
+        form.eta_est = '';
+        return;
+    }
+
+    if (slaType.value === 'day') {
+        if (slaDays.value === '' || slaDays.value === null || slaDays.value === undefined) {
+            form.eta_est = '';
+            return;
+        }
+        const days = Number(slaDays.value);
+        if (!Number.isFinite(days) || days < 0) {
+            form.eta_est = '';
+            return;
+        }
+
+        const etaDate = new Date(etdDate.getTime() + days * 24 * 60 * 60 * 1000);
+        etaDate.setHours(0, 0, 0, 0);
+        form.eta_est = toDateTimeLocal(etaDate);
+        return;
+    }
+
+    // hour mode
+    if (slaTime.value === '' || slaTime.value === null || slaTime.value === undefined) {
+        form.eta_est = '';
+        return;
+    }
+    const hours = Number(slaTime.value);
+    if (!Number.isFinite(hours) || hours < 0) {
+        form.eta_est = '';
+        return;
+    }
+    const etaDate = new Date(etdDate.getTime() + hours * 60 * 60 * 1000);
+    form.eta_est = toDateTimeLocal(etaDate);
+};
+
+const initSlaFromExisting = () => {
+    if (!form.etd_est || !form.eta_est) return;
+
+    const etd = new Date(`${form.etd_est}T00:00:00`);
+    // form.eta_est already is "YYYY-MM-DDTHH:mm"
+    const eta = new Date(form.eta_est);
+    if (Number.isNaN(etd.getTime()) || Number.isNaN(eta.getTime())) return;
+
+    const diffMs = eta.getTime() - etd.getTime();
+    if (!Number.isFinite(diffMs) || diffMs < 0) {
+        slaType.value = 'day';
+        slaDays.value = 0;
+        return;
+    }
+
+    // Less than 1 day -> hour mode
+    if (diffMs < 24 * 60 * 60 * 1000 && diffMs !== 0) {
+        slaType.value = 'hour';
+        slaTime.value = Math.round(diffMs / (60 * 60 * 1000) * 10) / 10;
+        return;
+    }
+
+    // Otherwise day mode (ETA expected at 00:00)
+    slaType.value = 'day';
+    slaDays.value = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+};
+
+initSlaFromExisting();
+isInitializingSla.value = false;
+
+// Auto-switch: if user enters SLA day < 1, switch to hour mode
+watch(
+    slaDays,
+    (v) => {
+        if (isInitializingSla.value) return;
+        if (slaType.value !== 'day') return;
+        if (v === '' || v === null || v === undefined) return;
+        const days = Number(v);
+        if (!Number.isFinite(days)) return;
+        if (days > 0 && days < 1) {
+            slaTime.value = Math.round(days * 24 * 10) / 10;
+            slaType.value = 'hour';
+        }
+    },
+    { flush: 'sync' }
+);
+
+watch([() => form.etd_est, slaType, slaDays, slaTime], recalcEtaEst);
+
 const routeTypeOptions = [
     { value: 'one_way', label: 'One Way' },
     { value: 'round_trip', label: 'Round Trip (PP)' },
     { value: 'daily', label: 'Daily' },
 ];
-
-// Computed properties for selected entities
-const selectedCustomer = computed(() => {
-    if (!form.customer_id) return null;
-    return props.customers.find(customer => customer.id === parseInt(form.customer_id));
-});
-
-const selectedConsignee = computed(() => {
-    if (!form.consignee_id) return null;
-    return props.consignees.find(consignee => consignee.id === parseInt(form.consignee_id));
-});
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -208,9 +311,16 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
 // Helpers & calculations similar to Create.vue
 const getCostTotal = (orderCost: OrderCost) => {
-    return orderCost.order_cost_details.reduce((total, detail) => total + (detail.amount || 0), 0);
+    return orderCost.order_cost_details.reduce((total, detail) => total + moneyInt(detail.amount), 0);
 };
 
 const getGrandTotal = () => {
@@ -221,7 +331,7 @@ const getGrandTotal = () => {
 
 const getMarginAmount = () => {
     const grandTotal = getGrandTotal();
-    const salesAmount = form.sales_amount || 0;
+    const salesAmount = moneyInt(form.sales_amount);
     return salesAmount - grandTotal;
 };
 
@@ -231,33 +341,6 @@ const getMarginPercentage = () => {
     const marginAmount = getMarginAmount();
     return (marginAmount / grandTotal) * 100;
 };
-
-// Selected helpers for summaries
-const selectedVendor = computed(() => {
-    return (form.order_costs as OrderCost[]).map(orderCost => {
-        if (orderCost.type === 'vendor' && orderCost.vendor_id) {
-            return (props as any).vendors.find((v: any) => v.id === parseInt(orderCost.vendor_id));
-        }
-        return null;
-    }).filter((v): v is any => v !== null);
-});
-
-const selectedFleet = computed(() => {
-    return (form.order_costs as OrderCost[]).map(orderCost => {
-        if (orderCost.type === 'fleet' && orderCost.fleet_id) {
-            const fleet = (props as any).fleets.find((f: any) => f.id === parseInt(orderCost.fleet_id));
-            if (fleet) {
-                const selectedDriver = orderCost.driver_id ?
-                    (props as any).drivers.find((d: any) => d.id === parseInt(orderCost.driver_id)) : null;
-                return {
-                    ...fleet,
-                    selectedDriver,
-                };
-            }
-        }
-        return null;
-    }).filter((f) => f !== null);
-});
 
 // Edit actions similar to Create
 const addOrderCost = () => {
@@ -272,9 +355,7 @@ const addOrderCost = () => {
         driver_id: '',
         description: '',
         order_cost_details: [
-            { name: 'Origin Charge', amount: 0, description: '' },
-            { name: 'Freight Charge', amount: 0, description: '' },
-            { name: 'Destination Charge', amount: 0, description: '' },
+            { name: '', amount: 0, description: '' },
         ],
     });
 };
@@ -552,22 +633,99 @@ const submit = () => {
                             </CardDescription>
                         </CardHeader>
                         <CardContent class="space-y-4 p-8">
+                            <!-- Row 1: ETD + ETA -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="space-y-2">
-                                    <Label for="etd">Estimated Time of Departure (ETD) *</Label>
-                                    <Input id="etd" v-model="form.etd" type="date"
-                                        :class="{ 'border-red-500': form.errors.etd }" />
-                                    <p v-if="form.errors.etd" class="text-sm text-red-600">
-                                        {{ form.errors.etd }}
+                                    <Label for="etd_est">ETD *</Label>
+                                    <Input id="etd_est" v-model="form.etd_est" type="date"
+                                        :class="{ 'border-red-500': form.errors.etd_est }" />
+                                    <p v-if="form.errors.etd_est" class="text-sm text-red-600">
+                                        {{ form.errors.etd_est }}
                                     </p>
                                 </div>
 
                                 <div class="space-y-2">
-                                    <Label for="eta">Estimated Time of Arrival (ETA) *</Label>
-                                    <Input id="eta" v-model="form.eta" type="date"
-                                        :class="{ 'border-red-500': form.errors.eta }" />
-                                    <p v-if="form.errors.eta" class="text-sm text-red-600">
-                                        {{ form.errors.eta }}
+                                    <Label for="eta_est">ETA (Auto)</Label>
+                                    <Input
+                                        id="eta_est"
+                                        v-model="form.eta_est"
+                                        type="datetime-local"
+                                        disabled
+                                        :class="{ 'border-red-500': form.errors.eta_est }"
+                                    />
+                                    <p v-if="form.errors.eta_est" class="text-sm text-red-600">
+                                        {{ form.errors.eta_est }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Row 2: SLA type + SLA value -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label>SLA Type</Label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <Button
+                                            type="button"
+                                            :variant="slaType === 'day' ? 'default' : 'outline'"
+                                            @click="slaType = 'day'"
+                                            class="h-10"
+                                        >
+                                            Day
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            :variant="slaType === 'hour' ? 'default' : 'outline'"
+                                            @click="slaType = 'hour'"
+                                            class="h-10"
+                                        >
+                                            Hour
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <template v-if="slaType === 'day'">
+                                        <Label for="sla_days">Jumlah Hari *</Label>
+                                        <Input
+                                            id="sla_days"
+                                            v-model.number="slaDays"
+                                            type="number"
+                                            min="0"
+                                            step="0.1"
+                                            placeholder="Contoh: 2,5"
+                                        />
+                                    </template>
+                                    <template v-else>
+                                        <Label for="sla_time">Jumlah Jam *</Label>
+                                        <Input
+                                            id="sla_time"
+                                            v-model.number="slaTime"
+                                            type="number"
+                                            min="0"
+                                            step="0.5"
+                                            placeholder="Contoh: 5"
+                                        />
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- Row 3: Actuals -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="space-y-2">
+                                    <Label for="etd_act">ETD Actual (ETA Pool)</Label>
+                                    <Input id="etd_act" v-model="form.etd_act" type="datetime-local"
+                                        :class="{ 'border-red-500': form.errors.etd_act }" />
+                                    <p v-if="form.errors.etd_act" class="text-sm text-red-600">
+                                        {{ form.errors.etd_act }}
+                                    </p>
+                                </div>
+
+                                <div class="space-y-2">
+                                    <Label for="eta_act">ETA Actual</Label>
+                                    <Input id="eta_act" v-model="form.eta_act" type="datetime-local"
+                                        :class="{ 'border-red-500': form.errors.eta_act }" />
+                                    <p v-if="form.errors.eta_act" class="text-sm text-red-600">
+                                        {{ form.errors.eta_act }}
                                     </p>
                                 </div>
                             </div>
@@ -593,15 +751,6 @@ const submit = () => {
                                 </div>
                             </div>
 
-                            <div class="space-y-2">
-                                <Label for="distance">Distance (km) *</Label>
-                                <Input id="distance" v-model.number="form.distance" type="number" min="0"
-                                    placeholder="Enter distance in kilometers"
-                                    :class="{ 'border-red-500': form.errors.distance }" />
-                                <p v-if="form.errors.distance" class="text-sm text-red-600">
-                                    {{ form.errors.distance }}
-                                </p>
-                            </div>
                         </CardContent>
                     </Card>
 
@@ -796,8 +945,15 @@ const submit = () => {
                                             class="p-4 bg-white/50 rounded-lg border border-emerald-100/50">
                                             <div class="flex items-center space-x-3 mb-3">
                                                 <div class="flex-1">
-                                                    <Input v-model="detail.name" placeholder="Cost name"
-                                                        class="transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300" />
+                                                    <select
+                                                        v-model="detail.name"
+                                                        class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300"
+                                                    >
+                                                        <option value="">Pilih cost name</option>
+                                                        <option value="Uang Jalan">Uang Jalan</option>
+                                                        <option value="Pelabuhan">Pelabuhan</option>
+                                                        <option value="Lain - lain">Lain - lain</option>
+                                                    </select>
                                                 </div>
                                                 <div class="w-36">
                                                     <Input v-model.number="detail.amount" type="number"

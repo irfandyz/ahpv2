@@ -17,6 +17,7 @@ use App\Models\VendorOrderCredit;
 use App\Models\VendorOrderCreditCostOrder;
 use App\Models\VendorOrderCreditDetail;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,10 @@ class LogisticsExcelImportController extends Controller
         ]);
     }
 
-    public function importVendors(Request $request)
+    /**
+     * Pratinjau per baris: Pendapatan (sales) vs biaya internal per kolom + biaya vendor, tanpa menyimpan ke DB.
+     */
+    public function preview(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'file' => 'required|file|max:51200|mimes:xlsx',
@@ -59,7 +63,7 @@ class LogisticsExcelImportController extends Controller
 
         $sheetName = $validated['sheet'];
         if ($sheetName !== 'Sheet1') {
-            return back()->withErrors(['sheet' => 'Sync vendor hanya tersedia untuk sheet: Sheet1.']);
+            return response()->json(['message' => 'Import sheet ini hanya mendukung template: Sheet1.'], 422);
         }
 
         $path = $request->file('file')->getRealPath();
@@ -69,45 +73,88 @@ class LogisticsExcelImportController extends Controller
 
         $sheet = $spreadsheet->getSheetByName($sheetName);
         if (! $sheet) {
-            return back()->withErrors(['file' => 'Sheet tidak ditemukan di file XLSX.']);
+            return response()->json(['message' => 'Sheet tidak ditemukan di file XLSX.'], 422);
         }
 
         $highestRow = $sheet->getHighestDataRow();
         $highestCol = $sheet->getHighestDataColumn();
         $headerLine = $this->detectHeaderRow($sheet, $highestCol, $highestRow);
-        $headerRow = $sheet->rangeToArray("A{$headerLine}:{$highestCol}{$headerLine}", null, false, true, false)[0] ?? [];
+        $headerRow = $this->sheetRowToArray($sheet, $headerLine, $highestCol, calculateFormulas: false);
         $headerMap = $this->buildHeaderMap($headerRow);
 
-        $created = 0;
-        $seen = 0;
-
-        DB::transaction(function () use ($sheet, $highestRow, $highestCol, $headerMap, $headerLine, &$created, &$seen) {
-            for ($row = $headerLine + 1; $row <= $highestRow; $row++) {
-                $values = $sheet->rangeToArray("A{$row}:{$highestCol}{$row}", null, false, true, false)[0] ?? [];
-
-                $vendorCandidates = array_filter([
-                    $this->cellByAny($values, $headerMap, ['Nama Vendor', 'Nama Vendor 2', 'VENDOR']),
-                    $this->cellByAny($values, $headerMap, ['Nama Vendor 2', 'Nama Vendor']),
-                ]);
-
-                foreach ($vendorCandidates as $name) {
-                    $name = trim($name);
-                    if ($name === '') {
-                        continue;
-                    }
-                    $seen++;
-                    $vendor = Vendor::query()->firstOrCreate(
-                        ['company' => $name],
-                        self::VENDOR_DEFAULTS
-                    );
-                    if ($vendor->wasRecentlyCreated) {
-                        $created++;
-                    }
-                }
+        $requiredColumns = ['Tgl Perjalanan', 'Origin', 'Destinasi', 'Rute', 'Customer', 'Pendapatan'];
+        foreach ($requiredColumns as $col) {
+            if (! array_key_exists($this->normalizeHeader($col), $headerMap)) {
+                return response()->json([
+                    'message' => "Kolom wajib '{$col}' tidak ditemukan di sheet template.",
+                ], 422);
             }
-        });
+        }
 
-        return redirect()->back()->with('success', "Sync vendor selesai. Created: {$created} (from {$seen} occurrences).");
+        $rows = [];
+        $skipped = [];
+        $totals = [
+            'importable_rows' => 0,
+            'skipped_rows' => 0,
+            'sum_sales' => 0,
+            'sum_internal_cost' => 0,
+            'sum_vendor_cost' => 0,
+            'sum_total_cost' => 0,
+        ];
+
+        for ($row = $headerLine + 1; $row <= $highestRow; $row++) {
+            // Hitung rumus Excel agar Biaya Vendor / Pendapatan yang berupa formula sesuai file
+            $values = $this->sheetRowToArray($sheet, $row, $highestCol, calculateFormulas: true);
+
+            $customerName = $this->cell($values, $headerMap, 'Customer');
+            $origin = $this->cell($values, $headerMap, 'Origin');
+            $destination = $this->cell($values, $headerMap, 'Destinasi');
+            $route = $this->cell($values, $headerMap, 'Rute');
+            $money = $this->parseRowMoneyTotals($values, $headerMap);
+            $sales = $money['sales'];
+
+            if ($customerName === '' || $origin === '' || $destination === '' || $route === '' || $sales <= 0) {
+                $skipped[] = [
+                    'excel_row' => $row,
+                    'reason' => 'missing_required_fields_or_non_positive_sales',
+                    'customer' => $customerName,
+                    'sales' => $sales,
+                ];
+                $totals['skipped_rows']++;
+
+                continue;
+            }
+
+            $totals['importable_rows']++;
+            $totals['sum_sales'] += $sales;
+            $totals['sum_internal_cost'] += $money['internal_total'];
+            $totals['sum_vendor_cost'] += $money['vendor_cost'];
+            $totals['sum_total_cost'] += $money['total_cost'];
+
+            $rows[] = [
+                'excel_row' => $row,
+                'customer' => $customerName,
+                'origin' => $origin,
+                'destination' => $destination,
+                'route' => $route,
+                'sales' => $sales,
+                'cost' => [
+                    'internal_lines' => $money['internal_lines'],
+                    'internal_total' => $money['internal_total'],
+                    'vendor' => $money['vendor_cost'],
+                    'total' => $money['total_cost'],
+                ],
+                'margin' => $sales - $money['total_cost'],
+            ];
+        }
+
+        return response()->json([
+            'sheet' => $sheetName,
+            'header_row' => $headerLine,
+            'totals' => $totals,
+            'rows' => $rows,
+            'skipped' => $skipped,
+        ]);
     }
 
     public function import(Request $request)
@@ -137,7 +184,7 @@ class LogisticsExcelImportController extends Controller
         $highestRow = $sheet->getHighestDataRow();
         $highestCol = $sheet->getHighestDataColumn();
         $headerLine = $this->detectHeaderRow($sheet, $highestCol, $highestRow);
-        $headerRow = $sheet->rangeToArray("A{$headerLine}:{$highestCol}{$headerLine}", null, false, true, false)[0] ?? [];
+        $headerRow = $this->sheetRowToArray($sheet, $headerLine, $highestCol, calculateFormulas: false);
 
         $headerMap = $this->buildHeaderMap($headerRow);
 
@@ -173,13 +220,14 @@ class LogisticsExcelImportController extends Controller
             &$skipped
         ) {
             for ($row = $headerLine + 1; $row <= $highestRow; $row++) {
-                $values = $sheet->rangeToArray("A{$row}:{$highestCol}{$row}", null, false, true, false)[0] ?? [];
+                $values = $this->sheetRowToArray($sheet, $row, $highestCol, calculateFormulas: true);
 
                 $customerName = $this->cell($values, $headerMap, 'Customer');
                 $origin = $this->cell($values, $headerMap, 'Origin');
                 $destination = $this->cell($values, $headerMap, 'Destinasi');
                 $route = $this->cell($values, $headerMap, 'Rute');
-                $sales = (int) round($this->toNumber($this->cell($values, $headerMap, 'Pendapatan', false)));
+                $money = $this->parseRowMoneyTotals($values, $headerMap);
+                $sales = $money['sales'];
 
                 if ($customerName === '' || $origin === '' || $destination === '' || $route === '' || $sales <= 0) {
                     $skipped++;
@@ -204,11 +252,18 @@ class LogisticsExcelImportController extends Controller
                     ]
                 );
 
-                $vendorName = $this->cellByAny($values, $headerMap, ['Nama Vendor', 'Nama Vendor 2', 'VENDOR']);
+                $vendorName = $this->cell($values, $headerMap, 'Nama Vendor');
+                $vendorCost = $money['vendor_cost'];
                 $vendor = null;
                 if ($vendorName !== '') {
                     $vendor = Vendor::query()->firstOrCreate(
                         ['company' => $vendorName],
+                        self::VENDOR_DEFAULTS
+                    );
+                } elseif ($vendorCost > 0) {
+                    // Biaya vendor ada tapi nama kosong: vendor placeholder (nomor baris Excel tidak disimpan ke sistem)
+                    $vendor = Vendor::query()->firstOrCreate(
+                        ['company' => 'Import Vendor (Unnamed)'],
                         self::VENDOR_DEFAULTS
                     );
                 }
@@ -253,39 +308,27 @@ class LogisticsExcelImportController extends Controller
                     'origin' => $origin,
                     'destination' => $destination,
                     'distance' => 0,
-                    'description' => $this->cell($values, $headerMap, 'Cargo Manifest') ?: 'Imported',
+                    'description' => 'Imported',
                     'sales_amount' => $sales,
                     'created_by' => Auth::id() ?: 1,
                     'created_at' => $travelDate ?? now(),
                     'updated_at' => $travelDate ?? now(),
                 ]);
 
-                // Internal cost (fleet) details
-                $internalCostMap = [
-                    'Uang Jalan' => 'Uang Jalan',
-                    'Solar' => 'Solar',
-                    'Tol' => 'Tol',
-                    'Pelabuhan' => 'Pelabuhan',
-                    'Lain-lain' => 'Lain-lain',
-                    'Sewa Truck' => 'Sewa Truck',
-                ];
-                $internalTotal = 0;
+                // Tanggal bisnis kredit/debit = ETA order (sama persis kolom orders.eta); timestamp DB = saat import
+                $paymentDateOnEta = Carbon::parse($order->eta)->startOfDay();
+                $importTimestamp = now();
+
+                $internalTotal = $money['internal_total'];
                 $internalDetails = [];
-                foreach ($internalCostMap as $col => $label) {
-                    if (! isset($headerMap[$this->normalizeHeader($col)])) {
-                        continue;
-                    }
-                    $amt = (int) round($this->toNumber($this->cell($values, $headerMap, $col, false)));
-                    if ($amt > 0) {
-                        $internalTotal += $amt;
-                        $internalDetails[] = ['name' => $label, 'amount' => $amt];
-                    }
+                foreach ($money['internal_lines'] as $label => $amt) {
+                    $internalDetails[] = ['name' => $label, 'amount' => $amt];
                 }
 
                 if ($internalTotal > 0) {
                     $fleetCost = OrderCost::query()->create([
                         'order_id' => $order->id,
-                        'moda' => $this->cell($values, $headerMap, 'MOT (MODE OF TRANSPORTATION)') ?: 'LAND',
+                        'moda' => 'LAND',
                         'type_unit' => 'unit',
                         'type' => 'fleet',
                         'vendor_id' => null,
@@ -309,11 +352,10 @@ class LogisticsExcelImportController extends Controller
                 }
 
                 // Vendor cost (if available)
-                $vendorCost = (int) round($this->toNumber($this->cell($values, $headerMap, 'Biaya Vendor', false)));
                 if ($vendor && $vendorCost > 0) {
                     $vendorCostModel = OrderCost::query()->create([
                         'order_id' => $order->id,
-                        'moda' => $this->cell($values, $headerMap, 'MOT (MODE OF TRANSPORTATION)') ?: 'LAND',
+                        'moda' => 'LAND',
                         'type_unit' => 'unit',
                         'type' => 'vendor',
                         'vendor_id' => $vendor->id,
@@ -333,103 +375,131 @@ class LogisticsExcelImportController extends Controller
                         'updated_at' => $travelDate ?? now(),
                     ]);
 
-                    // Create Vendor Order Credit + payment snapshot if columns exist
                     $credit = VendorOrderCredit::query()->create([
-                        'invoice_number' => 'VOC-IMP-'.now()->format('Ym').'-'.Str::upper(Str::random(5)),
+                        'invoice_number' => $this->importVendorCreditNumber($row),
                         'total_cost' => $vendorCost,
                         'created_by' => Auth::id() ?: 1,
                         'status' => 'unpaid',
-                        'created_at' => $travelDate ?? now(),
-                        'updated_at' => $travelDate ?? now(),
+                        'created_at' => $importTimestamp,
+                        'updated_at' => $importTimestamp,
                     ]);
 
                     VendorOrderCreditCostOrder::query()->create([
                         'vendor_order_credit_id' => $credit->id,
                         'order_cost_id' => $vendorCostModel->id,
                         'total_cost' => $vendorCost,
-                        'created_at' => $travelDate ?? now(),
-                        'updated_at' => $travelDate ?? now(),
+                        'created_at' => $importTimestamp,
+                        'updated_at' => $importTimestamp,
                     ]);
 
-                    $vendorPaid = (int) round($this->toNumber($this->cell($values, $headerMap, 'Bayar', false)));
-                    $vendorDebt = (int) round($this->toNumber($this->cell($values, $headerMap, 'Hutang', false)));
-                    if ($vendorPaid > 0) {
-                        VendorOrderCreditDetail::query()->create([
-                            'vendor_order_credit_id' => $credit->id,
-                            'description' => 'Imported vendor payment',
-                            'date' => ($travelDate ?? now())->toDateString(),
-                            'amount' => $vendorPaid,
-                            'file' => null,
-                            'approved_by' => Auth::id() ?: 1,
-                            'approval_note' => 'Imported',
-                            'approval_file' => null,
-                            'approved_at' => ($travelDate ?? now())->toDateString(),
-                            'created_at' => $travelDate ?? now(),
-                            'updated_at' => $travelDate ?? now(),
-                        ]);
-                    }
-
-                    if ($vendorDebt <= 0 && $vendorPaid >= $vendorCost) {
-                        $credit->update(['status' => 'paid']);
-                    } elseif ($vendorPaid > 0 && $vendorPaid < $vendorCost) {
-                        $credit->update(['status' => 'partially_paid']);
-                    }
+                    // Import: lunaskan credit vendor (1 pembayaran = total biaya)
+                    VendorOrderCreditDetail::query()->create([
+                        'vendor_order_credit_id' => $credit->id,
+                        'description' => 'Pelunasan otomatis (import)',
+                        'date' => $paymentDateOnEta->toDateString(),
+                        'amount' => $vendorCost,
+                        'file' => null,
+                        'approved_by' => Auth::id() ?: 1,
+                        'approval_note' => 'Imported',
+                        'approval_file' => null,
+                        'approved_at' => $paymentDateOnEta->toDateString(),
+                        'created_at' => $importTimestamp,
+                        'updated_at' => $importTimestamp,
+                    ]);
+                    $credit->update(['status' => 'paid']);
                 }
 
-                // Invoice from sheet
-                $invoiceNo = $this->cell($values, $headerMap, 'No Invoice');
-                $invoiceDate = $this->toDate($this->cell($values, $headerMap, 'Tgl Invoice', false)) ?? $travelDate ?? now();
-                $paidDate = $this->toDate($this->cell($values, $headerMap, 'Tgl Pelunasan', false));
-                $paidAmount = (int) round($this->toNumber($this->cell($values, $headerMap, 'Nominal', false)));
-
-                if ($invoiceNo === '') {
-                    $invoiceNo = 'IMP-INV-'.now()->format('Ym').'-'.Str::upper(Str::random(5));
-                }
+                // Invoice: tanggal faktur = ETA order; debit: tanggal pembayaran = ETA order; created_at = waktu import
+                $invoiceNo = $this->importInvoiceNumber($row);
 
                 $invoice = Invoice::query()->create([
                     'invoice_number' => $invoiceNo,
-                    'date' => $invoiceDate->toDateString(),
+                    'date' => $paymentDateOnEta->toDateString(),
                     'customer_id' => $customer->id,
                     'total_amount' => $sales,
                     'type' => 'term_of_payment',
-                    'status' => 'pending',
+                    'status' => 'paid',
                     'due_date' => 30,
                     'description' => 'Imported from XLSX',
-                    'created_at' => $invoiceDate,
-                    'updated_at' => $invoiceDate,
+                    'created_at' => $importTimestamp,
+                    'updated_at' => $importTimestamp,
                 ]);
 
                 $invoice->orders()->attach($order->id, [
                     'amount' => $sales,
                     'unit' => 'job',
                     'description' => 'Imported',
-                    'created_at' => $invoiceDate,
-                    'updated_at' => $invoiceDate,
+                    'created_at' => $importTimestamp,
+                    'updated_at' => $importTimestamp,
                 ]);
 
-                if ($paidAmount > 0) {
-                    InvoiceDebit::query()->create([
-                        'invoice_id' => $invoice->id,
-                        'file' => null,
-                        'description' => 'Imported payment',
-                        'date' => ($paidDate ?? $invoiceDate)->toDateString(),
-                        'amount' => $paidAmount,
-                        'created_at' => $invoiceDate,
-                        'updated_at' => $invoiceDate,
-                    ]);
-                }
-
-                if ($paidAmount >= $sales && $sales > 0) {
-                    $invoice->update(['status' => 'paid']);
-                } elseif ($paidAmount > 0 && $paidAmount < $sales) {
-                    $invoice->update(['status' => 'partially_paid']);
-                }
+                InvoiceDebit::query()->create([
+                    'invoice_id' => $invoice->id,
+                    'file' => null,
+                    'description' => 'Pelunasan otomatis (import)',
+                    'date' => $paymentDateOnEta->toDateString(),
+                    'amount' => $sales,
+                    'created_at' => $importTimestamp,
+                    'updated_at' => $importTimestamp,
+                ]);
 
                 $imported++;
             }
         });
 
         return redirect()->back()->with('success', "Import selesai. Imported: {$imported}, Skipped: {$skipped}.");
+    }
+
+    /**
+     * Pendapatan + biaya per kolom template (1 kolom Excel = 1 baris detail internal jika > 0).
+     *
+     * @return array{sales: int, internal_lines: array<string, int>, internal_total: int, vendor_cost: int, total_cost: int}
+     */
+    private function parseRowMoneyTotals(array $values, array $headerMap): array
+    {
+        $sales = $this->toMoneyInt($this->cell($values, $headerMap, 'Pendapatan', false));
+
+        $internalLines = [];
+        $internalTotal = 0;
+        foreach ($this->internalCostColumnMap() as $col => $label) {
+            if (! isset($headerMap[$this->normalizeHeader($col)])) {
+                continue;
+            }
+            $amt = $this->toMoneyInt($this->cell($values, $headerMap, $col, false));
+            if ($amt > 0) {
+                $internalLines[$label] = $amt;
+                $internalTotal = $internalTotal + $amt;
+            }
+        }
+
+        $vendorCost = $this->toMoneyInt($this->cellByFirstColumn($values, $headerMap, [
+            'Biaya Vendor',
+            'Biaya vendor',
+            'Vendor Cost',
+            'Total Vendor',
+        ], false));
+
+        return [
+            'sales' => $sales,
+            'internal_lines' => $internalLines,
+            'internal_total' => $internalTotal,
+            'vendor_cost' => $vendorCost,
+            'total_cost' => $internalTotal + $vendorCost,
+        ];
+    }
+
+    /**
+     * @return array<string, string> nama kolom Excel => label detail biaya internal
+     */
+    private function internalCostColumnMap(): array
+    {
+        return [
+            'Uang Jalan' => 'Uang Jalan',
+            'Solar' => 'Solar',
+            'Tol' => 'Tol',
+            'Pelabuhan' => 'Pelabuhan',
+            'Lain-lain' => 'Lain-lain',
+        ];
     }
 
     private function cell(array $values, array $headerMap, string $name, bool $forceString = true)
@@ -452,16 +522,31 @@ class LogisticsExcelImportController extends Controller
         return $v;
     }
 
-    private function cellByAny(array $values, array $headerMap, array $names): string
+    /**
+     * Ambil sel dari kolom pertama yang namanya cocok (header duplikat di kanan sheet tidak menimpa kolom data).
+     *
+     * @param  list<string>  $columnNames
+     */
+    private function cellByFirstColumn(array $values, array $headerMap, array $columnNames, bool $forceString = true): mixed
     {
-        foreach ($names as $name) {
-            $v = $this->cell($values, $headerMap, $name);
-            if (trim($v) !== '') {
-                return $v;
+        foreach ($columnNames as $name) {
+            $key = $this->normalizeHeader($name);
+            if (! array_key_exists($key, $headerMap)) {
+                continue;
             }
+
+            return $this->cell($values, $headerMap, $name, $forceString);
         }
 
-        return '';
+        return $forceString ? '' : null;
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function sheetRowToArray(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, int $row, string $highestCol, bool $calculateFormulas): array
+    {
+        return $sheet->rangeToArray("A{$row}:{$highestCol}{$row}", null, $calculateFormulas, false, false)[0] ?? [];
     }
 
     private function buildHeaderMap(array $headerRow): array
@@ -469,7 +554,7 @@ class LogisticsExcelImportController extends Controller
         $headerMap = [];
         foreach ($headerRow as $idx => $name) {
             $key = is_string($name) ? $this->normalizeHeader($name) : '';
-            if ($key !== '') {
+            if ($key !== '' && ! array_key_exists($key, $headerMap)) {
                 $headerMap[$key] = $idx;
             }
         }
@@ -481,7 +566,7 @@ class LogisticsExcelImportController extends Controller
     {
         $maxScan = min(10, $highestRow);
         for ($candidate = 1; $candidate <= $maxScan; $candidate++) {
-            $row = $sheet->rangeToArray("A{$candidate}:{$highestCol}{$candidate}", null, false, true, false)[0] ?? [];
+            $row = $this->sheetRowToArray($sheet, $candidate, $highestCol, calculateFormulas: false);
             $map = $this->buildHeaderMap($row);
             if (
                 isset($map[$this->normalizeHeader('Tgl Perjalanan')]) &&
@@ -506,6 +591,32 @@ class LogisticsExcelImportController extends Controller
         return Str::lower($v);
     }
 
+    /**
+     * Paksa nominal menjadi integer sebelum dijumlahkan/disimpan (hindari string dari Excel / JSON).
+     */
+    private function toMoneyInt(mixed $raw): int
+    {
+        if ($raw === null || $raw === '') {
+            return 0;
+        }
+
+        if (is_bool($raw)) {
+            return 0;
+        }
+
+        if (is_int($raw)) {
+            return $raw;
+        }
+
+        if (is_float($raw)) {
+            return is_finite($raw) ? (int) round($raw) : 0;
+        }
+
+        $n = $this->toNumber($raw);
+
+        return is_finite($n) ? (int) round($n) : 0;
+    }
+
     private function toNumber(mixed $raw): float
     {
         if ($raw === null) {
@@ -527,6 +638,11 @@ class LogisticsExcelImportController extends Controller
         // If it's already a plain decimal number (e.g. 3258387.0967742)
         if (preg_match('/^-?\\d+(?:\\.\\d+)?$/', $s)) {
             return (float) $s;
+        }
+
+        // English/Excel US grouping: 5,000,000 atau 5,000,000.50 (harus sebelum cabang titik Indonesia)
+        if (preg_match('/^-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?$/', $s)) {
+            return (float) str_replace(',', '', $s);
         }
 
         // Indonesian thousands format: 1.234.567 or 1.234.567,89
@@ -589,5 +705,18 @@ class LogisticsExcelImportController extends Controller
         }
 
         return 'one_way';
+    }
+
+    /**
+     * Nomor invoice unik per baris file (template tidak menyediakan No Invoice; nomor referensi Excel tidak dipakai).
+     */
+    private function importInvoiceNumber(int $excelRow): string
+    {
+        return 'IMP-INV-'.now()->format('Ymd').'-R'.$excelRow.'-'.Str::lower(Str::random(8));
+    }
+
+    private function importVendorCreditNumber(int $excelRow): string
+    {
+        return 'IMP-VOC-'.now()->format('Ymd').'-R'.$excelRow.'-'.Str::lower(Str::random(8));
     }
 }

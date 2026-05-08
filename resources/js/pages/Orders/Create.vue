@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -160,11 +160,10 @@ const form = useForm({
     load: '',
     load_notes: '',
     sales_amount: 0,
-    etd: '',
-    eta: '',
+    etd_est: '',
+    eta_est: '',
     origin: '',
     destination: '',
-    distance: 0,
     description: '',
     order_costs: [
         {
@@ -178,14 +177,84 @@ const form = useForm({
             driver_id: '',
             description: '',
             order_cost_details: [
-                { name: 'Origin Charge', amount: 0, description: '' },
-                { name: 'Freight Charge', amount: 0, description: '' },
-                { name: 'Destination Charge', amount: 0, description: '' },
+                { name: '', amount: 0, description: '' },
             ],
         }
     ],
     attachments: [],
 });
+
+// SLA input logic:
+// - ETD: date only (stored as 00:00)
+// - SLA: either "day" (number) or "hour" (time duration within < 1 day)
+// - ETA (eta_est): disabled and auto-filled = ETD + SLA offset
+const slaType = ref<'day' | 'hour'>('day');
+const slaDays = ref<number | ''>('');
+const slaTime = ref<number | ''>(''); // Hours when slaType === 'hour'
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+const toDateTimeLocal = (d: Date) => {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const recalcEtaEst = () => {
+    if (!form.etd_est) {
+        form.eta_est = '';
+        return;
+    }
+
+    const etdDate = new Date(`${form.etd_est}T00:00:00`);
+    if (Number.isNaN(etdDate.getTime())) {
+        form.eta_est = '';
+        return;
+    }
+
+    if (slaType.value === 'day') {
+        if (slaDays.value === '' || slaDays.value === null || slaDays.value === undefined) {
+            form.eta_est = '';
+            return;
+        }
+        const days = Number(slaDays.value);
+        if (!Number.isFinite(days) || days < 0) {
+            form.eta_est = '';
+            return;
+        }
+
+        // day SLA uses midnight time (ETA = ETD + N days at 00:00)
+        const etaDate = new Date(etdDate.getTime() + days * 24 * 60 * 60 * 1000);
+        etaDate.setHours(0, 0, 0, 0);
+        form.eta_est = toDateTimeLocal(etaDate);
+        return;
+    }
+
+    // hour mode
+    if (slaTime.value === '' || slaTime.value === null || slaTime.value === undefined) {
+        form.eta_est = '';
+        return;
+    }
+    const hours = Number(slaTime.value);
+    if (!Number.isFinite(hours) || hours < 0) {
+        form.eta_est = '';
+        return;
+    }
+    const etaDate = new Date(etdDate.getTime() + hours * 60 * 60 * 1000);
+    form.eta_est = toDateTimeLocal(etaDate);
+};
+
+// Auto-switch: when user inputs SLA day < 1, switch to hour mode
+watch(slaDays, (v) => {
+    if (slaType.value !== 'day') return;
+    if (v === '' || v === null || v === undefined) return;
+    const days = Number(v);
+    if (!Number.isFinite(days)) return;
+    if (days > 0 && days < 1) {
+        slaTime.value = Math.round(days * 24 * 10) / 10;
+        slaType.value = 'hour';
+    }
+});
+
+watch([() => form.etd_est, slaType, slaDays, slaTime], recalcEtaEst);
 
 const routeTypeOptions = [
     { value: 'one_way', label: 'One Way' },
@@ -212,33 +281,6 @@ const selectedConsignee = computed(() => {
     return props.consignees.find(consignee => consignee.id === parseInt(form.consignee_id));
 });
 
-const selectedVendor = computed(() => {
-    return (form.order_costs as OrderCost[]).map(orderCost => {
-        if (orderCost.type === 'vendor' && orderCost.vendor_id) {
-            return props.vendors.find(vendor => vendor.id === parseInt(orderCost.vendor_id));
-        }
-        return null;
-    }).filter((vendor): vendor is Vendor => vendor !== null);
-});
-
-const selectedFleet = computed(() => {
-    return (form.order_costs as OrderCost[]).map(orderCost => {
-        if (orderCost.type === 'fleet' && orderCost.fleet_id) {
-            const fleet = props.fleets.find(fleet => fleet.id === parseInt(orderCost.fleet_id));
-            if (fleet) {
-                // Add selected driver information to fleet
-                const selectedDriver = orderCost.driver_id ? 
-                    props.drivers.find(driver => driver.id === parseInt(orderCost.driver_id)) : null;
-                return {
-                    ...fleet,
-                    selectedDriver: selectedDriver
-                };
-            }
-        }
-        return null;
-    }).filter((fleet) => fleet !== null);
-});
-
 const addOrderCost = () => {
     (form.order_costs as OrderCost[]).push({
         moda: '',
@@ -251,9 +293,7 @@ const addOrderCost = () => {
         driver_id: '',
         description: '',
         order_cost_details: [
-            { name: 'Origin Charge', amount: 0, description: '' },
-            { name: 'Freight Charge', amount: 0, description: '' },
-            { name: 'Destination Charge', amount: 0, description: '' },
+            { name: '', amount: 0, description: '' },
         ],
     });
 };
@@ -290,7 +330,7 @@ const removeAttachment = (index: number) => {
 };
 
 // Price List Dialog Functions
-const openPriceListDialog = async (vendorId: string, costIndex: number) => {
+const openPriceListDialog = async (vendorId: string) => {
     const vendor = props.vendors.find(v => v.id === parseInt(vendorId));
     if (!vendor) return;
     
@@ -300,7 +340,6 @@ const openPriceListDialog = async (vendorId: string, costIndex: number) => {
     showPriceListDialog.value = true;
     
     try {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         const response = await fetch(route('vendors.show', vendor.id), {
             headers: {
                 'Accept': 'application/json',
@@ -363,8 +402,15 @@ const getFileIcon = (type: string) => {
     }
 };
 
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
 const getCostTotal = (orderCost: OrderCost) => {
-    return orderCost.order_cost_details.reduce((total, detail) => total + detail.amount, 0);
+    return orderCost.order_cost_details.reduce((total, detail) => total + moneyInt(detail.amount), 0);
 };
 
 const getGrandTotal = () => {
@@ -375,7 +421,7 @@ const getGrandTotal = () => {
 
 const getMarginAmount = () => {
     const grandTotal = getGrandTotal();
-    const salesAmount = form.sales_amount || 0;
+    const salesAmount = moneyInt(form.sales_amount);
     return salesAmount - grandTotal;
 };
 
@@ -421,8 +467,9 @@ const generateOrderNumber = async () => {
             const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
             form.order_number = `ORD-${year}${month}${day}-${random}`;
         }
-    } catch (error) {
+    } catch (e) {
         // Fallback if API fails
+        console.error(e);
         const now = new Date();
         const year = now.getFullYear();
         const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -818,35 +865,87 @@ generateOrderNumber();
                         </CardDescription>
                     </CardHeader>
                     <CardContent class="space-y-4">
+                        <!-- Row 1: ETD + ETA -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div class="space-y-2">
-                                <Label for="etd">Estimated Time of Departure (ETD) *</Label>
+                                <Label for="etd_est">ETD *</Label>
                                 <Input
-                                    id="etd"
-                                    v-model="form.etd"
+                                    id="etd_est"
+                                    v-model="form.etd_est"
                                     type="date"
-                                    :class="{ 'border-red-500': form.errors.etd }"
+                                    :class="{ 'border-red-500': form.errors.etd_est }"
                                 />
-                                <p v-if="form.errors.etd" class="text-sm text-red-600">
-                                    {{ form.errors.etd }}
+                                <p v-if="form.errors.etd_est" class="text-sm text-red-600">
+                                    {{ form.errors.etd_est }}
                                 </p>
                             </div>
-                            
+
                             <div class="space-y-2">
-                                <Label for="eta">Estimated Time of Arrival (ETA) *</Label>
+                                <Label for="eta_est">ETA (Auto)</Label>
                                 <Input
-                                    id="eta"
-                                    v-model="form.eta"
-                                    type="date"
-                                    :class="{ 'border-red-500': form.errors.eta }"
+                                    id="eta_est"
+                                    v-model="form.eta_est"
+                                    type="datetime-local"
+                                    disabled
+                                    :class="{ 'border-red-500': form.errors.eta_est }"
                                 />
-                                <p v-if="form.errors.eta" class="text-sm text-red-600">
-                                    {{ form.errors.eta }}
+                                <p v-if="form.errors.eta_est" class="text-sm text-red-600">
+                                    {{ form.errors.eta_est }}
                                 </p>
                             </div>
                         </div>
 
+                        <!-- Row 2: SLA type + SLA value -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="space-y-2">
+                                <Label>SLA Type</Label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <Button
+                                        type="button"
+                                        :variant="slaType === 'day' ? 'default' : 'outline'"
+                                        @click="slaType = 'day'"
+                                        class="h-10"
+                                    >
+                                        Day
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        :variant="slaType === 'hour' ? 'default' : 'outline'"
+                                        @click="slaType = 'hour'"
+                                        class="h-10"
+                                    >
+                                        Hour
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <template v-if="slaType === 'day'">
+                                    <Label for="sla_days">Jumlah Hari *</Label>
+                                    <Input
+                                        id="sla_days"
+                                        v-model.number="slaDays"
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder="Contoh: 2,5"
+                                    />
+                                </template>
+                                <template v-else>
+                                    <Label for="sla_time">Jumlah Jam *</Label>
+                                    <Input
+                                        id="sla_time"
+                                        v-model.number="slaTime"
+                                        type="number"
+                                        min="0"
+                                        step="0.5"
+                                        placeholder="Contoh: 5"
+                                    />
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                             <div class="space-y-2">
                                 <Label for="origin">Origin Location *</Label>
                                 <Input
@@ -876,20 +975,6 @@ generateOrderNumber();
                             </div>
                         </div>
 
-                        <div class="space-y-2">
-                            <Label for="distance">Distance (km) *</Label>
-                            <Input
-                                id="distance"
-                                v-model.number="form.distance"
-                                type="number"
-                                min="0"
-                                placeholder="Enter distance in kilometers"
-                                :class="{ 'border-red-500': form.errors.distance }"
-                            />
-                            <p v-if="form.errors.distance" class="text-sm text-red-600">
-                                {{ form.errors.distance }}
-                            </p>
-                        </div>
                     </CardContent>
                 </Card>
 
@@ -1120,7 +1205,7 @@ generateOrderNumber();
                                             </h4>
                                             <Button
                                                 type="button"
-                                                @click="openPriceListDialog(orderCost.vendor_id, costIndex)"
+                                                @click="openPriceListDialog(orderCost.vendor_id)"
                                                 variant="outline"
                                                 size="sm"
                                                 class="h-7 px-3 text-xs border-purple-300 hover:bg-purple-100 hover:border-purple-400"
@@ -1221,12 +1306,16 @@ generateOrderNumber();
                                     <div v-for="(detail, detailIndex) in orderCost.order_cost_details" :key="detailIndex" class="p-4 bg-white/50 rounded-lg border border-emerald-100/50">
                                         <div class="flex items-center space-x-3 mb-3">
                                             <div class="flex-1">
-                                                <Input
+                                                <select
                                                     v-model="detail.name"
-                                                    placeholder="Cost name"
-                                                    class="transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300"
+                                                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-all duration-300 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 hover:border-gray-300"
                                                     :class="{ 'border-red-500 focus:ring-red-500/20': getError(`order_costs.${costIndex}.order_cost_details.${detailIndex}.name`) }"
-                                                />
+                                                >
+                                                    <option value="">Pilih cost name</option>
+                                                    <option value="Uang Jalan">Uang Jalan</option>
+                                                    <option value="Pelabuhan">Pelabuhan</option>
+                                                    <option value="Lain - lain">Lain - lain</option>
+                                                </select>
                                                 <p v-if="getError(`order_costs.${costIndex}.order_cost_details.${detailIndex}.name`)" class="text-xs text-red-600 flex items-center mt-1 animate-pulse">
                                                     <span class="w-1 h-1 bg-red-500 rounded-full mr-1"></span>
                                                     {{ getError(`order_costs.${costIndex}.order_cost_details.${detailIndex}.name`) }}

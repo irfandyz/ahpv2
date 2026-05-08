@@ -47,6 +47,8 @@ Route::middleware(['auth', 'order.crud'])->group(function () {
     Route::get('api/orders/generate-order-number', [App\Http\Controllers\OrderController::class, 'generateOrderNumber'])->name('api.orders.generate-order-number');
     Route::get('orders/{order}/edit', [App\Http\Controllers\OrderController::class, 'edit'])->name('orders.edit');
     Route::put('orders/{order}', [App\Http\Controllers\OrderController::class, 'update'])->name('orders.update');
+    Route::patch('orders/{order}/status', [App\Http\Controllers\OrderController::class, 'updateStatus'])->name('orders.update-status');
+    Route::patch('orders/{order}/schedule', [App\Http\Controllers\OrderController::class, 'updateSchedule'])->name('orders.update-schedule');
     Route::delete('orders/{order}', [App\Http\Controllers\OrderController::class, 'destroy'])->name('orders.destroy');
     Route::patch('orders/{order}/forward', [App\Http\Controllers\OrderController::class, 'forward'])->name('orders.forward');
     Route::patch('orders/{order}/complete', [App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
@@ -81,8 +83,8 @@ Route::middleware(['auth', 'invoice.access'])->group(function () {
     Route::get('reports/profit-loss/export-pdf', [App\Http\Controllers\ProfitLossReportController::class, 'exportPdf'])->name('reports.profit-loss.export-pdf');
 
     Route::get('imports/logistics', [App\Http\Controllers\LogisticsExcelImportController::class, 'index'])->name('imports.logistics.index');
+    Route::post('imports/logistics/preview', [App\Http\Controllers\LogisticsExcelImportController::class, 'preview'])->name('imports.logistics.preview');
     Route::post('imports/logistics', [App\Http\Controllers\LogisticsExcelImportController::class, 'import'])->name('imports.logistics.import');
-    Route::post('imports/logistics/vendors', [App\Http\Controllers\LogisticsExcelImportController::class, 'importVendors'])->name('imports.logistics.import-vendors');
 });
 
 // Master Data Routes - CRUD Access (developer, operator, sales, manager_operation)
@@ -259,19 +261,6 @@ Route::middleware(['auth', 'overhead.access'])->group(function () {
     Route::put('overhead-categories/{overheadCategory}', [App\Http\Controllers\OverheadCategoryController::class, 'update'])->name('overhead-categories.update');
     Route::delete('overhead-categories/{overheadCategory}', [App\Http\Controllers\OverheadCategoryController::class, 'destroy'])->name('overhead-categories.destroy');
 
-    Route::get('employees', [App\Http\Controllers\EmployeeController::class, 'index'])->name('employees.index');
-    Route::post('employees', [App\Http\Controllers\EmployeeController::class, 'store'])->name('employees.store');
-    Route::put('employees/{employee}', [App\Http\Controllers\EmployeeController::class, 'update'])->name('employees.update');
-    Route::delete('employees/{employee}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->name('employees.destroy');
-
-    Route::post('employees/positions', [App\Http\Controllers\EmployeeController::class, 'storePosition'])->name('employees.positions.store');
-    Route::put('employees/positions/{position}', [App\Http\Controllers\EmployeeController::class, 'updatePosition'])->name('employees.positions.update');
-    Route::delete('employees/positions/{position}', [App\Http\Controllers\EmployeeController::class, 'destroyPosition'])->name('employees.positions.destroy');
-
-    Route::get('payrolls', [App\Http\Controllers\PayrollController::class, 'index'])->name('payrolls.index');
-    Route::post('payrolls/generate', [App\Http\Controllers\PayrollController::class, 'generate'])->name('payrolls.generate');
-    Route::put('payrolls/{payroll}', [App\Http\Controllers\PayrollController::class, 'update'])->name('payrolls.update');
-    Route::delete('payrolls/{payroll}', [App\Http\Controllers\PayrollController::class, 'destroy'])->name('payrolls.destroy');
 });
 
 require __DIR__.'/settings.php';

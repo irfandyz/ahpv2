@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +33,7 @@ import {
     Filter,
     ChevronUp,
     Download,
+    Clock3,
 } from 'lucide-vue-next';
 import { type BreadcrumbItem } from '@/types';
 import { useRole } from '@/composables/useRole';
@@ -44,9 +45,10 @@ interface Order {
     payment_status?: string;
     route_type?: string;
     load?: string;
-    distance: number;
-    etd: string;
-    eta: string;
+    etd_est: string;
+    etd_act?: string | null;
+    eta_est: string;
+    eta_act?: string | null;
     origin: string;
     destination: string;
     description?: string;
@@ -123,6 +125,129 @@ const orderToCancel = ref<Order | null>(null);
 const isCancelling = ref(false);
 const cancelCharge = ref('');
 
+const showScheduleDialog = ref(false);
+const orderToEditSchedule = ref<Order | null>(null);
+const scheduleForm = useForm({
+    etd_est: '',
+    etd_act: '',
+    eta_est: '',
+    eta_act: '',
+    origin: '',
+    destination: '',
+    description: '',
+});
+
+// SLA input logic matching Create.vue
+const slaTypeEst = ref<'day' | 'hour'>('day');
+const slaTypeAct = ref<'day' | 'hour'>('day');
+const slaDaysEst = ref<number | ''>('');
+const slaTimeEst = ref<number | ''>(''); // Hours
+const slaDaysAct = ref<number | ''>('');
+const slaTimeAct = ref<number | ''>(''); // Hours
+
+const showStatusDialog = ref(false);
+const orderToUpdateStatus = ref<Order | null>(null);
+const statusForm = useForm({
+    status: '',
+});
+
+const openStatusDialog = (order: Order) => {
+    orderToUpdateStatus.value = order;
+    statusForm.status = order.status;
+    showStatusDialog.value = true;
+};
+
+const closeStatusDialog = () => {
+    showStatusDialog.value = false;
+    orderToUpdateStatus.value = null;
+    statusForm.clearErrors();
+};
+
+const saveStatus = () => {
+    if (!orderToUpdateStatus.value) return;
+    statusForm.patch(route('orders.update-status', orderToUpdateStatus.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeStatusDialog(),
+    });
+};
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+const toDateTimeLocal = (d: Date) => {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
+
+const calculateEta = (etdStr: string, slaType: 'day' | 'hour', slaDays: number | '', slaTime: number | '') => {
+    if (!etdStr) return '';
+
+    const etdBase = etdStr.includes('T') ? etdStr.split('T')[0] : etdStr;
+    const etdDate = new Date(`${etdBase}T00:00:00`);
+    
+    if (Number.isNaN(etdDate.getTime())) return '';
+
+    if (slaType === 'day') {
+        if (slaDays !== '' && slaDays !== null && slaDays >= 0) {
+            const etaDate = new Date(etdDate.getTime() + Number(slaDays) * 24 * 60 * 60 * 1000);
+            etaDate.setHours(0, 0, 0, 0);
+            return toDateTimeLocal(etaDate);
+        }
+    } else {
+        if (slaTime !== '' && slaTime !== null && slaTime >= 0) {
+            const hours = Number(slaTime);
+            if (Number.isFinite(hours)) {
+                const etaDate = new Date(etdDate.getTime() + hours * 60 * 60 * 1000);
+                return toDateTimeLocal(etaDate);
+            }
+        }
+    }
+
+    return '';
+};
+
+const recalcEtaEst = () => {
+    scheduleForm.eta_est = calculateEta(scheduleForm.etd_est, slaTypeEst.value, slaDaysEst.value, slaTimeEst.value);
+};
+
+const recalcEtaAct = () => {
+    scheduleForm.eta_act = calculateEta(scheduleForm.etd_act, slaTypeAct.value, slaDaysAct.value, slaTimeAct.value);
+};
+
+const getSlaPerformanceNote = (etaEst: string, etaAct: string) => {
+    if (!etaEst || !etaAct) return null;
+    
+    const est = new Date(etaEst);
+    const act = new Date(etaAct);
+    
+    if (Number.isNaN(est.getTime()) || Number.isNaN(act.getTime())) return null;
+    
+    const diffMs = act.getTime() - est.getTime();
+    const absDiffMs = Math.abs(diffMs);
+    
+    if (absDiffMs < 60000) return { text: 'On Time', color: 'text-green-600' }; // Within 1 minute
+
+    const diffDays = Math.floor(absDiffMs / (24 * 60 * 60 * 1000));
+    const diffHours = Math.floor((absDiffMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+    const diffMins = Math.round(((absDiffMs % (24 * 60 * 60 * 1000)) % (60 * 60 * 1000)) / (60 * 1000));
+
+    let durationText = '';
+    if (diffDays > 0) {
+        durationText = `${diffDays}d ${diffHours}h`;
+    } else if (diffHours > 0) {
+        durationText = `${diffHours}h ${diffMins}m`;
+    } else {
+        durationText = `${diffMins}m`;
+    }
+
+    if (diffMs < 0) {
+        return { text: `Earlier by ${durationText}`, color: 'text-blue-600' };
+    } else {
+        return { text: `Delayed by ${durationText}`, color: 'text-red-600' };
+    }
+};
+
+watch([() => scheduleForm.etd_est, slaTypeEst, slaDaysEst, slaTimeEst], recalcEtaEst);
+watch([() => scheduleForm.etd_act, slaTypeAct, slaDaysAct, slaTimeAct], recalcEtaAct);
+
 // Analysis computed properties - Use statistics from backend if available
 const totalOrders = computed(() => props.statistics?.total_orders || props.orders.total);
 
@@ -188,6 +313,30 @@ const formatDate = (dateString: string) => {
         month: 'short',
         day: 'numeric',
     });
+};
+
+const toDateTimeLocalInput = (value: string | null | undefined) => {
+    if (!value) return '';
+    const d = String(value).replace(' ', 'T');
+    return d.length >= 16 ? d.substring(0, 16) : d;
+};
+
+const formatSlaEtaDiff = (etd: string, eta: string) => {
+    const etdDate = new Date(etd);
+    const etaDate = new Date(eta);
+    if (Number.isNaN(etdDate.getTime()) || Number.isNaN(etaDate.getTime())) return '-';
+
+    const diffMs = etaDate.getTime() - etdDate.getTime();
+    if (diffMs < 0) return '-';
+
+    const totalMinutes = Math.round(diffMs / 60000);
+    const days = Math.floor(totalMinutes / (24 * 60));
+    const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+    const minutes = totalMinutes % 60;
+
+    if (days > 0) return `${days} hari ${hours} jam`;
+    if (hours > 0) return `${hours} jam ${minutes} menit`;
+    return `${minutes} menit`;
 };
 
 const handlePerPageChange = (value: string) => {
@@ -388,6 +537,79 @@ const cancelOrder = async () => {
         console.error('Error cancelling order:', error);
         isCancelling.value = false;
     }
+};
+
+const openScheduleDialog = (order: Order) => {
+    orderToEditSchedule.value = order;
+    
+    // 1. Setup Estimates (Disabled in UI)
+    const etdEstDate = order.etd_est.split(' ')[0] || order.etd_est.split('T')[0];
+    scheduleForm.etd_est = etdEstDate;
+    scheduleForm.eta_est = toDateTimeLocalInput(order.eta_est);
+
+    const etdE = new Date(order.etd_est);
+    const etaE = new Date(order.eta_est);
+    const diffMsE = etaE.getTime() - etdE.getTime();
+    const diffDaysE = diffMsE / (24 * 60 * 60 * 1000);
+
+    if (diffDaysE >= 1 || (etdE.getHours() === 0 && etdE.getMinutes() === 0 && etaE.getHours() === 0 && etaE.getMinutes() === 0)) {
+        slaTypeEst.value = 'day';
+        slaDaysEst.value = Math.round(diffDaysE * 10) / 10;
+        slaTimeEst.value = '';
+    } else {
+        slaTypeEst.value = 'hour';
+        slaDaysEst.value = '';
+        slaTimeEst.value = Math.round(diffMsE / (60 * 60 * 1000) * 10) / 10;
+    }
+
+    // 2. Setup Actuals
+    if (order.etd_act) {
+        const etdActDate = order.etd_act.split(' ')[0] || order.etd_act.split('T')[0];
+        scheduleForm.etd_act = etdActDate;
+        scheduleForm.eta_act = toDateTimeLocalInput(order.eta_act);
+
+        const etdA = new Date(order.etd_act);
+        const etaA = new Date(order.eta_act);
+        const diffMsA = etaA.getTime() - etdA.getTime();
+        const diffDaysA = diffMsA / (24 * 60 * 60 * 1000);
+
+        if (diffDaysA >= 1 || (etdA.getHours() === 0 && etdA.getMinutes() === 0 && etaA.getHours() === 0 && etaA.getMinutes() === 0)) {
+            slaTypeAct.value = 'day';
+            slaDaysAct.value = Math.round(diffDaysA * 10) / 10;
+            slaTimeAct.value = '';
+        } else {
+            slaTypeAct.value = 'hour';
+            slaDaysAct.value = '';
+            slaTimeAct.value = Math.round(diffMsA / (60 * 60 * 1000) * 10) / 10;
+        }
+    } else {
+        // Defaults if no actual data
+        scheduleForm.etd_act = scheduleForm.etd_est;
+        slaTypeAct.value = slaTypeEst.value;
+        slaDaysAct.value = slaDaysEst.value;
+        slaTimeAct.value = slaTimeEst.value;
+        // eta_act will be calculated by watch
+    }
+
+    scheduleForm.origin = order.origin || '';
+    scheduleForm.destination = order.destination || '';
+    scheduleForm.description = order.description || '';
+
+    showScheduleDialog.value = true;
+};
+
+const closeScheduleDialog = () => {
+    showScheduleDialog.value = false;
+    orderToEditSchedule.value = null;
+    scheduleForm.clearErrors();
+};
+
+const saveSchedule = () => {
+    if (!orderToEditSchedule.value) return;
+    scheduleForm.patch(route('orders.update-schedule', orderToEditSchedule.value.id), {
+        preserveScroll: true,
+        onSuccess: () => closeScheduleDialog(),
+    });
 };
 </script>
 
@@ -729,25 +951,13 @@ const cancelOrder = async () => {
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                     <div class="flex items-center space-x-2">
                                         <Package class="h-4 w-4 text-gray-500" />
-                                        <span>Goods</span>
-                                    </div>
-                                </th>
-                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    <div class="flex items-center space-x-2">
-                                        <Package class="h-4 w-4 text-gray-500" />
                                         <span>Status</span>
                                     </div>
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                     <div class="flex items-center space-x-2">
                                         <Calendar class="h-4 w-4 text-gray-500" />
-                                        <span>ETD</span>
-                                    </div>
-                                </th>
-                                <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                    <div class="flex items-center space-x-2">
-                                        <User class="h-4 w-4 text-gray-500" />
-                                        <span>Created By</span>
+                                        <span>ETD → ETA</span>
                                     </div>
                                 </th>
                                 <th class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -757,7 +967,7 @@ const cancelOrder = async () => {
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-100">
                             <tr v-if="orders.data.length === 0">
-                                <td colspan="8" class="px-6 py-12 text-center">
+                                <td colspan="7" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center space-y-4">
                                         <div class="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full flex items-center justify-center">
                                             <Package class="h-10 w-10 text-gray-400" />
@@ -822,40 +1032,12 @@ const cancelOrder = async () => {
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center space-x-3">
-                                        <div class="w-8 h-8 bg-gradient-to-br from-cyan-100 to-blue-100 rounded-full flex items-center justify-center">
-                                            <Package class="h-4 w-4 text-cyan-600" />
-                                        </div>
-                                        <span class="text-sm text-gray-900">
-                                            {{ order.load || 'N/A' }}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center space-x-2">
-                                        <Badge :class="getStatusColor(order.status)" class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg">
+                                        <Badge 
+                                            :class="[getStatusColor(order.status), 'px-3 py-1 rounded-full text-xs font-semibold shadow-sm cursor-pointer hover:scale-105 transition-all duration-300 border']"
+                                            @click="openStatusDialog(order)"
+                                        >
                                             {{ getStatusLabel(order.status) }}
-                                        </Badge>
-                                        <Badge
-                                            v-if="order.status === 'delivery_order'"
-                                            @click="openForwardDialog(order)"
-                                            class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-emerald-600"
-                                        >
-                                            <ArrowRight class="h-3 w-3" />
-                                        </Badge>
-                                        <Badge
-                                            v-if="order.status === 'pick_up'"
-                                            @click="openForwardDialog(order)"
-                                            class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-white hover:from-emerald-600 hover:to-teal-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-emerald-600"
-                                        >
-                                            <ArrowRight class="h-3 w-3" />
-                                        </Badge>
-                                        <Badge
-                                            v-if="order.status === 'on_going'"
-                                            @click="openCompleteDialog(order)"
-                                            class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg bg-gradient-to-r from-purple-500 to-violet-500 text-white hover:from-purple-600 hover:to-violet-600 cursor-pointer transition-all duration-300 hover:scale-105 flex items-center space-x-1 border border-purple-600"
-                                        >
-                                            <CheckCircle class="h-3 w-3" />
                                         </Badge>
                                     </div>
                                 </td>
@@ -864,13 +1046,37 @@ const cancelOrder = async () => {
                                         <div class="w-8 h-8 bg-gradient-to-br from-rose-100 to-pink-100 rounded-full flex items-center justify-center">
                                             <Calendar class="h-4 w-4 text-rose-600" />
                                         </div>
-                                        <span class="text-sm text-gray-900 font-medium">
-                                            {{ formatDate(order.etd) }}
-                                        </span>
+                                        <div class="flex flex-col">
+                                            <span class="text-sm font-medium text-gray-900">
+                                                {{ formatDate(order.etd_est) }} → {{ formatDate(order.eta_est) }}
+                                            </span>
+                                            <span class="text-xs text-gray-500">
+                                                {{ formatSlaEtaDiff(order.etd_est, order.eta_est) }}
+                                            </span>
+                                            <div v-if="order.etd_act && order.eta_act" 
+                                                 :class="['text-[10px] font-bold mt-1 px-2 py-0.5 rounded-md inline-block border w-fit', 
+                                                         getSlaPerformanceNote(order.eta_est, order.eta_act)?.color.replace('text-', 'border-').replace('-600', '-200'), 
+                                                         getSlaPerformanceNote(order.eta_est, order.eta_act)?.color]">
+                                                {{ getSlaPerformanceNote(order.eta_est, order.eta_act)?.text }}
+                                            </div>
+                                            <Button
+                                                v-if="order.status !== 'delivered'"
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                :class="[
+                                                    'mt-1 h-7 px-2 text-[11px] transition-all duration-300',
+                                                    !order.etd_act 
+                                                        ? 'bg-amber-50 border-amber-300 text-amber-700 hover:bg-amber-100 hover:border-amber-400' 
+                                                        : 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+                                                ]"
+                                                @click="openScheduleDialog(order)"
+                                            >
+                                                <Clock3 class="h-3 w-3 mr-1" />
+                                                {{ !order.etd_act ? 'Not Completed' : 'Edit' }}
+                                            </Button>
+                                        </div>
                                     </div>
-                                </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">
-                                    {{ order.created_by.name }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     <div class="flex items-center space-x-2">
@@ -1170,6 +1376,149 @@ const cancelOrder = async () => {
                         <X v-if="!isCancelling" class="h-4 w-4 mr-2" />
                         <span v-if="isCancelling">Cancelling...</span>
                         <span v-else>Cancel Order</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
+        <!-- Schedule Dialog -->
+        <Dialog :open="showScheduleDialog" @update:open="closeScheduleDialog">
+            <DialogContent class="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Edit Schedule</DialogTitle>
+                    <DialogDescription>
+                        Lengkapi atau edit schedule order ini.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="space-y-6 py-2">
+                    <!-- Estimate Section (Disabled) -->
+                    <div class="space-y-4 p-4 bg-gray-50/50 rounded-xl border border-gray-100">
+                        <h4 class="text-sm font-bold text-gray-700 flex items-center">
+                            <div class="w-1.5 h-4 bg-gray-400 rounded-full mr-2"></div>
+                            ESTIMATE (Planning)
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="space-y-1.5">
+                                <Label class="text-xs text-gray-500">ETD Estimate</Label>
+                                <Input v-model="scheduleForm.etd_est" type="date" disabled class="bg-gray-100/50" />
+                            </div>
+                            <div v-if="slaTypeEst === 'day'" class="space-y-1.5">
+                                <Label class="text-xs text-gray-500">SLA Hari</Label>
+                                <Input v-model="slaDaysEst" type="number" disabled class="bg-gray-100/50" />
+                            </div>
+                            <div v-else class="space-y-1.5">
+                                <Label class="text-xs text-gray-500">SLA Jam</Label>
+                                <Input v-model="slaTimeEst" type="number" disabled class="bg-gray-100/50" />
+                            </div>
+                            <div class="space-y-1.5">
+                                <Label class="text-xs text-gray-500">ETA Estimate</Label>
+                                <Input v-model="scheduleForm.eta_est" type="datetime-local" disabled class="bg-gray-100/50" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actual Section (Enabled) -->
+                    <div class="space-y-4 p-4 bg-blue-50/30 rounded-xl border border-blue-100/50">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-sm font-bold text-blue-700 flex items-center">
+                                <div class="w-1.5 h-4 bg-blue-500 rounded-full mr-2"></div>
+                                ACTUAL (Execution)
+                            </h4>
+                            <div class="flex items-center bg-blue-100/50 p-1 rounded-lg border border-blue-200">
+                                <button 
+                                    @click="slaTypeAct = 'day'"
+                                    :class="['px-3 py-1 text-[10px] font-bold rounded-md transition-all', slaTypeAct === 'day' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-200/50']"
+                                >
+                                    DAY
+                                </button>
+                                <button 
+                                    @click="slaTypeAct = 'hour'"
+                                    :class="['px-3 py-1 text-[10px] font-bold rounded-md transition-all', slaTypeAct === 'hour' ? 'bg-blue-600 text-white shadow-sm' : 'text-blue-600 hover:bg-blue-200/50']"
+                                >
+                                    HOUR
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="space-y-1.5">
+                                <Label for="schedule_etd_act" class="text-xs font-semibold">ETD Actual *</Label>
+                                <Input id="schedule_etd_act" v-model="scheduleForm.etd_act" type="date" />
+                                <p v-if="scheduleForm.errors.etd_act" class="text-[10px] text-red-600">{{ scheduleForm.errors.etd_act }}</p>
+                            </div>
+                            <div v-if="slaTypeAct === 'day'" class="space-y-1.5">
+                                <Label for="sla_days_act" class="text-xs font-semibold">SLA Hari</Label>
+                                <Input id="sla_days_act" v-model.number="slaDaysAct" type="number" min="0" step="0.1" placeholder="Hari" />
+                            </div>
+                            <div v-else class="space-y-1.5">
+                                <Label for="sla_time_act" class="text-xs font-semibold">SLA Jam</Label>
+                                <Input id="sla_time_act" v-model.number="slaTimeAct" type="number" min="0" step="0.5" placeholder="Jam" />
+                            </div>
+                            <div class="space-y-1.5">
+                                <Label class="text-xs font-semibold text-blue-600">ETA Actual (Auto)</Label>
+                                <Input v-model="scheduleForm.eta_act" type="datetime-local" disabled class="bg-blue-50/50 border-blue-200" />
+                                <div v-if="getSlaPerformanceNote(scheduleForm.eta_est, scheduleForm.eta_act)" 
+                                     :class="['text-[10px] font-bold mt-1 px-2 py-0.5 rounded-md inline-block bg-white border', getSlaPerformanceNote(scheduleForm.eta_est, scheduleForm.eta_act)?.color.replace('text-', 'border-').replace('-600', '-200'), getSlaPerformanceNote(scheduleForm.eta_est, scheduleForm.eta_act)?.color]">
+                                    {{ getSlaPerformanceNote(scheduleForm.eta_est, scheduleForm.eta_act)?.text }}
+                                </div>
+                                <p v-if="scheduleForm.errors.eta_act" class="text-[10px] text-red-600">{{ scheduleForm.errors.eta_act }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <DialogFooter>
+                    <Button type="button" variant="outline" @click="closeScheduleDialog">Batal</Button>
+                    <Button type="button" :disabled="scheduleForm.processing" @click="saveSchedule">
+                        {{ scheduleForm.processing ? 'Menyimpan...' : 'Simpan Schedule' }}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        <!-- Status Update Dialog -->
+        <Dialog :open="showStatusDialog" @update:open="closeStatusDialog">
+            <DialogContent class="sm:max-w-[425px] rounded-2xl p-0 overflow-hidden border-0 shadow-2xl">
+                <DialogHeader class="px-6 pt-6 pb-4 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+                    <DialogTitle class="text-xl font-bold flex items-center space-x-2">
+                        <div class="p-2 bg-white/10 rounded-lg">
+                            <Clock3 class="h-5 w-5 text-blue-400" />
+                        </div>
+                        <span>Update Order Status</span>
+                    </DialogTitle>
+                    <DialogDescription class="text-slate-300">
+                        Change order status manually for {{ orderToUpdateStatus?.order_number }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div class="p-6 space-y-4">
+                    <div class="space-y-2">
+                        <Label for="status_select" class="text-sm font-semibold text-gray-700">Select Status</Label>
+                        <select
+                            id="status_select"
+                            v-model="statusForm.status"
+                            class="flex h-12 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm transition-all duration-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300"
+                        >
+                            <option value="delivery_order">Delivery Order (DO)</option>
+                            <option value="pick_up">Pick Up</option>
+                            <option value="on_going">On Going</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                        <p v-if="statusForm.errors.status" class="text-xs text-red-600">{{ statusForm.errors.status }}</p>
+                    </div>
+
+                    <div v-if="statusForm.status === 'cancelled'" class="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                        <p class="text-xs text-amber-700 leading-relaxed">
+                            <strong>Note:</strong> Setting status to Cancelled manually will not trigger the cancellation fee dialog. If you need to record a cancellation fee, use the Cancel button in the actions column.
+                        </p>
+                    </div>
+                </div>
+
+                <DialogFooter class="p-6 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+                    <Button type="button" variant="ghost" @click="closeStatusDialog" class="hover:bg-gray-200">Cancel</Button>
+                    <Button type="button" :disabled="statusForm.processing" @click="saveStatus" class="bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/20 px-8">
+                        {{ statusForm.processing ? 'Updating...' : 'Update Status' }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

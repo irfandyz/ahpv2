@@ -113,9 +113,9 @@ class VendorOrderCreditController extends Controller
                 'per_page' => $perPage,
             ],
             'financialSummary' => [
-                'total_cost' => $totalCost,
-                'total_paid' => $totalPaid,
-                'total_outstanding' => $totalOutstanding,
+                'total_cost' => (int) $totalCost,
+                'total_paid' => (int) $totalPaid,
+                'total_outstanding' => (int) max(0, $totalOutstanding),
             ],
         ]);
     }

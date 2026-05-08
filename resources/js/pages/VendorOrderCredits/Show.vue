@@ -107,6 +107,15 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: props.vendorOrderCredit.invoice_number, href: '#' },
 ];
 
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
+const creditTotalCost = computed(() => moneyInt(props.vendorOrderCredit.total_cost));
+
 // Dialog untuk Payment Proposal
 const showPaymentDialog = ref(false);
 const paymentForm = useForm({
@@ -136,7 +145,7 @@ const editPaymentForm = useForm({
 
 const openPaymentDialog = () => {
     // Jumlah maksimal = total cost - total dibayar - sedang diajukan
-    const maxAmount = props.vendorOrderCredit.total_cost - totalPaid.value - totalPending.value;
+    const maxAmount = creditTotalCost.value - totalPaid.value - totalPending.value;
     paymentForm.amount = Math.max(0, maxAmount);
     showPaymentDialog.value = true;
 };
@@ -149,7 +158,7 @@ const closePaymentDialog = () => {
 
 const submitPaymentProposal = () => {
     // Jumlah maksimal = total cost - total dibayar - sedang diajukan
-    const maxAmount = props.vendorOrderCredit.total_cost - totalPaid.value - totalPending.value;
+    const maxAmount = creditTotalCost.value - totalPaid.value - totalPending.value;
     
     if (paymentForm.amount > maxAmount) {
         paymentForm.setError('amount', `Jumlah tidak boleh melebihi sisa tagihan (${formatCurrency(maxAmount)})`);
@@ -204,7 +213,7 @@ const openEditPaymentDialog = (detail: VendorOrderCreditDetail) => {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     editPaymentForm.date = `${year}-${month}-${day}`;
-    editPaymentForm.amount = detail.amount || 0;
+    editPaymentForm.amount = moneyInt(detail.amount);
     editPaymentForm.file = null; // Reset file
     editPaymentForm.clearErrors();
     showEditPaymentDialog.value = true;
@@ -223,8 +232,8 @@ const submitEditPayment = () => {
     // Jumlah maksimal = total cost - total dibayar - (sedang diajukan - current proposal)
     // Karena kita mengedit proposal yang sedang diajukan, maka totalPending sudah include current proposal
     const currentProposal = props.vendorOrderCredit.vendor_order_credit_details.find(d => d.id === editPaymentDetailId.value);
-    const pendingWithoutCurrent = totalPending.value - (currentProposal?.amount || 0);
-    const maxAmount = props.vendorOrderCredit.total_cost - totalPaid.value - pendingWithoutCurrent;
+    const pendingWithoutCurrent = totalPending.value - moneyInt(currentProposal?.amount);
+    const maxAmount = creditTotalCost.value - totalPaid.value - pendingWithoutCurrent;
     
     if (editPaymentForm.amount > maxAmount) {
         editPaymentForm.setError('amount', `Jumlah tidak boleh melebihi sisa tagihan (${formatCurrency(maxAmount)})`);
@@ -271,18 +280,18 @@ const totalPaid = computed(() => {
     if (!props.vendorOrderCredit.vendor_order_credit_details) return 0;
     return props.vendorOrderCredit.vendor_order_credit_details
         .filter(detail => detail.approved_at)
-        .reduce((sum, detail) => sum + (detail.amount || 0), 0);
+        .reduce((sum, detail) => sum + moneyInt(detail.amount), 0);
 });
 
 const totalPending = computed(() => {
     if (!props.vendorOrderCredit.vendor_order_credit_details) return 0;
     return props.vendorOrderCredit.vendor_order_credit_details
         .filter(detail => !detail.approved_at)
-        .reduce((sum, detail) => sum + (detail.amount || 0), 0);
+        .reduce((sum, detail) => sum + moneyInt(detail.amount), 0);
 });
 
 const remainingAmount = computed(() => {
-    return props.vendorOrderCredit.total_cost - totalPaid.value;
+    return creditTotalCost.value - totalPaid.value;
 });
 
 const getStatusColor = (status: string) => {
@@ -376,7 +385,7 @@ const formatDate = (dateString: string) => {
                                     <DollarSign class="h-5 w-5 text-blue-600 mx-auto mb-2" />
                                     <p class="text-xs text-blue-600 mb-1">Total Cost</p>
                                     <p class="text-lg font-bold text-blue-900">
-                                        {{ formatCurrency(vendorOrderCredit.total_cost) }}
+                                        {{ formatCurrency(creditTotalCost) }}
                                     </p>
                                 </div>
                                 
@@ -457,7 +466,7 @@ const formatDate = (dateString: string) => {
                                         <div v-for="detail in costOrder.order_cost.order_cost_details" :key="detail.id"
                                             class="flex justify-between text-sm">
                                             <span class="text-gray-600">{{ detail.name }}</span>
-                                            <span class="font-medium text-gray-900">{{ formatCurrency(detail.amount || 0) }}</span>
+                                            <span class="font-medium text-gray-900">{{ formatCurrency(moneyInt(detail.amount)) }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -536,7 +545,7 @@ const formatDate = (dateString: string) => {
                                             <DollarSign :class="detail.approved_at ? 'text-green-600' : 'text-yellow-600'" class="h-6 w-6" />
                                         </div>
                                         <div>
-                                            <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(detail.amount) }}</p>
+                                            <p class="text-2xl font-bold text-gray-900">{{ formatCurrency(moneyInt(detail.amount)) }}</p>
                                             <div class="flex items-center gap-2 mt-1">
                                                 <Calendar class="h-4 w-4 text-gray-500" />
                                                 <p class="text-sm text-gray-600">{{ formatDate(detail.date) }}</p>
@@ -675,13 +684,13 @@ const formatDate = (dateString: string) => {
                     </div>
 
                     <div>
-                        <Label for="amount">Amount (Max: {{ formatCurrency(vendorOrderCredit.total_cost - totalPaid - totalPending) }})</Label>
+                        <Label for="amount">Amount (Max: {{ formatCurrency(creditTotalCost - totalPaid - totalPending) }})</Label>
                         <Input
                             id="amount"
                             v-model="paymentForm.amount"
                             type="number"
                             :min="1"
-                            :max="vendorOrderCredit.total_cost - totalPaid - totalPending"
+                            :max="creditTotalCost - totalPaid - totalPending"
                             class="mt-1"
                         />
                         <p v-if="paymentForm.errors.amount" class="text-sm text-red-600 mt-1">
@@ -764,10 +773,10 @@ const formatDate = (dateString: string) => {
                             {{ editPaymentForm.errors.amount }}
                         </p>
                         <p class="text-xs text-gray-500 mt-1">
-                            Max: {{ (() => { 
-                                const currentProposal = vendorOrderCredit.vendor_order_credit_details.find((d: VendorOrderCreditDetail) => d.id === editPaymentDetailId); 
-                                const pendingWithoutCurrent = totalPending - (currentProposal?.amount || 0); 
-                                return formatCurrency(vendorOrderCredit.total_cost - totalPaid - pendingWithoutCurrent); 
+                            Max: {{ (() => {
+                                const currentProposal = vendorOrderCredit.vendor_order_credit_details.find((d: VendorOrderCreditDetail) => d.id === editPaymentDetailId);
+                                const pendingWithoutCurrent = totalPending - moneyInt(currentProposal?.amount);
+                                return formatCurrency(creditTotalCost - totalPaid - pendingWithoutCurrent);
                             })() }}
                         </p>
                     </div>

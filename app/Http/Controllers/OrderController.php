@@ -10,6 +10,7 @@ use App\Models\Fleet;
 use App\Models\IndustrySector;
 use App\Models\Order;
 use App\Models\OrderCost;
+use App\Models\OrderSchedule;
 use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,22 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class OrderController extends Controller
 {
+    private function appendScheduleToOrder(Order $order): Order
+    {
+        $schedule = $order->orderSchedule;
+        $order->setAttribute('etd_est', $schedule?->etd_est?->toDateTimeString());
+        $order->setAttribute('etd_act', $schedule?->etd_act?->toDateTimeString());
+        $order->setAttribute('eta_est', $schedule?->eta_est?->toDateTimeString());
+        $order->setAttribute('eta_act', $schedule?->eta_act?->toDateTimeString());
+        $order->setAttribute('origin', $schedule?->origin);
+        $order->setAttribute('destination', $schedule?->destination);
+        $order->setAttribute('description', $schedule?->description);
+        $order->setAttribute('etd', $schedule?->etd_est?->toDateTimeString());
+        $order->setAttribute('eta', $schedule?->eta_est?->toDateTimeString());
+
+        return $order;
+    }
+
     /**
      * Display a listing of orders.
      */
@@ -31,7 +48,7 @@ class OrderController extends Controller
         $statusFilter = (string) $request->get('status', '');
         $routeFilter = (string) $request->get('route_type', '');
 
-        $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy', 'orderCosts']);
+        $ordersQuery = Order::with(['customer', 'consignee', 'industrySector', 'createdBy', 'orderCosts', 'orderSchedule']);
 
         // Search filter
         if ($search !== '') {
@@ -39,10 +56,12 @@ class OrderController extends Controller
                 $like = "%{$search}%";
                 $query->where('order_number', 'like', $like)
                     ->orWhere('route_type', 'like', $like)
-                    ->orWhere('origin', 'like', $like)
-                    ->orWhere('destination', 'like', $like)
+                    ->orWhereHas('orderSchedule', function ($q) use ($like) {
+                        $q->where('origin', 'like', $like)
+                            ->orWhere('destination', 'like', $like)
+                            ->orWhere('description', 'like', $like);
+                    })
                     ->orWhere('load', 'like', $like)
-                    ->orWhere('description', 'like', $like)
                     ->orWhereHas('customer', function ($q) use ($like) {
                         $q->where('name', 'like', $like);
                     })
@@ -76,6 +95,21 @@ class OrderController extends Controller
         $orders = $ordersQuery->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
+
+        $orders->through(function (Order $order) {
+            $schedule = $order->orderSchedule;
+            $order->setAttribute('etd_est', $schedule?->etd_est?->toDateTimeString());
+            $order->setAttribute('etd_act', $schedule?->etd_act?->toDateTimeString());
+            $order->setAttribute('eta_est', $schedule?->eta_est?->toDateTimeString());
+            $order->setAttribute('eta_act', $schedule?->eta_act?->toDateTimeString());
+            $order->setAttribute('origin', $schedule?->origin);
+            $order->setAttribute('destination', $schedule?->destination);
+            $order->setAttribute('description', $schedule?->description);
+            $order->setAttribute('etd', $schedule?->etd_est?->toDateTimeString());
+            $order->setAttribute('eta', $schedule?->eta_est?->toDateTimeString());
+
+            return $order;
+        });
 
         // Calculate statistics for all orders (not paginated)
         // Get total cost from order costs with their details
@@ -122,6 +156,7 @@ class OrderController extends Controller
             'consignee',
             'industrySector',
             'orderCosts.orderCostDetails',
+            'orderSchedule',
         ]);
 
         // Apply same filters as index
@@ -130,10 +165,12 @@ class OrderController extends Controller
                 $like = "%{$search}%";
                 $query->where('order_number', 'like', $like)
                     ->orWhere('route_type', 'like', $like)
-                    ->orWhere('origin', 'like', $like)
-                    ->orWhere('destination', 'like', $like)
+                    ->orWhereHas('orderSchedule', function ($q) use ($like) {
+                        $q->where('origin', 'like', $like)
+                            ->orWhere('destination', 'like', $like)
+                            ->orWhere('description', 'like', $like);
+                    })
                     ->orWhere('load', 'like', $like)
-                    ->orWhere('description', 'like', $like)
                     ->orWhereHas('customer', function ($q) use ($like) {
                         $q->where('name', 'like', $like);
                     })
@@ -236,11 +273,12 @@ class OrderController extends Controller
             'load' => 'required|string|max:255',
             'load_notes' => 'nullable|string',
             'sales_amount' => 'required|numeric|min:0',
-            'etd' => 'required|date',
-            'eta' => 'required|date|after:etd',
+            'etd_est' => 'required|date',
+            'etd_act' => 'nullable|date',
+            'eta_est' => 'required|date|after_or_equal:etd_est',
+            'eta_act' => 'nullable|date',
             'origin' => 'required|string|max:255',
             'destination' => 'required|string|max:255',
-            'distance' => 'required|integer|min:0',
             'description' => 'nullable|string',
             'order_costs' => 'nullable|array',
             'order_costs.*.moda' => 'required|string|max:255',
@@ -272,16 +310,13 @@ class OrderController extends Controller
             'route_type.required' => 'Please select a route type.',
             'route_type.in' => 'Invalid route type selected.',
             'load.required' => 'Load type is required.',
-            'etd.required' => 'Estimated Time of Departure (ETD) is required.',
-            'etd.date' => 'ETD must be a valid date.',
-            'eta.required' => 'Estimated Time of Arrival (ETA) is required.',
-            'eta.date' => 'ETA must be a valid date.',
-            'eta.after' => 'ETA must be after ETD.',
+            'etd_est.required' => 'ETD Estimate is required.',
+            'etd_est.date' => 'ETD Estimate must be a valid datetime.',
+            'eta_est.required' => 'ETA Estimate (SLA) is required.',
+            'eta_est.date' => 'ETA Estimate must be a valid datetime.',
+            'eta_est.after_or_equal' => 'ETA Estimate must be after or equal to ETD Estimate.',
             'origin.required' => 'Origin location is required.',
             'destination.required' => 'Destination location is required.',
-            'distance.required' => 'Distance is required.',
-            'distance.integer' => 'Distance must be a number.',
-            'distance.min' => 'Distance must be at least 0.',
             'order_costs.*.moda.required' => 'Moda is required for each cost.',
             'order_costs.*.type.required' => 'Cost type is required.',
             'order_costs.*.type.in' => 'Invalid cost type selected.',
@@ -307,6 +342,16 @@ class OrderController extends Controller
         $validated['status'] = 'delivery_order'; // Set default status
         $validated['payment_status'] = 'pending'; // Set default payment status
 
+        $schedulePayload = [
+            'etd_est' => $validated['etd_est'],
+            'etd_act' => $validated['etd_act'] ?? null, // ETA Pool actual
+            'eta_est' => $validated['eta_est'], // SLA estimate
+            'eta_act' => $validated['eta_act'] ?? null,
+            'origin' => $validated['origin'],
+            'destination' => $validated['destination'],
+            'description' => $validated['description'] ?? null,
+        ];
+
         // Extract order_costs from validated data
         $orderCosts = $validated['order_costs'] ?? [];
         unset($validated['order_costs']);
@@ -315,7 +360,17 @@ class OrderController extends Controller
         $attachments = $validated['attachments'] ?? [];
         unset($validated['attachments']);
 
+        unset($validated['etd_est'], $validated['etd_act'], $validated['eta_est'], $validated['eta_act'], $validated['origin'], $validated['destination'], $validated['description']);
+        // Keep legacy nullable columns populated for backward compatibility.
+        $validated['etd'] = date('Y-m-d', strtotime($schedulePayload['etd_est']));
+        $validated['eta'] = date('Y-m-d', strtotime($schedulePayload['eta_est']));
+        $validated['origin'] = $schedulePayload['origin'];
+        $validated['destination'] = $schedulePayload['destination'];
+        $validated['distance'] = 0;
+        $validated['description'] = $schedulePayload['description'];
+
         $order = Order::create($validated);
+        $order->orderSchedule()->create($schedulePayload);
 
         // Create order costs and their details
         foreach ($orderCosts as $orderCostData) {
@@ -371,6 +426,7 @@ class OrderController extends Controller
             'consignee',
             'industrySector',
             'createdBy',
+            'orderSchedule',
             'orderCosts.vendor',
             'orderCosts.fleet.fleetType',
             'orderCosts.driver',
@@ -380,7 +436,7 @@ class OrderController extends Controller
         ]);
 
         return Inertia::render('Orders/Show', [
-            'order' => $order,
+            'order' => $this->appendScheduleToOrder($order),
         ]);
     }
 
@@ -403,6 +459,7 @@ class OrderController extends Controller
 
         // Load order with relationships
         $order->load([
+            'orderSchedule',
             'orderCosts.vendor',
             'orderCosts.fleet',
             'orderCosts.orderCostDetails',
@@ -410,7 +467,7 @@ class OrderController extends Controller
         ]);
 
         return Inertia::render('Orders/Edit', [
-            'order' => $order,
+            'order' => $this->appendScheduleToOrder($order),
             'customers' => $customers,
             'consignees' => $consignees,
             'industrySectors' => $industrySectors,
@@ -441,11 +498,12 @@ class OrderController extends Controller
             'load' => 'required|string|max:255',
             'load_notes' => 'nullable|string',
             'sales_amount' => 'required|numeric|min:0',
-            'etd' => 'required|date',
-            'eta' => 'required|date|after:etd',
+            'etd_est' => 'required|date',
+            'etd_act' => 'nullable|date',
+            'eta_est' => 'required|date|after_or_equal:etd_est',
+            'eta_act' => 'nullable|date',
             'origin' => 'required|string|max:255',
             'destination' => 'required|string|max:255',
-            'distance' => 'required|integer|min:0',
             'description' => 'nullable|string',
             'order_costs' => 'nullable|array',
             'order_costs.*.moda' => 'required|string|max:255',
@@ -477,16 +535,13 @@ class OrderController extends Controller
             'route_type.required' => 'Please select a route type.',
             'route_type.in' => 'Invalid route type selected.',
             'load.required' => 'Load type is required.',
-            'etd.required' => 'Estimated Time of Departure (ETD) is required.',
-            'etd.date' => 'ETD must be a valid date.',
-            'eta.required' => 'Estimated Time of Arrival (ETA) is required.',
-            'eta.date' => 'ETA must be a valid date.',
-            'eta.after' => 'ETA must be after ETD.',
+            'etd_est.required' => 'ETD Estimate is required.',
+            'etd_est.date' => 'ETD Estimate must be a valid datetime.',
+            'eta_est.required' => 'ETA Estimate (SLA) is required.',
+            'eta_est.date' => 'ETA Estimate must be a valid datetime.',
+            'eta_est.after_or_equal' => 'ETA Estimate must be after or equal to ETD Estimate.',
             'origin.required' => 'Origin location is required.',
             'destination.required' => 'Destination location is required.',
-            'distance.required' => 'Distance is required.',
-            'distance.integer' => 'Distance must be a number.',
-            'distance.min' => 'Distance must be at least 0.',
             'order_costs.*.moda.required' => 'Moda is required for each cost.',
             'order_costs.*.type.required' => 'Cost type is required.',
             'order_costs.*.type.in' => 'Invalid cost type selected.',
@@ -510,6 +565,16 @@ class OrderController extends Controller
         ]);
 
         // Extract order_costs from validated data
+        $schedulePayload = [
+            'etd_est' => $validated['etd_est'],
+            'etd_act' => $validated['etd_act'] ?? null,
+            'eta_est' => $validated['eta_est'],
+            'eta_act' => $validated['eta_act'] ?? null,
+            'origin' => $validated['origin'],
+            'destination' => $validated['destination'],
+            'description' => $validated['description'] ?? null,
+        ];
+
         $orderCosts = $validated['order_costs'] ?? [];
         unset($validated['order_costs']);
 
@@ -517,7 +582,19 @@ class OrderController extends Controller
         $attachments = $validated['attachments'] ?? [];
         unset($validated['attachments']);
 
+        unset($validated['etd_est'], $validated['etd_act'], $validated['eta_est'], $validated['eta_act'], $validated['origin'], $validated['destination'], $validated['description']);
+        $validated['etd'] = date('Y-m-d', strtotime($schedulePayload['etd_est']));
+        $validated['eta'] = date('Y-m-d', strtotime($schedulePayload['eta_est']));
+        $validated['origin'] = $schedulePayload['origin'];
+        $validated['destination'] = $schedulePayload['destination'];
+        $validated['distance'] = 0;
+        $validated['description'] = $schedulePayload['description'];
+
         $order->update($validated);
+        $order->orderSchedule()->updateOrCreate(
+            ['order_id' => $order->id],
+            $schedulePayload
+        );
 
         // Delete existing order costs and all their related data
         // Get all existing order costs with their relationships
@@ -590,6 +667,70 @@ class OrderController extends Controller
 
         return redirect()->route('orders.show', $order)
             ->with('success', 'Order updated successfully!');
+    }
+
+    /**
+     * Update schedule fields directly from Orders index dialog.
+     */
+    /**
+     * Update order status arbitrarily.
+     */
+    public function updateStatus(Request $request, Order $order)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:delivery_order,pick_up,on_going,delivered,cancelled',
+        ]);
+
+        // If status is being set to delivered, we could add specific logic here if needed
+        // but for now we just update.
+        
+        $order->update([
+            'status' => $validated['status'],
+        ]);
+
+        return back()->with('success', 'Order status updated successfully!');
+    }
+
+    public function updateSchedule(Request $request, Order $order)
+    {
+        if ($order->status === 'delivered') {
+            return back()->withErrors(['status' => 'Delivered orders cannot be updated.']);
+        }
+
+        $validated = $request->validate([
+            'etd_est' => 'required|date',
+            'etd_act' => 'nullable|date',
+            'eta_est' => 'required|date|after_or_equal:etd_est',
+            'eta_act' => 'nullable|date',
+            'origin' => 'required|string|max:255',
+            'destination' => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        $order->orderSchedule()->updateOrCreate(
+            ['order_id' => $order->id],
+            [
+                'etd_est' => $validated['etd_est'],
+                'etd_act' => $validated['etd_act'] ?? null,
+                'eta_est' => $validated['eta_est'],
+                'eta_act' => $validated['eta_act'] ?? null,
+                'origin' => $validated['origin'],
+                'destination' => $validated['destination'],
+                'description' => $validated['description'] ?? null,
+            ]
+        );
+
+        // Keep legacy columns populated for compatibility.
+        $order->update([
+            'etd' => date('Y-m-d', strtotime($validated['etd_est'])),
+            'eta' => date('Y-m-d', strtotime($validated['eta_est'])),
+            'origin' => $validated['origin'],
+            'destination' => $validated['destination'],
+            'description' => $validated['description'] ?? null,
+            'distance' => $order->distance ?? 0,
+        ]);
+
+        return back()->with('success', 'Schedule updated successfully!');
     }
 
     /**

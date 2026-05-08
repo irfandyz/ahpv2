@@ -89,11 +89,12 @@ interface Order {
     load_notes?: string;
     industry_sector_notes?: string;
     sales_amount: number;
-    etd: string;
-    eta: string;
+    etd_est: string;
+    etd_act?: string | null;
+    eta_est: string;
+    eta_act?: string | null;
     origin: string;
     destination: string;
-    distance: number;
     description?: string;
     created_at: string;
     updated_at: string;
@@ -159,9 +160,17 @@ const formatCurrency = (amount: number) => {
     }).format(amount);
 };
 
+/** BIGINT/backend bisa dikirim sebagai string; paksa integer agar reduce tidak menjumlahkan seperti string. */
+const moneyInt = (value: unknown): number => {
+    if (value === null || value === undefined || value === '') return 0;
+    if (typeof value === 'number') return Number.isFinite(value) ? Math.round(value) : 0;
+    const n = Number(String(value).replace(/\s/g, ''));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+};
+
 // Cost calculation functions
 const getCostTotal = (orderCost: OrderCost) => {
-    return orderCost.order_cost_details.reduce((total, detail) => total + detail.amount, 0);
+    return orderCost.order_cost_details.reduce((total, detail) => total + moneyInt(detail.amount), 0);
 };
 
 const getGrandTotal = () => {
@@ -172,7 +181,7 @@ const getGrandTotal = () => {
 
 const getMarginAmount = () => {
     const grandTotal = getGrandTotal();
-    const salesAmount = props.order.sales_amount || 0;
+    const salesAmount = moneyInt(props.order.sales_amount);
     return salesAmount - grandTotal;
 };
 
@@ -377,16 +386,30 @@ const cancelOrder = async () => {
                         <div class="space-y-2">
                             <div class="flex items-center space-x-2">
                                 <Calendar class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">ETD</span>
+                                <span class="text-sm font-medium">ETD Estimate</span>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ formatDate(order.etd) }}</p>
+                            <p class="text-sm text-gray-600 ml-6">{{ formatDate(order.etd_est) }}</p>
                         </div>
                         <div class="space-y-2">
                             <div class="flex items-center space-x-2">
                                 <Calendar class="h-4 w-4 text-gray-500" />
-                                <span class="text-sm font-medium">ETA</span>
+                                <span class="text-sm font-medium">ETD Actual (ETA Pool)</span>
                             </div>
-                            <p class="text-sm text-gray-600 ml-6">{{ formatDate(order.eta) }}</p>
+                            <p class="text-sm text-gray-600 ml-6">{{ order.etd_act ? formatDate(order.etd_act) : '-' }}</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <Calendar class="h-4 w-4 text-gray-500" />
+                                <span class="text-sm font-medium">ETA Estimate (SLA)</span>
+                            </div>
+                            <p class="text-sm text-gray-600 ml-6">{{ formatDate(order.eta_est) }}</p>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex items-center space-x-2">
+                                <Calendar class="h-4 w-4 text-gray-500" />
+                                <span class="text-sm font-medium">ETA Actual</span>
+                            </div>
+                            <p class="text-sm text-gray-600 ml-6">{{ order.eta_act ? formatDate(order.eta_act) : '-' }}</p>
                         </div>
                         <div class="space-y-2">
                             <div class="flex items-center space-x-2">
@@ -402,14 +425,6 @@ const cancelOrder = async () => {
                             </div>
                             <p class="text-sm text-gray-600 ml-6">{{ order.destination }}</p>
                         </div>
-                    </div>
-                    
-                    <div class="space-y-2">
-                        <div class="flex items-center space-x-2">
-                            <MapPin class="h-4 w-4 text-gray-500" />
-                            <span class="text-sm font-medium">Distance</span>
-                        </div>
-                        <p class="text-sm text-gray-600 ml-6">{{ order.distance }} km</p>
                     </div>
                     
                     <div v-if="order.description" class="space-y-2">
@@ -551,7 +566,7 @@ const cancelOrder = async () => {
                                         class="flex justify-between items-center p-3 bg-white/50 rounded-lg border border-emerald-100/50"
                                     >
                                         <span class="text-sm text-gray-700">{{ detail.name }}</span>
-                                        <span class="font-semibold text-emerald-600">{{ formatCurrency(detail.amount) }}</span>
+                                        <span class="font-semibold text-emerald-600">{{ formatCurrency(moneyInt(detail.amount)) }}</span>
                                     </div>
                                 </div>
                                 
@@ -564,7 +579,7 @@ const cancelOrder = async () => {
                                                 Total Cost:
                                             </span>
                                             <span class="text-xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                                                {{ formatCurrency(orderCost.order_cost_details.reduce((total, detail) => total + detail.amount, 0)) }}
+                                                {{ formatCurrency(getCostTotal(orderCost)) }}
                                             </span>
                                         </div>
                                     </div>
@@ -589,7 +604,7 @@ const cancelOrder = async () => {
                                     </div>
                                 </div>
                                 <span class="text-3xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                                    {{ formatCurrency(order.order_costs.reduce((total, orderCost) => total + orderCost.order_cost_details.reduce((costTotal, detail) => costTotal + detail.amount, 0), 0)) }}
+                                    {{ formatCurrency(getGrandTotal()) }}
                                 </span>
                             </div>
                         </div>
@@ -624,7 +639,7 @@ const cancelOrder = async () => {
                                 </div>
                             </div>
                             <span class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                                {{ formatCurrency(order.sales_amount) }}
+                                {{ formatCurrency(moneyInt(order.sales_amount)) }}
                             </span>
                         </div>
                     </div>
@@ -656,7 +671,7 @@ const cancelOrder = async () => {
                                         <DollarSign class="h-6 w-6 text-blue-600" />
                                     </div>
                                     <div class="text-sm font-medium text-gray-600 mb-1">Sales Amount</div>
-                                    <div class="text-xl font-bold text-blue-700">{{ formatCurrency(order.sales_amount || 0) }}</div>
+                                    <div class="text-xl font-bold text-blue-700">{{ formatCurrency(moneyInt(order.sales_amount)) }}</div>
                                 </div>
                                 
                                 <!-- Margin Percentage -->

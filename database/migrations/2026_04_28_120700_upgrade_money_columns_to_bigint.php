@@ -35,14 +35,6 @@ return new class extends Migration
         // Overheads
         DB::statement('ALTER TABLE `overheads` MODIFY `amount` BIGINT NOT NULL');
 
-        // Payroll
-        DB::statement('ALTER TABLE `employees` MODIFY `salary` BIGINT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `employees` MODIFY `allowance` BIGINT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `employees` MODIFY `insurance` BIGINT NOT NULL DEFAULT 0');
-
-        DB::statement('ALTER TABLE `payrolls` MODIFY `basic_salary` BIGINT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `payrolls` MODIFY `allowance` BIGINT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `payrolls` MODIFY `insurance` BIGINT NOT NULL DEFAULT 0');
     }
 
     public function down(): void
@@ -68,12 +60,5 @@ return new class extends Migration
 
         DB::statement('ALTER TABLE `overheads` MODIFY `amount` INT NOT NULL');
 
-        DB::statement('ALTER TABLE `employees` MODIFY `salary` INT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `employees` MODIFY `allowance` INT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `employees` MODIFY `insurance` INT NOT NULL DEFAULT 0');
-
-        DB::statement('ALTER TABLE `payrolls` MODIFY `basic_salary` INT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `payrolls` MODIFY `allowance` INT NOT NULL DEFAULT 0');
-        DB::statement('ALTER TABLE `payrolls` MODIFY `insurance` INT NOT NULL DEFAULT 0');
     }
 };

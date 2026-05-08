@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue';
+import { ref, computed, onMounted, nextTick, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { Button } from '@/components/ui/button';
@@ -250,6 +250,25 @@ const formatMonthPeriod = (period: string): string => {
     });
 };
 
+/** Label sumbu chart / ringkasan: Y-m (bulanan) atau Y-m-d (harian) dari backend */
+const formatTrendPeriodLabel = (period: string): string => {
+    const parts = period.split('-').filter(Boolean);
+    if (parts.length === 3) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        const d = parseInt(parts[2], 10);
+        return new Date(y, m, d).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        });
+    }
+    if (parts.length === 2) {
+        return formatMonthPeriod(period);
+    }
+    return period;
+};
+
 const getStatusColor = (status: string): string => {
     const colors: Record<string, string> = {
         delivery_order: 'bg-blue-50 text-blue-800 border-blue-200',
@@ -351,10 +370,7 @@ const createCharts = () => {
         if (ctx) {
             if (salesTrendChart) salesTrendChart.destroy();
 
-            const labels = props.salesTrend.map(item => {
-                const [year, month] = item.period.split('-');
-                return new Date(parseInt(year), parseInt(month) - 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-            });
+            const labels = props.salesTrend.map((item) => formatTrendPeriodLabel(item.period));
             const salesData = props.salesTrend.map(item => item.sales);
             const ordersData = props.salesTrend.map(item => item.orders);
 
@@ -436,22 +452,10 @@ const createCharts = () => {
             if (revenueCostChart) revenueCostChart.destroy();
 
             const sortedData = Object.entries(props.revenueCostAnalysis).sort(([a], [b]) => a.localeCompare(b));
-            const labels = sortedData.map(([month]) => {
-                const [year, m] = month.split('-');
-                return new Date(parseInt(year), parseInt(m) - 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-            });
+            const labels = sortedData.map(([key]) => formatTrendPeriodLabel(key));
             const salesData = sortedData.map(([, data]) => data.sales || 0);
             const costData = sortedData.map(([, data]) => data.cost || 0);
             const profitData = sortedData.map(([, data]) => data.profit || 0);
-
-            // Debug: Log data to console
-            console.log('Revenue vs Cost Analysis Data:', {
-                labels,
-                sales: salesData,
-                cost: costData,
-                profit: profitData,
-                raw: sortedData
-            });
 
             revenueCostChart = new Chart(ctx, {
                 type: 'bar',
@@ -717,7 +721,7 @@ const orderStatusDetails = computed(() => {
 const salesTrendDetails = computed(() => {
     return props.salesTrend.map((item) => ({
         period: item.period,
-        label: formatMonthPeriod(item.period),
+        label: formatTrendPeriodLabel(item.period),
         sales: item.sales,
         orders: item.orders,
     }));
@@ -732,7 +736,7 @@ const revenueCostDetails = computed(() => {
             const profit = values.profit || 0;
             return {
                 period,
-                label: formatMonthPeriod(period),
+                label: formatTrendPeriodLabel(period),
                 sales,
                 cost,
                 profit,
@@ -761,6 +765,16 @@ onMounted(() => {
         createCharts();
     });
 });
+
+watch(
+    () => [props.period, props.dateRange?.start, props.dateRange?.end] as const,
+    () => {
+        if (props.period) {
+            selectedPeriod.value = props.period;
+        }
+        nextTick(() => createCharts());
+    },
+);
 
 const goToOrders = (filter?: Record<string, string>) => {
     router.visit(route('orders.index'), {
